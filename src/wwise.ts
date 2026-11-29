@@ -3,7 +3,7 @@
 // wiki calls it a hard requirement), from the Audiokinetic Launcher. EDGEwave runs its WwiseConsole:
 //
 //   1. create-new-project, once per version, in EDGEwave's folder: a blank project already has the factory
-//      "Vorbis Quality High" conversion.
+//      "Vorbis Quality High" conversion (made again when it lost it, and every .wem checked to be Vorbis).
 //   2. A .wsources list, one <Source> per WAV.
 //   3. convert-external-source ... --platform Windows: the .wem files land in <output>\Windows\.
 //
@@ -127,15 +127,69 @@ export const run: Run = (exe, args, timeoutMs) =>
 /** Whether this WwiseConsole takes --no-wwise-dat: 2023.1 does, 2025.1.7 refuses it. */
 const takesNoDat = (w: Wwise) => !w.version || Number(w.version.split(".")[0]) < 2025;
 
-/** EDGEwave's blank Wwise project for this version, made the first time. */
-export async function wwiseProject(w: Wwise, exec: Run = run, home = edgewaveHome()): Promise<string> {
+/** Wwise's format tag for its Vorbis; a .wem with tag 1 or 0xFFFE is PCM, which the game's voice lines are not. */
+export const VorbisTag = 0xffff;
+
+/** The format tag in a .wem's (or WAV's) fmt chunk; undefined when the bytes are not RIFF WAVE with one. */
+export function wemFormat(b: Uint8Array): number | undefined {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const tag = (o: number) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
+  if (b.length < 12 || tag(0) !== "RIFF" || tag(8) !== "WAVE") return undefined;
+  for (let o = 12; o + 10 <= b.length; ) {
+    const size = v.getUint32(o + 4, true);
+    if (tag(o) === "fmt ") return v.getUint16(o + 8, true);
+    o += 8 + size + (size & 1);
+  }
+  return undefined;
+}
+
+/** Whether a .wem file is Wwise Vorbis, from its first bytes. */
+export function isVorbisWem(file: string): boolean {
+  const fd = fs.openSync(file, "r");
+  try {
+    const b = Buffer.alloc(4096);
+    const n = fs.readSync(fd, b, 0, b.length, 0);
+    return wemFormat(b.subarray(0, n)) === VorbisTag;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * Whether a project still has the factory conversion EDGEwave asks for. A blank project gets it as
+ * Conversion Settings\Factory Conversion Settings.wwu, a copy that keeps its install date; when that file
+ * is gone (a clean-up of old files took it on EDGEweb's PC, 2026-11-28), Wwise falls back to its default
+ * PCM conversion and says nothing.
+ */
+export function hasConversion(proj: string): boolean {
+  const dir = path.join(path.dirname(proj), "Conversion Settings");
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir).filter((n) => /\.wwu$/i.test(n));
+  } catch {
+    return false;
+  }
+  const want = `Name="${xml(Conversion)}"`;
+  return names.some((n) => {
+    try {
+      return fs.readFileSync(path.join(dir, n), "utf8").includes(want);
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** EDGEwave's blank Wwise project for this version, made the first time, and again when it lost its conversion. */
+export async function wwiseProject(w: Wwise, exec: Run = run, home = edgewaveHome(), log?: (s: string) => void): Promise<string> {
   // Wwise refuses a project whose file is not named after its folder.
   const proj = path.join(home, "wwise", w.version ?? "configured", "EDGEwave", "EDGEwave.wproj");
-  if (fs.existsSync(proj)) return proj;
+  if (fs.existsSync(proj) && hasConversion(proj)) return proj;
+  if (fs.existsSync(proj)) log?.(`Wwise project ${proj} has no "${Conversion}" conversion: making it again`);
   fs.rmSync(path.dirname(proj), { recursive: true, force: true });
   fs.mkdirSync(path.dirname(path.dirname(proj)), { recursive: true });
   const r = await exec(w.exe, ["create-new-project", proj, "--quiet"], 120_000);
   if (!fs.existsSync(proj)) throw new Error(`Wwise could not make its project (exit ${r.code}): ${r.output.trim().slice(0, 500) || "no output"}`);
+  if (!hasConversion(proj)) throw new Error(`Wwise made its project without the "${Conversion}" conversion, so it would make PCM, not Vorbis: ${path.dirname(proj)}`);
   return proj;
 }
 
@@ -166,7 +220,7 @@ export async function convert(w: Wwise, items: ConvertItem[], o: { exec?: Run; h
   const home = o.home ?? edgewaveHome();
   const result: ConvertResult = { made: [], failed: [] };
   if (!items.length) return result;
-  const proj = await wwiseProject(w, exec, home);
+  const proj = await wwiseProject(w, exec, home, o.log);
   const work = path.join(home, "wwise", "work", `${process.pid}-${Date.now()}`);
   fs.mkdirSync(work, { recursive: true });
   try {
@@ -188,9 +242,14 @@ export async function convert(w: Wwise, items: ConvertItem[], o: { exec?: Run; h
     if (takesNoDat(w)) args.push("--no-wwise-dat");
     const r = await exec(w.exe, args, 300_000);
     const said = problems(r.output);
+    let pcm = false;
     for (const s of sources) {
       const made = path.join(output, "Windows", s.wem);
-      if (fs.existsSync(made) && fs.statSync(made).size > 0) {
+      if (fs.existsSync(made) && fs.statSync(made).size > 0 && !isVorbisWem(made)) {
+        // Never kept: the game's voice lines are Vorbis. The project goes, so the next run makes it again.
+        pcm = true;
+        result.failed.push({ out: s.item.out, message: `Wwise made PCM, not Vorbis: its project has lost the "${Conversion}" conversion. EDGEwave makes the project again on the next try.` });
+      } else if (fs.existsSync(made) && fs.statSync(made).size > 0) {
         fs.mkdirSync(path.dirname(s.item.out), { recursive: true });
         fs.copyFileSync(made, s.item.out);
         result.made.push(s.item.out);
@@ -199,6 +258,7 @@ export async function convert(w: Wwise, items: ConvertItem[], o: { exec?: Run; h
         result.failed.push({ out: s.item.out, message: why ? why.message : `Wwise made no .wem (exit ${r.code})${r.output.trim() ? `: ${r.output.trim().slice(0, 300)}` : ""}` });
       }
     }
+    if (pcm) fs.rmSync(path.dirname(proj), { recursive: true, force: true });
     o.log?.(`Wwise ${w.version ?? ""}: ${result.made.length} .wem made, ${result.failed.length} failed`);
     return result;
   } finally {

@@ -14,7 +14,7 @@ import { frames } from "../src/audio/edits";
 import { newRecord, type VoiceLine } from "../src/voice";
 import { keepTake, loadRecord, restorePrevious, saveRecord } from "../src/voiceBatch";
 import { makeWems, staleWems, wemFile, wemState } from "../src/voiceWem";
-import { asVoiceWav, consoleIn, findWwise, problems, sourcesList, versionOf, type Run } from "../src/wwise";
+import { asVoiceWav, consoleIn, findWwise, hasConversion, problems, sourcesList, versionOf, wemFormat, type Run } from "../src/wwise";
 
 function scratch(): { dir: string; done: () => void } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eww-"));
@@ -88,15 +88,21 @@ test("sourcesList escapes paths; problems reads WwiseConsole's tab-separated lin
   assert.deepEqual(p, [{ level: "Error", message: "External source file is missing", file: "missing.wav" }]);
 });
 
-/** A stand-in WwiseConsole: makes the project, and a .wem per source (its WAV's bytes, after a header). */
-function fakeWwise(calls: string[][], refuse = new Set<string>()): Run {
+/**
+ * A stand-in WwiseConsole, as the real one behaves: a new project has the factory conversions' work unit,
+ * and a .wem per source is its WAV's bytes with the Vorbis format tag, or PCM (the WAV as it is) when the
+ * project has lost "Vorbis Quality High" (or with pcm, whatever the project has).
+ */
+function fakeWwise(calls: string[][], refuse = new Set<string>(), o: { pcm?: boolean } = {}): Run {
   return async (_exe, args) => {
     calls.push(args);
     if (args[0] === "create-new-project") {
-      fs.mkdirSync(path.dirname(args[1]), { recursive: true });
+      fs.mkdirSync(path.join(path.dirname(args[1]), "Conversion Settings"), { recursive: true });
       fs.writeFileSync(args[1], "<wproj/>");
+      fs.writeFileSync(factoryFile(args[1]), `<WwiseDocument><Conversion Name="Vorbis Quality High" ID="{x}"/></WwiseDocument>`);
       return { code: 0, output: "" };
     }
+    const vorbisNow = !o.pcm && fs.existsSync(factoryFile(args[1]));
     const list = fs.readFileSync(args[args.indexOf("--source-file") + 1], "utf8");
     const root = /Root="([^"]+)"/.exec(list)![1];
     const out = path.join(args[args.indexOf("--output") + 1], "Windows");
@@ -108,10 +114,21 @@ function fakeWwise(calls: string[][], refuse = new Set<string>()): Run {
         output += `Conversion\tError\tBad\tWwise refused it\tWindows\t${m[1]}\n`;
         continue;
       }
-      fs.writeFileSync(path.join(out, m[2]), Buffer.concat([Buffer.from("WEM!"), wav]));
+      const wem = Buffer.from(wav);
+      if (vorbisNow) wem.writeUInt16LE(0xffff, 20);
+      fs.writeFileSync(path.join(out, m[2]), wem);
     }
     return { code: output ? 1 : 0, output };
   };
+}
+
+const factoryFile = (proj: string) => path.join(path.dirname(proj), "Conversion Settings", "Factory Conversion Settings.wwu");
+
+/** The audio in a stand-in .wem: its WAV with the PCM tag back. */
+function audioOf(wem: Buffer) {
+  const b = Buffer.from(wem);
+  b.writeUInt16LE(1, 20);
+  return decodeWav(b);
 }
 
 const lineV: VoiceLine = { id: "1234567890123", scene: "arrival", speaker: "V", text: "Here it is." };
@@ -144,9 +161,9 @@ test("makeWems: every take to a .wem under the archive folder, recorded; nothing
     assert.equal(rec.lines[lineV.id].wem!.male, "mod\\me\\eq_test\\vo\\v_eq_test_m_0000011f71fb04cb.wem");
     assert.equal(rec.lines[lineJ.id].wem!.female, "mod\\me\\eq_test\\vo\\judy_eq_test_f_000000000000004d.wem");
     const made = fs.readFileSync(wemFile(project, f));
-    assert.equal(made.subarray(0, 4).toString(), "WEM!");
+    assert.equal(wemFormat(made), 0xffff);
     // What Wwise was given: mono 48 kHz, also for the 24 kHz male take.
-    const male = decodeWav(fs.readFileSync(wemFile(project, rec.lines[lineV.id].wem!.male!)).subarray(4));
+    const male = audioOf(fs.readFileSync(wemFile(project, rec.lines[lineV.id].wem!.male!)));
     assert.equal(male.sampleRate, 48000);
     assert.equal(calls[0][0], "create-new-project");
     assert.ok(calls[1].includes("--no-wwise-dat"));
@@ -198,10 +215,71 @@ test("makeWems: every take to a .wem under the archive folder, recorded; nothing
     assert.equal(back.converted, 1);
     const wavNow = fs.readFileSync(path.join(project, back.record.lines[lineJ.id].female!));
     const wemNow = fs.readFileSync(wemFile(project, back.record.lines[lineJ.id].wem!.female!));
-    assert.deepEqual(decodeWav(wemNow.subarray(4)).channels[0].length, decodeWav(wavNow).channels[0].length);
+    assert.deepEqual(audioOf(wemNow).channels[0].length, decodeWav(wavNow).channels[0].length);
   } finally {
     s.done();
   }
+});
+
+test("makeWems: a project that lost its Vorbis conversion is made again; a PCM .wem is never kept, and one on disk is made again (EDGEweb's run, 2026-11-28)", async () => {
+  const s = scratch();
+  try {
+    const project = path.join(s.dir, "proj");
+    const home = path.join(s.dir, "home");
+    quest(project, "mod\\me\\eq_test\\vo");
+    const calls: string[][] = [];
+    const wwise = { exe: "WwiseConsole.exe", version: "2023.1.14.8770" };
+    const logs: string[] = [];
+    assert.equal((await makeWems({ projectDir: project, quest: "eq_test", wwise, exec: fakeWwise(calls), home })).converted, 3);
+    const proj = path.join(home, "wwise", "2023.1.14.8770", "EDGEwave", "EDGEwave.wproj");
+    assert.ok(hasConversion(proj));
+
+    // The factory work unit goes (a clean-up of old files): the next run makes the project again first.
+    fs.rmSync(factoryFile(proj));
+    assert.ok(!hasConversion(proj));
+    const r2 = keepTake(project, loadRecord(project, "eq_test"), lineJ, { female: encodeWav(tone(48000, 0.1, 700)) }, { model: "recording" });
+    saveRecord(project, r2);
+    const again = await makeWems({ projectDir: project, quest: "eq_test", wwise, exec: fakeWwise(calls), home, log: (l) => logs.push(l) });
+    assert.equal(again.converted, 1);
+    assert.equal(calls.filter((c) => c[0] === "create-new-project").length, 2);
+    assert.ok(logs.some((l) => /no "Vorbis Quality High" conversion/.test(l)));
+    assert.equal(wemFormat(fs.readFileSync(wemFile(project, again.record.lines[lineJ.id].wem!.female!))), 0xffff);
+
+    // A PCM .wem on disk, recorded from the same WAV (as last night's were): stale, and made again.
+    const vMale = wemFile(project, again.record.lines[lineV.id].wem!.male!);
+    const pcmBytes = fs.readFileSync(vMale);
+    pcmBytes.writeUInt16LE(0xfffe, 20);
+    fs.writeFileSync(vMale, pcmBytes);
+    assert.deepEqual(staleWems(project, loadRecord(project, "eq_test")).map((t) => `${t.id}:${t.gender}`), [`${lineV.id}:male`]);
+    assert.equal(wemState(project, loadRecord(project, "eq_test"), wwise).made, 2);
+    assert.equal((await makeWems({ projectDir: project, quest: "eq_test", wwise, exec: fakeWwise(calls), home })).converted, 1);
+    assert.equal(wemFormat(fs.readFileSync(vMale)), 0xffff);
+
+    // Wwise makes PCM anyway: the take fails with the reason, nothing is copied or recorded, the project goes.
+    const r3 = keepTake(project, loadRecord(project, "eq_test"), lineJ, { female: encodeWav(tone(48000, 0.1, 800)) }, { model: "recording" });
+    saveRecord(project, r3);
+    const before = fs.readFileSync(wemFile(project, again.record.lines[lineJ.id].wem!.female!));
+    const bad = await makeWems({ projectDir: project, quest: "eq_test", wwise, exec: fakeWwise(calls, new Set(), { pcm: true }), home });
+    assert.equal(bad.converted, 0);
+    assert.equal(bad.failed.length, 1);
+    assert.match(bad.failed[0].message, /PCM, not Vorbis/);
+    assert.equal(bad.record.lines[lineJ.id].wem, undefined);
+    assert.deepEqual(fs.readFileSync(wemFile(project, again.record.lines[lineJ.id].wem!.female!)), before, "the old .wem is not overwritten");
+    assert.ok(!fs.existsSync(proj), "the project goes, to be made again");
+    assert.equal((await makeWems({ projectDir: project, quest: "eq_test", wwise, exec: fakeWwise(calls), home })).converted, 1);
+  } finally {
+    s.done();
+  }
+});
+
+test("wemFormat reads the fmt chunk's tag, after other chunks too", () => {
+  const wav = Buffer.from(encodeWav(tone(48000, 0.01)));
+  assert.equal(wemFormat(wav), 1);
+  // A chunk before fmt, as Wwise writes some.
+  const junk = Buffer.concat([Buffer.from("JUNK"), Buffer.from([3, 0, 0, 0]), Buffer.from([1, 2, 3, 0])]);
+  const moved = Buffer.concat([wav.subarray(0, 12), junk, wav.subarray(12)]);
+  assert.equal(wemFormat(moved), 1);
+  assert.equal(wemFormat(Buffer.from("not a wem")), undefined);
 });
 
 test("makeWems: a take Wwise refuses is reported, the others are made; no archive folder or no Wwise says why", async () => {
@@ -249,6 +327,17 @@ test("the real Wwise 2023.1.14: a 24 kHz and a 48 kHz take become Wwise Vorbis, 
         assert.equal(b.readUInt32LE(24), 48000, "48 kHz");
       }
     console.log(`real Wwise ${wwise.version}: 3 .wem in ${Date.now() - started} ms, project made the first time`);
+
+    // The project loses its factory conversions (EDGEweb's run, 2026-11-28): made again, still Vorbis.
+    const home = path.join(s.dir, "home");
+    const proj = path.join(home, "wwise", wwise.version!, "EDGEwave", "EDGEwave.wproj");
+    fs.rmSync(factoryFile(proj));
+    saveRecord(project, keepTake(project, loadRecord(project, "eq_test"), lineJ, { female: encodeWav(tone(48000, 0.1, 700)) }, { model: "recording" }));
+    const r2 = await makeWems({ projectDir: project, quest: "eq_test", wwise, home });
+    assert.deepEqual(r2.failed, []);
+    assert.equal(r2.converted, 1);
+    assert.equal(wemFormat(fs.readFileSync(wemFile(project, r2.record.lines[lineJ.id].wem!.female!))), 0xffff);
+    assert.ok(hasConversion(proj));
   } finally {
     s.done();
   }

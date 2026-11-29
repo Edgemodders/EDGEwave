@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { wemPath, type Gender, type VoiceRecord } from "./voice";
 import { loadRecord, saveRecord } from "./voiceBatch";
-import { convert, findWwise, WwiseVersion, type Run, type Wwise } from "./wwise";
+import { convert, findWwise, isVorbisWem, WwiseVersion, type Run, type Wwise } from "./wwise";
 
 const Genders: Gender[] = ["female", "male"];
 
@@ -26,6 +26,19 @@ export function sha1(file: string): string {
   return hash;
 }
 
+const formats = new Map<string, { key: string; vorbis: boolean }>();
+
+/** Whether a .wem is Wwise Vorbis, kept while its size and time are the same. */
+function vorbis(file: string): boolean {
+  const s = fs.statSync(file);
+  const key = `${s.size}:${s.mtimeMs}`;
+  const known = formats.get(file);
+  if (known?.key === key) return known.vorbis;
+  const v = isVorbisWem(file);
+  formats.set(file, { key, vorbis: v });
+  return v;
+}
+
 /** A .wem's file in the project, from its game path. */
 export const wemFile = (projectDir: string, gamePath: string) => path.join(projectDir, "source", "archive", ...gamePath.split(/[\\/]+/));
 
@@ -37,7 +50,10 @@ export interface WemTodo {
   hash: string;
 }
 
-/** The takes whose .wem is missing, made from another WAV, or at another path than archiveDir gives now. */
+/**
+ * The takes whose .wem is missing, made from another WAV, at another path than archiveDir gives now, or not
+ * Wwise Vorbis (made while the Wwise project had lost its conversion).
+ */
 export function staleWems(projectDir: string, record: VoiceRecord, ids?: string[]): WemTodo[] {
   if (!record.archiveDir) return [];
   const out: WemTodo[] = [];
@@ -50,7 +66,8 @@ export function staleWems(projectDir: string, record: VoiceRecord, ids?: string[
       if (!fs.existsSync(wav)) continue;
       const gamePath = wemPath(record.archiveDir, path.basename(take).replace(/\.wav$/i, ""));
       const hash = sha1(wav);
-      const fresh = line.wem?.[g] === gamePath && line.wemFrom?.[g] === hash && fs.existsSync(wemFile(projectDir, gamePath));
+      const wem = wemFile(projectDir, gamePath);
+      const fresh = line.wem?.[g] === gamePath && line.wemFrom?.[g] === hash && fs.existsSync(wem) && vorbis(wem);
       if (!fresh) out.push({ id, gender: g, wav, gamePath, hash });
     }
   }
