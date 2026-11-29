@@ -62,15 +62,13 @@ function bytes(x: unknown): Uint8Array {
 }
 
 /**
- * The game's audio never goes to ElevenLabs (the owner, 2026-11-21): a line whose track plays a game file or a
- * sound effect cannot be cloned, remixed or re-voiced. A sound file of the modder's own (a recording, a take
- * ElevenLabs made) can. A file exported from the game is not told apart: its name is the only sign.
+ * A line whose track plays a game file or a sound effect: the game's own audio. From 2026-11-21 to 2026-11-28 it was
+ * never sent to ElevenLabs; since 2026-11-29 (the owner) EDGEwave informs and does not restrict: it is sent once the
+ * modder confirms they have the right to (confirmGameAudio), so a modder who has that right, CD PROJEKT RED
+ * included, can use it. A file exported from the game is not told apart: its name is the only sign.
  */
-function noGameAudio(line: Line): void {
-  if (/^(game|sfx):/.test(line.key)) {
-    throw new Error(`${line.name} is the game's own audio, and EDGEwave does not send the game's audio to ElevenLabs. Use your own recording or a sound file, or speak the words in one of your voices (Speak Line with a voice from the list).`);
-  }
-}
+const isGameAudio = (line: Line) => /^(game|sfx):/.test(line.key);
+const TermsUrl = "https://elevenlabs.io/terms-of-use";
 
 /** How many of Generate Sound's takes are kept for Add; older ones are dropped. */
 const MaxTakes = 20;
@@ -81,6 +79,8 @@ export class VoiceTools {
   private nextTake = 1;
   /** The key's input box while it is open: requests that come meanwhile wait for the same answer. */
   private asking?: Promise<string | undefined>;
+  /** Game lines whose audio the modder confirmed they have the right to send, for this window. */
+  private readonly gameAudioOk = new Set<string>();
 
   constructor(private readonly context: vscode.ExtensionContext, private readonly log: vscode.OutputChannel) {}
 
@@ -295,6 +295,36 @@ export class VoiceTools {
     }
   }
 
+  /**
+   * Before a game line's audio goes to ElevenLabs: the modder confirms they have the right to send it (the owner,
+   * 2026-11-29). Asked once per line in this window; Cancel sends nothing. The modder's own audio is not asked about.
+   */
+  private async confirmGameAudio(line: Line, what: string): Promise<void> {
+    if (!isGameAudio(line) || this.gameAudioOk.has(line.key)) return;
+    const yes = "I have the right to send it";
+    const terms = "Read ElevenLabs' terms";
+    for (;;) {
+      const a = await vscode.window.showWarningMessage(
+        `${line.name} is the game's own audio. To ${what}, EDGEwave sends this audio to ElevenLabs, a remote service, through your account.`,
+        {
+          modal: true,
+          detail:
+            "The game's audio is CD PROJEKT RED's, and its voices are real voice actors'. ElevenLabs' terms require that you have the right to upload what you send, and its usage policy forbids cloning a person's voice without their consent. Go on only if you have that right. EDGEwave asks once per line in this window.",
+        },
+        yes,
+        terms,
+      );
+      if (a === terms) {
+        await vscode.env.openExternal(vscode.Uri.parse(TermsUrl));
+        continue;
+      }
+      if (a !== yes) throw new Error("Cancelled: nothing was sent to ElevenLabs.");
+      this.gameAudioOk.add(line.key);
+      this.log.appendLine(`Confirmed the right to send ${line.name} (the game's audio) to ElevenLabs`);
+      return;
+    }
+  }
+
   /** The voices EDGEwave made in the modder's account (clones of lines, saved remixes), for Voices for REDnode. */
   made(): { id: string; name: string; kind: "clone" | "remix" }[] {
     return this.madeVoices().map(({ id, name, kind }) => ({ id, name, kind }));
@@ -313,7 +343,8 @@ export class VoiceTools {
     const from = createHash("sha1").update(line.key).digest("hex");
     const known = this.madeVoices().find((v) => v.kind === "clone" && v.from === from);
     if (known) return known.id;
-    await this.consent();
+    // A game line's confirmation already covered the right to clone its voice.
+    if (!(isGameAudio(line) && this.gameAudioOk.has(line.key))) await this.consent();
     const name = `EDGEwave ${line.name}`.slice(0, 100);
     const id = await api.cloneVoice(name, bytes(line.wav), "Made by EDGEwave from one line, for Speak Line or Re-Voice.");
     await this.remember({ id, name, kind: "clone", from, made: new Date().toISOString() });
@@ -390,7 +421,7 @@ export class VoiceTools {
           let spoken: { result: Uint8Array; rate: number };
           if (r.line) {
             const line = r.line;
-            noGameAudio(line);
+            await this.confirmGameAudio(line, "speak in its voice (an instant clone of it)");
             spoken = await this.withClone(api, line, (id) => {
               voice = { id, name: `the voice of ${line.name}` };
               return say(id);
@@ -408,14 +439,14 @@ export class VoiceTools {
         });
       case "remix":
         return this.progress("Remixing the voice", async () => {
-          noGameAudio(r.line);
+          await this.confirmGameAudio(r.line, "clone its voice and remix it");
           const api = await this.client();
           const { result } = await this.withClone(api, r.line, (id) => this.atRate((rate) => api.remix(id, r.description, rate)));
           return result.map((p) => ({ id: p.generatedVoiceId, wav: p.wav, seconds: p.seconds }));
         });
       case "revoice":
         return this.progress("Re-voicing the line", async () => {
-          noGameAudio(r.line);
+          await this.confirmGameAudio(r.line, "re-voice it");
           const api = await this.client();
           let voice: { id: string; name?: string };
           if (r.generated) {

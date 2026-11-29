@@ -43,6 +43,7 @@ What the next release's step 8 needs, kept here as it is built, so none of it is
 |---|---|
 | Voice Lines makes `.wem` files through the modder's Wwise 2023.1.14 (V2 step 5, 2026-11-27): the line under the panel's header, the `.wem` marks, Where to get Wwise, the `edgewave.wwise.path` setting; `voice_lines` and `voice_status` report it. Say whether the game was heard playing one | `voice-lines.md` (the "subtitles only" box and the into-the-game part), `into-the-game.md` (its voice lines section), `voices.md` (Into the game), `settings.md` (the setting), `install.md` (Wwise as an optional install), `assistants.md` (the two tools), `troubleshooting.md` (no Wwise), `index.md` (Coming next) |
 | Pack and Play's name in Add to Project's message (#10) | `into-the-game.md`, if it names Pack and Try |
+| The game's audio goes to ElevenLabs again once the modder confirms the right to send it (the owner, 2026-11-29: inform, do not restrict): Speak Line in a line's voice, Re-Voice and its remix on a game line; the modal, once per line per window | `voices.md` (Re-Voice, Speak Line, wherever it says no game audio is sent), `troubleshooting.md` (a row on the question), `index.md` if it says the game's audio is never sent; README's status line says "The game's own audio is never sent to ElevenLabs": reword at the release |
 
 ## The packaged test
 

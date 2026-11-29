@@ -29,7 +29,17 @@ Each result (for Generate Sound, the take added) is a mono WAV in the document's
 
 ## Cloning a voice
 
-**No game audio goes to ElevenLabs** (the owner, 2026-11-21): Speak Line in a line's voice, Re-Voice and its remix refuse a track whose source is a game file or a sound effect, and say why. Since 2026-11-22 the dialogs say so as they open: Speak Line's **In the selected line's voice** is off, saying the game's own audio is not sent; Re-Voice shows the reason with its buttons off. The host refuses such a request too. They work on the modder's own recordings and sound files, and on takes ElevenLabs made. A file exported from the game is not told apart (only its name would show it). Speak Line in one of the account's voices, and Generate Sound, are unchanged.
+**The game's audio goes to ElevenLabs only once you confirm you have the right** (the owner, 2026-11-29: inform, do not restrict; this may change again). A track whose source is a game file or a sound effect is the game's own audio. Speak Line in its voice, Re-Voice and its remix send that audio to ElevenLabs, a remote service. ElevenLabs' terms require the right to upload it, and its usage policy requires the speaker's consent to clone a voice. So:
+
+| | |
+|---|---|
+| As the dialog opens | Speak Line's **In the selected line's voice** is offered but not chosen, its label saying it is the game's own audio, sent once you confirm; Re-Voice shows a note at the top, its buttons on |
+| Before anything is sent | VS Code's modal (`confirmGameAudio` in `src/voiceTools.ts`): the line is the game's own audio, what is sent and to whom, the rights it needs. **I have the right to send it**, **Read ElevenLabs' terms** (then asked again), or Cancel, which sends nothing ("Cancelled: nothing was sent to ElevenLabs") |
+| How often | Once per line in each VS Code window (not saved). The confirmation covers cloning that line's voice too, so the one-time clone consent is not asked on top |
+| Your own audio | Recordings, sound files and takes ElevenLabs made: never asked about, as before |
+| Not told apart | A file exported from the game (only its name would show it) |
+
+History: until 2026-11-21 a game line was sent after the one-time clone consent. From 2026-11-21 to 28 it was refused, after the owner tried clones of Panam's game lines (the samples leave the machine), and the dialogs said so with their buttons off. Since 2026-11-29 it is sent once confirmed, so that a modder who has the right, CD PROJEKT RED included, can use the feature. speakLine's picker (EDGEwave #13) still offers no clone of a character's game lines: it designs voices from a description. Speak Line in one of the account's voices, and Generate Sound, are unchanged.
 
 Speak Line in a line's voice, and Re-Voice by description, make an instant clone of the selected line's voice in the modder's ElevenLabs account. A game line's voice is a real voice actor's. ElevenLabs' usage policy forbids cloning a real person's voice without their consent, and they may block some voices. That comes from summaries of the policy; its text was not checked (**unverified**). The first clone asks, once, in a modal: **I have the right to clone this voice**, with a link to [ElevenLabs' policy](https://elevenlabs.io/use-policy). The owner agreed to this check on 2026-10-18.
 

@@ -364,7 +364,7 @@ if (!silenceOk) finish(false, "Silence the event did not write a silent WAV");
 
 // Voice tools, against the stand-in ElevenLabs: Speak Line with no key, then a wrong one, set from the
 // dialog's own button; Generate Sound; Speak Line in a
-// picked voice (with its preview), Speak Line and Re-Voice refused on track 1 (game audio), then Speak Line in track 4's voice (the clone consent), Re-Voice by
+// picked voice (with its preview), Speak Line and Re-Voice offered on track 1 (game audio), Cancel in the question sending nothing, then Speak Line in track 4's voice (the clone consent), Re-Voice by
 // description (remix previews, reusing the clone). Each adds a track.
 const tracksNow = () => run("return document.getElementById('trackName').textContent");
 const waitTrack = async (n) => { for (let i = 0; i < 40; i++) { if ((await tracksNow()).startsWith(`${n} `)) return true; await sleep(500); } return false; };
@@ -442,25 +442,32 @@ log("voice preview", JSON.stringify(preview));
 await run("document.querySelector('#dialog .actions .primary').click()");
 const spoken = await waitTrack(4);
 log("speak line", spoken, await dialogStatus());
-// No game audio goes to ElevenLabs (the owner, 2026-11-21): track 1 plays a game sound effect, so Speak Line in
-// its voice and Re-Voice do not offer it, sending nothing. Then both run on track 4, the speech ElevenLabs made
-// (the modder's own audio): a clone, then a remix.
+// Track 1 plays a game sound effect, the game's own audio. Speak Line in
+// its voice and Re-Voice were refused from 2026-11-21; since 2026-11-29 (the owner: inform, do not restrict) they
+// are offered, saying it is the game's audio, and the host asks the modder to confirm the right to send it first.
+// Here: offered, and Cancel in that question sends nothing. Then both run on track 4, the speech ElevenLabs made
+// (the modder's own audio, never asked about): a clone, then a remix.
 await selectLane(0);
 await sleep(500);
 const requestsBefore = eleven.length;
-// The dialogs say so at once (2026-11-22): Speak Line's own-voice choice is off, with the reason; Re-Voice shows
-// the reason with its buttons off.
 await run(`document.getElementById('speakLine').click(); await new Promise((r) => setTimeout(r, 300));`);
-const speakRefused = await run(`const own = document.querySelector('#dialog input[name=speakVoice]');
-  return !!own && own.disabled && !own.checked && /the game's own audio is not sent to ElevenLabs/.test(own.parentElement.textContent)`) && (await tracksNow()).startsWith("1 ");
+const speakOffered = await run(`const own = document.querySelector('#dialog input[name=speakVoice]');
+  return !!own && !own.disabled && !own.checked && /the game's own audio, sent to ElevenLabs once you confirm/.test(own.parentElement.textContent)`) && (await tracksNow()).startsWith("1 ");
+await run(`document.querySelector('#dialog input[name=speakVoice]').click();
+  document.querySelector('#dialog textarea').value = 'Not sent.';
+  document.querySelector('#dialog .actions .primary').click();`);
+const gameAsked = await clickDialogButton("Cancel");
+await sleep(800);
+const cancelStatus = await dialogStatus();
+const gameCancelled = gameAsked && /Cancelled: nothing was sent/.test(cancelStatus) && (await tracksNow()).startsWith("1 ");
 await run("document.querySelector('#dialog .x').click()");
 await selectLane(0);
 await sleep(500);
 await run(`document.getElementById('revoice').click(); await new Promise((r) => setTimeout(r, 300));`);
-const revoiceRefused = await run(`return /is the game's own audio, and EDGEwave does not send the game's audio to ElevenLabs/.test(document.querySelector('#dialog .gameAudio')?.textContent ?? '')
-  && document.querySelector('#dialog .describe button').disabled && document.querySelector('#dialog .actions .primary').disabled`);
-const refusedSentNothing = eleven.slice(requestsBefore).every((r) => r.method === "GET");
-log("game audio refused", JSON.stringify({ speakRefused, revoiceRefused, refusedSentNothing }));
+const revoiceOffered = await run(`return /This line is the game's own audio\\. Using it here sends that audio to ElevenLabs/.test(document.querySelector('#dialog .gameAudio')?.textContent ?? '')
+  && !document.querySelector('#dialog .describe button').disabled && !document.querySelector('#dialog .actions .primary').disabled`);
+const cancelSentNothing = eleven.slice(requestsBefore).every((r) => r.method === "GET");
+log("game audio asked", JSON.stringify({ speakOffered, gameAsked, gameCancelled, cancelStatus, revoiceOffered, cancelSentNothing }));
 await run("document.querySelector('#dialog .x').click()");
 await selectLane(3);
 await sleep(500);
@@ -495,7 +502,7 @@ const genFormats = made.map((t) => (t.file && fs.existsSync(path.join(path.dirna
 const posts = eleven.filter((r) => r.method === "POST");
 const voiceOk =
   generated && spoken && cloned && revoiced && consented && !preview.status && preview.models >= 2 &&
-  speakRefused && revoiceRefused && refusedSentNothing && onTrack4 &&
+  speakOffered && gameCancelled && revoiceOffered && cancelSentNothing && onTrack4 &&
   made.length === 4 && genFormats.every((r) => r === 24000) &&
   made[0].made?.tool === "sound" && made[0].made.prompt === "a metal door slams, long echo" &&!made[0].voice &&
   made[1].made?.tool === "speak" && made[1].made.voiceId === "v_smoke" && made[1].voice &&
