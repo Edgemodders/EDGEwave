@@ -18,7 +18,11 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
 const T = path.join(os.tmpdir(), "ewsmoke");
-fs.rmSync(path.join(T, "ud"), { recursive: true, force: true });
+// The downloaded VS Code runs portable (VSCODE_PORTABLE, an existing folder): otherwise, at every start on Windows, it makes
+// itself the handler of vscode: links (HKCU\Software\Classes\vscode), the modder's own setting. Portable, its user data is
+// <portable>\user-data whatever --user-data-dir says.
+const P = path.join(T, "portable"), UD = path.join(P, "user-data");
+fs.rmSync(P, { recursive: true, force: true });
 fs.rmSync(path.join(T, "proj"), { recursive: true, force: true });
 fs.rmSync(path.join(T, "imported.json"), { force: true });
 for (const f of ["api.json", "voiceLines.json", "speakLine.json", "home"]) fs.rmSync(path.join(T, f), { recursive: true, force: true });
@@ -93,10 +97,10 @@ const rednodeServer = http.createServer((req, res) => {
 });
 await new Promise((r) => rednodeServer.listen(0, "127.0.0.1", r));
 fs.writeFileSync(path.join(T, "rednode-editor.json"), JSON.stringify({ port: rednodeServer.address().port, token: "smoke-run", pid: process.pid, version: "0.43.0" }));
-fs.mkdirSync(path.join(T, "ud", "User"), { recursive: true });
+fs.mkdirSync(path.join(UD, "User"), { recursive: true });
 // Custom dialogs, so the clone consent's modal is in the page and can be clicked. No chat panel or AI
 // features: newer VS Code opens Copilot Chat beside the editor, and its input took the keys meant for quick picks.
-fs.writeFileSync(path.join(T, "ud", "User", "settings.json"), JSON.stringify({
+fs.writeFileSync(path.join(UD, "User", "settings.json"), JSON.stringify({
   "edgewave.elevenlabs.baseUrl": `http://127.0.0.1:${elevenServer.address().port}`,
   "window.dialogStyle": "custom",
   "chat.disableAIFeatures": true,
@@ -118,8 +122,8 @@ fs.writeFileSync(path.join(T, "edge-library.json"), JSON.stringify({ root: lib }
 
 const exe = await downloadAndUnzipVSCode({ version: "stable", cachePath: path.join(T, "vsc") });
 // EDGEwave's own folder (the event index, the MCP server, the Desk) in the smoke folder, never the modder's.
-const env = { ...process.env, EDGEWAVE_HOME: path.join(T, "home"), EDGEWAVE_REDNODE_EDITOR: path.join(T, "rednode-editor.json"), EDGE_LIBRARY_CONFIG: path.join(T, "edge-library.json") }; delete env.ELECTRON_RUN_AS_NODE;
-const code = spawn(exe, ["--new-window", "--user-data-dir", path.join(T, "ud"), "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
+const env = { ...process.env, VSCODE_PORTABLE: P, EDGEWAVE_HOME: path.join(T, "home"), EDGEWAVE_REDNODE_EDITOR: path.join(T, "rednode-editor.json"), EDGE_LIBRARY_CONFIG: path.join(T, "edge-library.json") }; delete env.ELECTRON_RUN_AS_NODE;
+const code = spawn(exe, ["--new-window", "--user-data-dir", UD, "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
   "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=9339", "--force-device-scale-factor=1.5",
   "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
 const finish = (ok, msg) => { log(ok ? "PASS" : "FAIL", msg); code.kill(); process.exit(ok ? 0 : 1); };

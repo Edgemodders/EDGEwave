@@ -18,7 +18,11 @@ const { name, version } = JSON.parse(fs.readFileSync(path.join(repo, "package.js
 const vsix = path.join(repo, `${name}-${version}.vsix`);
 if (!fs.existsSync(vsix)) throw new Error(`${path.basename(vsix)} is missing: npm run package first`);
 const T = path.join(os.tmpdir(), "ewvsix");
-for (const d of ["ud", "ex", "proj"]) fs.rmSync(path.join(T, d), { recursive: true, force: true });
+// The downloaded VS Code runs portable, so it does not make itself the handler of vscode: links; its user data is then
+// <portable>\user-data (see tools/smoke/smoke.mjs).
+const P = path.join(T, "portable"), UD = path.join(P, "user-data");
+for (const d of ["portable", "ex", "proj"]) fs.rmSync(path.join(T, d), { recursive: true, force: true });
+fs.mkdirSync(UD, { recursive: true });
 fs.mkdirSync(path.join(T, "proj"), { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log("[vsix]", ...a);
@@ -35,8 +39,8 @@ const docFile = path.join(T, "proj", "tone.edgewave");
 fs.writeFileSync(docFile, JSON.stringify({ edgewave: 2, tracks: [{ id: "t1", source: { kind: "file", file: "tone.wav" }, edits: [], offset: 0, gain: 0, pan: 0, effects: [] }], master: { gain: 0, effects: [] }, render: { file: "tone.edit.wav" } }, null, 2));
 
 const exe = await downloadAndUnzipVSCode({ version: "stable", cachePath: path.join(os.tmpdir(), "ewsmoke", "vsc") });
-const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
-const profile = ["--user-data-dir", path.join(T, "ud"), "--extensions-dir", path.join(T, "ex")];
+const env = { ...process.env, VSCODE_PORTABLE: P }; delete env.ELECTRON_RUN_AS_NODE;
+const profile = ["--user-data-dir", UD, "--extensions-dir", path.join(T, "ex")];
 // The CLI is code.cmd on Windows, which Node runs only through the shell, so every argument is quoted.
 const [cli, ...cliArgs] = resolveCliArgsFromVSCodeExecutablePath(exe, { reuseMachineInstall: true });
 const q = (a) => `"${a}"`;

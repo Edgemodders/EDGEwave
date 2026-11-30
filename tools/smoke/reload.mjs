@@ -13,9 +13,12 @@ import { downloadAndUnzipVSCode } from "@vscode/test-electron";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const T = path.join(os.tmpdir(), "ewreload");
 fs.rmSync(T, { recursive: true, force: true });
+// Portable, so the downloaded VS Code does not make itself the handler of vscode: links; its user data is then
+// <portable>\user-data (see smoke.mjs).
+const P = path.join(T, "portable"), UD = path.join(P, "user-data");
 fs.mkdirSync(path.join(T, "proj", "source", "raw"), { recursive: true });
 fs.mkdirSync(path.join(T, "game"), { recursive: true });
-fs.mkdirSync(path.join(T, "ud", "User"), { recursive: true });
+fs.mkdirSync(path.join(UD, "User"), { recursive: true });
 fs.cpSync(path.join(repo, "tools", "smoke", "stub"), path.join(T, "stub"), { recursive: true });
 fs.copyFileSync(path.join(repo, "test", "fixtures", "tone.ogg"), path.join(T, "tone.ogg"));
 const pj = JSON.parse(fs.readFileSync(path.join(T, "stub", "package.json"), "utf8"));
@@ -42,8 +45,8 @@ exports.activate = (context) => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exe = await downloadAndUnzipVSCode({ version: "stable", cachePath: path.join(os.tmpdir(), "ewsmoke", "vsc") });
-const env = { ...process.env, EDGEWAVE_HOME: path.join(T, "home") }; delete env.ELECTRON_RUN_AS_NODE;
-const code = spawn(exe, ["--new-window", "--user-data-dir", path.join(T, "ud"), "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
+const env = { ...process.env, VSCODE_PORTABLE: P, EDGEWAVE_HOME: path.join(T, "home") }; delete env.ELECTRON_RUN_AS_NODE;
+const code = spawn(exe, ["--new-window", "--user-data-dir", UD, "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
   "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=9341",
   "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
 const done = (ok, msg) => { console.log(ok ? "PASS" : "FAIL", msg); code.kill(); process.exit(ok ? 0 : 1); };
@@ -118,7 +121,7 @@ await command("Reload test: Dump the Document");
 await sleep(1500);
 const dump = fs.existsSync(path.join(T, "dump.json")) ? JSON.parse(fs.readFileSync(path.join(T, "dump.json"), "utf8")) : null;
 const tabsAfter = await tabs();
-const backups = fs.existsSync(path.join(T, "ud", "Backups")) ? fs.readdirSync(path.join(T, "ud", "Backups"), { recursive: true }) : [];
+const backups = fs.existsSync(path.join(UD, "Backups")) ? fs.readdirSync(path.join(UD, "Backups"), { recursive: true }) : [];
 console.log(JSON.stringify({ after, tabsAfter, dump }));
 if (!/lanes 2$/.test(after ?? "") || !dump?.dirty || dump.tracks !== 2) done(false, "the unsaved edit was lost in the reload");
 if (JSON.parse(fs.readFileSync(path.join(T, "proj", String(file)), "utf8")).tracks.length !== 1) done(false, "the reload saved the edit");
@@ -139,7 +142,7 @@ fs.rmSync(path.join(T, "dump.json"), { force: true });
 await command("Reload test: Dump the Document");
 await sleep(1500);
 const dump2 = fs.existsSync(path.join(T, "dump.json")) ? JSON.parse(fs.readFileSync(path.join(T, "dump.json"), "utf8")) : null;
-const logs = fs.readdirSync(path.join(T, "ud", "logs"), { recursive: true }).filter((f) => String(f).endsWith("EDGEwave.log")).map((f) => fs.readFileSync(path.join(T, "ud", "logs", String(f)), "utf8")).join("");
+const logs = fs.readdirSync(path.join(UD, "logs"), { recursive: true }).filter((f) => String(f).endsWith("EDGEwave.log")).map((f) => fs.readFileSync(path.join(UD, "logs", String(f)), "utf8")).join("");
 const restoredCount = (logs.match(/Restored the unsaved edits/g) ?? []).length;
 console.log(JSON.stringify({ saved, again, dump2, restoredCount }));
 done(saved === 2 && /lanes 2$/.test(again ?? "") && dump2?.dirty === false && dump2.tracks === 2 && restoredCount === 1,
