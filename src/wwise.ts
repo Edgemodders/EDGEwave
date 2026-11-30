@@ -32,20 +32,26 @@ export interface Wwise {
   version?: string;
 }
 
+/**
+ * Wwise's install paths are Windows paths, so they are joined with Windows' rules on any system: the same
+ * as `path` on Windows, and the unit tests then pass on CI's Linux runner too.
+ */
+const win = path.win32;
+
 /** WwiseConsole.exe in a Wwise install folder. */
-export const consoleIn = (folder: string) => path.join(folder, "Authoring", "x64", "Release", "bin", "WwiseConsole.exe");
+export const consoleIn = (folder: string) => win.join(folder, "Authoring", "x64", "Release", "bin", "WwiseConsole.exe");
 
 /** The version a Wwise folder's name gives: Wwise_2023.1.14.8770 and Wwise2025.1.7.9143 both name theirs. */
 export function versionOf(folder: string): string | undefined {
-  return /^wwise[_ -]?v?(\d{4}\.\d+\.\d+(?:\.\d+)?)$/i.exec(path.basename(folder))?.[1];
+  return /^wwise[_ -]?v?(\d{4}\.\d+\.\d+(?:\.\d+)?)$/i.exec(win.basename(folder))?.[1];
 }
 
 /** The folders Audiokinetic's Launcher installs Wwise under. */
 export function wwiseRoots(env: NodeJS.ProcessEnv = process.env): string[] {
   const roots = ["C:\\Audiokinetic"];
-  for (const k of ["ProgramFiles(x86)", "ProgramFiles", "ProgramW6432"]) if (env[k]) roots.push(path.join(env[k]!, "Audiokinetic"));
+  for (const k of ["ProgramFiles(x86)", "ProgramFiles", "ProgramW6432"]) if (env[k]) roots.push(win.join(env[k]!, "Audiokinetic"));
   // WWISEROOT names the last version installed, which may not be 2023.1.14: its parent holds the others.
-  if (env.WWISEROOT) roots.push(path.dirname(env.WWISEROOT.replace(/[\\/]+$/, "")));
+  if (env.WWISEROOT) roots.push(win.dirname(env.WWISEROOT.replace(/[\\/]+$/, "")));
   return roots.filter((r, i) => roots.findIndex((x) => x.toLowerCase() === r.toLowerCase()) === i);
 }
 
@@ -73,7 +79,7 @@ export function findWwise(o: FindOptions = {}): Wwise | undefined {
   const configured = o.configured?.trim();
   if (configured?.toLowerCase() === "off") return undefined;
   if (configured) {
-    if (/\.exe$/i.test(configured)) return exists(configured) ? { exe: configured, version: versionOf(path.resolve(configured, "..", "..", "..", "..", "..")) } : undefined;
+    if (/\.exe$/i.test(configured)) return exists(configured) ? { exe: configured, version: versionOf(win.resolve(configured, "..", "..", "..", "..", "..")) } : undefined;
     const exe = consoleIn(configured);
     return exists(exe) ? { exe, version: versionOf(configured) } : undefined;
   }
@@ -82,7 +88,7 @@ export function findWwise(o: FindOptions = {}): Wwise | undefined {
     for (const name of list(root)) {
       const version = versionOf(name);
       if (!version || (version !== WwiseVersion && !version.startsWith(`${WwiseVersion}.`))) continue;
-      const exe = consoleIn(path.join(root, name));
+      const exe = consoleIn(win.join(root, name));
       if (exists(exe)) found.push({ exe, version });
     }
   }
