@@ -2,7 +2,22 @@
 
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { newManifest, newModScript, playLine, readManifest, soundNameFor, upsertSound, validId, validSoundName } from "../src/rednode";
+import { newManifest, newModScript, packageRows, playLine, readManifest, soundNameFor, upsertSound, validId, validSoundName } from "../src/rednode";
+
+test("packageRows shows the id first only on rows whose name another row has too", () => {
+  const pkgs = [
+    { id: "my-sounds", name: "MyMod" },
+    { id: "my-sounds-2", name: "mymod " },
+    { id: "alarms", name: "Alarms" },
+  ];
+  assert.deepEqual(packageRows(pkgs), [
+    { label: "my-sounds · MyMod", description: "" },
+    { label: "my-sounds-2 · mymod ", description: "" },
+    { label: "Alarms", description: "alarms" },
+  ]);
+  assert.deepEqual(packageRows(pkgs.slice(2), "always"), [{ label: "alarms · Alarms", description: "" }]);
+  assert.deepEqual(packageRows([]), []);
+});
 
 test("upsertSound adds the sound with its file and category", () => {
   const out = JSON.parse(upsertSound(JSON.stringify(newManifest("my-mod", "My mod")), "alarm", "sfx"));

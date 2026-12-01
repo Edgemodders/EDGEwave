@@ -31,7 +31,7 @@ import { customEventName } from "./events";
 import { redcode, type ProjectRef, type REDcodeApi } from "./redcode";
 import { RedmodTypes, silenced, soundFileFor, upsertCustomSound, type RedmodType } from "./redmod";
 import { readIndex } from "./soundEvents";
-import { AppsDir, Manifest, newManifest, newModScript, playLine, readManifest, SoundCategories, soundFile, soundNameFor, upsertSound, validId, validSoundName } from "./rednode";
+import { AppsDir, Manifest, newManifest, newModScript, packageRows, playLine, readManifest, SoundCategories, soundFile, soundNameFor, upsertSound, validId, validSoundName } from "./rednode";
 
 /** Renders the mix through the page at a rate, with a track's source's channels ({track}: the sound it replaces) or a count. */
 export type RenderFor = (rate: number, channels: { track: string } | 1 | 2) => Promise<Uint8Array>;
@@ -318,9 +318,10 @@ async function pickPackage(project: ProjectRef, gamePath: string | undefined, la
     game: "In the game folder, not in your mod: REDnode plays it at once, for trying a sound out; Pack does not carry it",
   };
   type PkgItem = vscode.QuickPickItem & { pkg?: Pkg; make?: Pkg["where"] };
-  const items: PkgItem[] = found.map((p) => ({
-    label: `$(package) ${p.name}${p.dir.toLowerCase() === lastDir ? " · last time" : ""}`,
-    description: p.id,
+  const rows = packageRows(found);
+  const items: PkgItem[] = found.map((p, i) => ({
+    label: `$(package) ${rows[i].label}${p.dir.toLowerCase() === lastDir ? " · last time" : ""}`,
+    description: rows[i].description,
     detail: where[p.where],
     pkg: p,
   }));

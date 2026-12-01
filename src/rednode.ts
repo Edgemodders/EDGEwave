@@ -90,6 +90,25 @@ export function upsertSound(text: string, name: string, category: SoundCategory)
   return JSON.stringify(manifest, null, 2) + "\n";
 }
 
+/**
+ * How a package reads in Add to Project's package list. A package's name defaults to its project's, so two
+ * packages can share one (the owner's A3 step 10, 2026-11-06: "show the id first, or ask a name").
+ * "clash" (EDGEweb's call in the owner's place, 2026-11-30): rows whose name another row has too show the id
+ * first, and the rest stay as they were; "always": every row shows the id first.
+ */
+export type PackageLabels = "clash" | "always";
+export const packageLabels: PackageLabels = "clash";
+
+/** The label and description of each package's row, in the order given. */
+export function packageRows(pkgs: { id: string; name: string }[], mode: PackageLabels = packageLabels): { label: string; description: string }[] {
+  const key = (n: string) => n.trim().toLowerCase();
+  const count = new Map<string, number>();
+  for (const p of pkgs) count.set(key(p.name), (count.get(key(p.name)) ?? 0) + 1);
+  return pkgs.map((p) =>
+    mode === "always" || (count.get(key(p.name)) ?? 0) > 1 ? { label: `${p.id} · ${p.name}`, description: "" } : { label: p.name, description: p.id },
+  );
+}
+
 /** A package's id and name from its manifest's text, or undefined when it is not one. */
 export function readManifest(text: string): { id: string; name: string; sounds: string[] } | undefined {
   try {

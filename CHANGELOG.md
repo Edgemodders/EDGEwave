@@ -19,6 +19,7 @@ How to keep it:
 
 **Changed**
 
+- In Add to Project's REDnode package list, packages that share a name show their id first, so they no longer read the same
 - Add to Project's message after an override names REDcode's Pack and Play, the new name of Pack and Try (https://github.com/Edgemodders/EDGEwave/issues/10)
 - Speak Line in a line's voice, Re-Voice and its remix work on the game's own audio again, once you confirm you have the right to send it to ElevenLabs. On a game line the dialogs say so as they open, and before anything is sent EDGEwave asks once per line in each window. Cancel sends nothing. EDGEwave informs and does not restrict, so a modder who has that right can use it. Your own recordings are not asked about
 
