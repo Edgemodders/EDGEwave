@@ -46,21 +46,34 @@ const [cli, ...cliArgs] = resolveCliArgsFromVSCodeExecutablePath(exe, { reuseMac
 const q = (a) => `"${a}"`;
 const installed = spawnSync(q(cli), [...cliArgs.filter((a) => !a.startsWith("--extensions-dir") && !a.startsWith("--user-data-dir")), ...profile, "--install-extension", vsix].map(q), { env, encoding: "utf8", shell: true });
 log("install", (installed.stdout + installed.stderr).trim().replace(/\s+/g, " "));
-const exts = fs.readdirSync(path.join(T, "ex")).filter((d) => !d.startsWith("."));
+let exts = fs.readdirSync(path.join(T, "ex")).filter((d) => !d.startsWith("."));
+// On some PCs the downloaded VS Code cannot reach the Marketplace (EACCES on its own connections, seen 2026-11-22 and
+// 2026-11-30, cause unverified; the installed VS Code and plain Node reach it), and its install of the .vsix says
+// nothing of the dependency it could not fetch. Then REDcode comes from the installed VS Code's CLI, into the same profile.
+const machineCli = [process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs", "Microsoft VS Code", "bin", "code.cmd"), process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Microsoft VS Code", "bin", "code.cmd")].find((f) => f && fs.existsSync(f));
+if (!exts.some((d) => d.startsWith("edgemodders.redcode-cyberpunk-")) && machineCli) {
+  const { VSCODE_PORTABLE, ...plain } = env;
+  const dep = spawnSync(q(machineCli), [...profile, "--install-extension", "edgemodders.redcode-cyberpunk"].map(q), { env: plain, encoding: "utf8", shell: true });
+  log("REDcode by the installed VS Code's CLI", (dep.stdout + dep.stderr).trim().replace(/\s+/g, " "));
+  exts = fs.readdirSync(path.join(T, "ex")).filter((d) => !d.startsWith("."));
+}
 log("extensions", JSON.stringify(exts));
 if (!exts.some((d) => d.startsWith(`edgemodders.${name}-${version}`)) || !exts.some((d) => d.startsWith("edgemodders.redcode-cyberpunk-"))) {
   log("FAIL EDGEwave and REDcode are not both installed");
   process.exit(1);
 }
 
-const code = spawn(exe, ["--new-window", ...profile, "--remote-debugging-port=9341", "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
+const code = spawn(exe, ["--new-window", ...profile, "--remote-debugging-port=0", "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
 const finish = (ok, msg) => { log(ok ? "PASS" : "FAIL", msg); code.kill(); process.exit(ok ? 0 : 1); };
 setTimeout(() => finish(false, "timed out"), 180000);
 
+// Port 0 and DevToolsActivePort: the test only ever reaches its own window (see tools/smoke/smoke.mjs).
+const devPort = () => { try { return Number(fs.readFileSync(path.join(UD, "DevToolsActivePort"), "utf8").split("\n")[0]) || 0; } catch { return 0; } };
 let ws, nextId = 1; const waiting = new Map(); const contexts = [];
 for (let i = 0; i < 60 && !ws; i++) {
   try {
-    const pages = await (await fetch("http://127.0.0.1:9341/json")).json();
+    if (!devPort()) throw new Error("no port yet");
+    const pages = await (await fetch(`http://127.0.0.1:${devPort()}/json`)).json();
     const p = pages.find((p) => p.type === "page" && p.url.includes("workbench"));
     if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r)); }
   } catch {}

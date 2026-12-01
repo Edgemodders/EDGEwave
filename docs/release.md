@@ -57,7 +57,7 @@ What the next release's step 8 needs, kept here as it is built, so none of it is
 | Render WAV | The WAV next to the document |
 | Add to Project…, with no REDcode project open | EDGEwave reaches REDcode's API, which has no project: "Open a REDcode project first" |
 
-It needs the network (the Marketplace). Found while writing it: a `.edgewave` passed on the command line to a brand-new profile opens as JSON text, since VS Code opens it before it has read the extensions' editors; opened from the Explorer, Quick Open, the Sounds view or REDcode, it gets the EDGEwave editor.
+It needs the network (the Marketplace). When the downloaded VS Code cannot reach it (`EACCES` on its own connections, seen 2026-11-22 and 2026-11-30 on the dev PC, cause unverified), its install of the `.vsix` still says it succeeded, without REDcode; the test then installs REDcode with the installed VS Code's CLI (`%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd`, or under Program Files) into the same scratch profile. The downloaded VS Code runs portable and with a DevTools port of its own choosing, as the smoke test's ([Tests](testing.html#reload-test-unsaved-edits-survive-a-window-reload)). Found while writing it: a `.edgewave` passed on the command line to a brand-new profile opens as JSON text, since VS Code opens it before it has read the extensions' editors; opened from the Explorer, Quick Open, the Sounds view or REDcode, it gets the EDGEwave editor.
 
 ## Releases
 

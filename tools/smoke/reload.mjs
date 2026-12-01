@@ -47,17 +47,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exe = await downloadAndUnzipVSCode({ version: "stable", cachePath: path.join(os.tmpdir(), "ewsmoke", "vsc") });
 const env = { ...process.env, VSCODE_PORTABLE: P, EDGEWAVE_HOME: path.join(T, "home") }; delete env.ELECTRON_RUN_AS_NODE;
 const code = spawn(exe, ["--new-window", "--user-data-dir", UD, "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
-  "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=9341",
+  "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=0",
   "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
 const done = (ok, msg) => { console.log(ok ? "PASS" : "FAIL", msg); code.kill(); process.exit(ok ? 0 : 1); };
 setTimeout(() => done(false, "timed out"), 240000);
 
+// Port 0 and DevToolsActivePort: the test only ever reaches its own window (see smoke.mjs).
+const devPort = () => { try { return Number(fs.readFileSync(path.join(UD, "DevToolsActivePort"), "utf8").split("\n")[0]) || 0; } catch { return 0; } };
 let ws, nextId = 1; const waiting = new Map(); let contexts = [];
 async function connect() {
   ws = undefined;
   for (let i = 0; i < 60 && !ws; i++) {
     try {
-      const pages = await (await fetch("http://127.0.0.1:9341/json")).json();
+      if (!devPort()) throw new Error("no port yet");
+      const pages = await (await fetch(`http://127.0.0.1:${devPort()}/json`)).json();
       const page = pages.find((p) => p.type === "page" && p.url.includes("workbench"));
       if (page) { ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r)); }
     } catch {}

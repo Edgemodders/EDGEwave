@@ -124,16 +124,20 @@ const exe = await downloadAndUnzipVSCode({ version: "stable", cachePath: path.jo
 // EDGEwave's own folder (the event index, the MCP server, the Desk) in the smoke folder, never the modder's.
 const env = { ...process.env, VSCODE_PORTABLE: P, EDGEWAVE_HOME: path.join(T, "home"), EDGEWAVE_REDNODE_EDITOR: path.join(T, "rednode-editor.json"), EDGE_LIBRARY_CONFIG: path.join(T, "edge-library.json") }; delete env.ELECTRON_RUN_AS_NODE;
 const code = spawn(exe, ["--new-window", "--user-data-dir", UD, "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
-  "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=9339", "--force-device-scale-factor=1.5",
+  "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=0", "--force-device-scale-factor=1.5",
   "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
 const finish = (ok, msg) => { log(ok ? "PASS" : "FAIL", msg); code.kill(); process.exit(ok ? 0 : 1); };
 setTimeout(() => finish(false, "timed out"), 240000 * slow);
 
-// ---- DevTools: find the editor page's execution context, in the main target or an attached frame
+// ---- DevTools: find the editor page's execution context, in the main target or an attached frame.
+// Port 0: Chromium picks a free port and writes it in DevToolsActivePort in this VS Code's user data, so the test
+// only ever reaches its own window (2026-11-30: a fixed port reached another editor that listened on it).
+const devPort = () => { try { return Number(fs.readFileSync(path.join(UD, "DevToolsActivePort"), "utf8").split("\n")[0]) || 0; } catch { return 0; } };
 let ws, nextId = 1; const waiting = new Map(); const contexts = [];
 for (let i = 0; i < 60 && !ws; i++) {
   try {
-    const pages = await (await fetch("http://127.0.0.1:9339/json")).json();
+    if (!devPort()) throw new Error("no port yet");
+    const pages = await (await fetch(`http://127.0.0.1:${devPort()}/json`)).json();
     const page = pages.find((p) => p.type === "page" && p.url.includes("workbench"));
     if (page) { ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r)); }
   } catch {}
