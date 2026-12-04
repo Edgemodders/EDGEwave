@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { libraryConfigFile, libraryFolder, libraryRoot, recordedLibraryRoot, type LibrarySound } from "./library";
+import { libraryConfigFile, libraryFolder, libraryRoot, librarySoundAt, recordedLibraryRoot, type LibrarySound } from "./library";
 import { debounced } from "./mixRow";
 
 export type LibraryNode =
@@ -15,7 +15,13 @@ export type LibraryNode =
   | { kind: "file"; file: string; name: string }
   | { kind: "line"; label: string; detail?: string; icon: string; tooltip?: string };
 
-export const librarySoundOf = (n: unknown): LibrarySound | undefined => (n && typeof n === "object" && (n as LibraryNode).kind === "sound" ? (n as { sound: LibrarySound }).sound : undefined);
+export const librarySoundOf = (n: unknown): LibrarySound | undefined => {
+  if (n && typeof n === "object" && (n as LibraryNode).kind === "sound") return (n as { sound: LibrarySound }).sound;
+  // Another tool's Library view (REDcode's, EW2) passes the item's folder: a path, a Uri or { dir }.
+  const dir = typeof n === "string" ? n : n instanceof vscode.Uri ? n.fsPath : n && typeof n === "object" && typeof (n as { dir?: unknown }).dir === "string" ? (n as { dir: string }).dir : undefined;
+  const root = libraryRoot();
+  return dir && root ? librarySoundAt(root, dir) : undefined;
+};
 
 export class LibraryView implements vscode.TreeDataProvider<LibraryNode> {
   private readonly changed = new vscode.EventEmitter<void>();

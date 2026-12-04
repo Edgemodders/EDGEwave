@@ -8,7 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { changedSinceLibrary, copyMix, deskItemOf, deskVersion, listDesk, moveToProject, newOnDesk, readItem, renameItem } from "../src/desk";
 import { emptyDoc, formatDoc, newTrack, parseDoc } from "../src/doc";
-import { addFromLibrary, addToLibrary, editOnDesk, libraryFolder, librarySounds, readNote, refreshList, safeFolder, setLibraryRoot, libraryRoot } from "../src/library";
+import { addFromLibrary, addToLibrary, editOnDesk, libraryFolder, librarySoundAt, librarySounds, readNote, refreshList, safeFolder, setLibraryRoot, libraryRoot } from "../src/library";
 
 const Tool = "EDGEwave 0.3.0";
 
@@ -177,6 +177,11 @@ test("Add to Library, again (one version up, where it is), Edit on the Desk, int
     assert.equal(addToLibrary({ item: readItem(game.folder)!, root, folder: "", useGamePath: true, tool: Tool }).rel, "base/localization/en-us/vo/Line.sound.asset");
 
     const lib = librarySounds(root).find((x) => x.name === "Door")!;
+    // By its folder, as REDcode's Library view passes it (EW2); not a folder outside the root, nor a plain folder.
+    assert.equal(librarySoundAt(root, path.join(root, "Doors", "Door.sound.asset"))?.asset?.id, lib.asset?.id);
+    assert.equal(librarySoundAt(root, path.join(root, "Doors", "Door.sound.asset") + path.sep)?.rel, "Doors/Door.sound.asset");
+    assert.equal(librarySoundAt(root, path.join(root, "Doors")), undefined);
+    assert.equal(librarySoundAt(root, game.folder), undefined);
     const projectDir = path.join(s.dir, "proj");
     put(path.join(projectDir, "source", "library.json"), JSON.stringify({ format: 1, items: [{ id: "p1", kind: "prop", path: "x", added: "", by: "edgefab", files: ["source/archive/x.ent"] }] }));
     const raw = path.join(projectDir, "source", "raw");

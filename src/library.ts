@@ -184,6 +184,13 @@ export function librarySounds(root: string, cap = 5000): LibrarySound[] {
 
 export const soundById = (root: string, id: string) => librarySounds(root).find((s) => s.asset?.id === id);
 
+/** The sound item in a folder of the Library (as another tool's Library view names it), or undefined: not a sound item, or outside the root. */
+export function librarySoundAt(root: string, dir: string): LibrarySound | undefined {
+  const rel = path.relative(path.resolve(root), path.resolve(dir));
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel) || !dir.toLowerCase().replace(/[\\/]+$/, "").endsWith(ItemEnding)) return undefined;
+  return withRel(root, readItem(path.resolve(dir)));
+}
+
 /** A game path's folders, for Use the game path: base\localization\en-us\vo\x.wem gives base/localization/en-us/vo. */
 export function gamePathFolders(gamePath: string): string[] {
   return gamePath.split(/[\\/]+/).filter(Boolean).slice(0, -1).map((p) => p.replace(/[<>:"|?*\u0000-\u001f]/g, "_"));
