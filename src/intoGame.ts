@@ -83,7 +83,9 @@ function routes(doc: SoundDoc): Item[] {
     {
       label: "$(search) Pick a game sound to replace…",
       detail: none
-        ? `No track in the mix is a game sound effect (${own.join(", ")}): pick the one this mix replaces from the game's sound effects, then override it or replace its event. It is kept as a track out of the mix, listed here next time.`
+        ? doc.tracks.some(sfx)
+          ? `No track in the mix is a game sound effect (${own.join(", ")}). The game sounds kept out of the mix are listed below; or pick another from the game's sound effects, then override it or replace its event.`
+          : `No track in the mix is a game sound effect (${own.join(", ")}): pick the one this mix replaces from the game's sound effects, then override it or replace its event. It is kept as a track out of the mix, listed here next time.`
         : "Pick any sound effect from the game's list, then override it or replace its event. It is kept as a track out of the mix, listed here next time.",
       route: "pick",
     },
