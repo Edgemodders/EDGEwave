@@ -1,6 +1,8 @@
 // Add to Project (A3): puts the mix (the tracks whose lanes are checked) into the open REDcode project,
 // in a layout the game loads, for REDcode's pack. What it replaces is a separate choice: any game sound
 // effect on a track, those in the mix first, so a mix of a game sound and a file can override that sound.
+// Pick a game sound to replace… (on every mix) takes any sound effect from the game's list (pickSource.ts)
+// and keeps it as a track out of the mix, so a file alone can override a sound with no hand work.
 // The routes, chosen in a quick pick and remembered in the document (doc.game):
 //
 // - A new sound for the project (first): a REDmod custom sound under a new event name, edgewave_<name>
@@ -25,7 +27,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { audible } from "./audio/mix";
-import { formatDoc, looksLikeVoice, parseDoc, sourceLabel, type IntoGame, type SoundDoc, type Track } from "./doc";
+import { formatDoc, looksLikeVoice, newTrack, nextTrackId, parseDoc, sourceLabel, type IntoGame, type SoundDoc, type Track } from "./doc";
+import { pickGameSfx } from "./pickSource";
 import { projectSounds } from "./customSound";
 import { customEventName } from "./events";
 import { redcode, type ProjectRef, type REDcodeApi } from "./redcode";
@@ -36,7 +39,7 @@ import { AppsDir, Manifest, newManifest, newModScript, packageRows, playLine, re
 /** Renders the mix through the page at a rate, with a track's source's channels ({track}: the sound it replaces) or a count. */
 export type RenderFor = (rate: number, channels: { track: string } | 1 | 2) => Promise<Uint8Array>;
 
-type Route = IntoGame["route"] | "redmodNamed";
+type Route = IntoGame["route"] | "redmodNamed" | "pick";
 type Item = vscode.QuickPickItem & { route?: Route; track?: Track; soundHash?: number; event?: string };
 
 const Rate = 48000;
@@ -64,26 +67,9 @@ function routes(doc: SoundDoc): Item[] {
   const hashes = new Set<number>();
   const events = new Set<string>();
   const group = (t: SfxTrack) => {
-    const { soundHash, eventName } = t.source;
-    const group: Item[] = [];
-    if (!hashes.has(soundHash)) {
-      hashes.add(soundHash);
-      group.push({
-        label: `$(replace) Override sound ${soundHash}`,
-        description: eventName,
-        detail: "Exactly this sound, in its .opuspak. Mods that override sounds this way do not work together: the last one loaded wins.",
-        route: "override",
-        track: t,
-        soundHash,
-      });
-    }
-    if (eventName && !events.has(eventName)) {
-      events.add(eventName);
-      group.push(
-        { label: `$(package) Replace the event ${eventName}, every variation, with REDmod`, detail: "The game plays this mix in place of each of the event's sounds. Works beside other mods; the event's own Wwise logic is dropped.", route: "redmod", track: t, event: eventName },
-        { label: `$(mute) Silence the event ${eventName}, every variation, with REDmod`, detail: "The game plays silence in place of the event's sounds: this mix, as long and in the same format, with every sample zeroed.", route: "skip", track: t, event: eventName },
-      );
-    }
+    // A sound or an event on two tracks is listed once, under the first.
+    const group = trackRoutes(t).filter((i) => (i.route === "override" ? !hashes.has(i.soundHash!) : !events.has(i.event!)));
+    for (const i of group) i.route === "override" ? hashes.add(i.soundHash!) : events.add(i.event!);
     if (!group.length) return;
     const n = doc.tracks.indexOf(t) + 1;
     items.push({ label: `Track ${n} · ${sourceLabel(t.source)}${inMix.has(t.id) ? "" : " · not in the mix"}`, kind: vscode.QuickPickItemKind.Separator }, ...group);
@@ -93,12 +79,17 @@ function routes(doc: SoundDoc): Item[] {
   const own = doc.tracks.filter((t) => inMix.has(t.id) && !sfx(t)).map((t) => `track ${doc.tracks.indexOf(t) + 1}`);
   const none = own.length && !doc.tracks.some((t) => inMix.has(t.id) && sfx(t));
   items.push(
-    { label: "Any game event", kind: vscode.QuickPickItemKind.Separator },
+    { label: "Any game sound", kind: vscode.QuickPickItemKind.Separator },
+    {
+      label: "$(search) Pick a game sound to replace…",
+      detail: none
+        ? `No track in the mix is a game sound effect (${own.join(", ")}): pick the one this mix replaces from the game's sound effects, then override it or replace its event. It is kept as a track out of the mix, listed here next time.`
+        : "Pick any sound effect from the game's list, then override it or replace its event. It is kept as a track out of the mix, listed here next time.",
+      route: "pick",
+    },
     {
       label: "$(package) Replace a game event by name…",
-      detail: none
-        ? `No track in the mix is a game sound effect (${own.join(", ")}): name the game's event this mix plays in place of (EDGEwave's Game Assets and REDcode's sound list show the names), or add the sound it replaces as a track.`
-        : "Name the game's event this mix plays in place of, every variation, with REDmod (EDGEwave's Game Assets and REDcode's sound list show the names).",
+      detail: "Name the game's event this mix plays in place of, every variation, with REDmod (EDGEwave's Game Assets and REDcode's sound list show the names).",
       route: "redmodNamed",
     },
   );
@@ -119,6 +110,49 @@ function routes(doc: SoundDoc): Item[] {
     if (heading) heading.label += " · last time";
   }
   return items;
+}
+
+/** What a game sound effect's track can be put in place of: the sound itself, and its event if it has a name. */
+function trackRoutes(t: SfxTrack): Item[] {
+  const { soundHash, eventName } = t.source;
+  const items: Item[] = [
+    {
+      label: `$(replace) Override sound ${soundHash}`,
+      description: eventName,
+      detail: "Exactly this sound, in its .opuspak. Mods that override sounds this way do not work together: the last one loaded wins.",
+      route: "override",
+      track: t,
+      soundHash,
+    },
+  ];
+  if (eventName)
+    items.push(
+      { label: `$(package) Replace the event ${eventName}, every variation, with REDmod`, detail: "The game plays this mix in place of each of the event's sounds. Works beside other mods; the event's own Wwise logic is dropped.", route: "redmod", track: t, event: eventName },
+      { label: `$(mute) Silence the event ${eventName}, every variation, with REDmod`, detail: "The game plays silence in place of the event's sounds: this mix, as long and in the same format, with every sample zeroed.", route: "skip", track: t, event: eventName },
+    );
+  return items;
+}
+
+/**
+ * Pick a game sound to replace…: a sound effect from the game's list, kept in the document as a track out of
+ * the mix (the one already there when a track has that sound), then what to put the mix in place of.
+ */
+async function pickTarget(document: vscode.TextDocument, doc: SoundDoc): Promise<Item | undefined> {
+  const source = await pickGameSfx();
+  if (!source) return undefined;
+  const had = doc.tracks.find((t): t is SfxTrack => t.source.kind === "sfx" && t.source.soundHash === source.soundHash);
+  const track = had ?? ({ ...newTrack(nextTrackId(doc), source), mute: true } as SfxTrack);
+  const name = source.eventName ?? `sound ${source.soundHash}`;
+  const chosen = await vscode.window.showQuickPick(trackRoutes(track), { title: `Add to Project: how should the mix replace ${name}?` });
+  // Kept only once a route is chosen: Escape leaves the document as it was.
+  if (chosen && !had) {
+    doc.tracks.push(track);
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), formatDoc(doc));
+    await vscode.workspace.applyEdit(edit);
+    await document.save();
+  }
+  return chosen;
 }
 
 /** The item for the last choice, if this document still offers it. */
@@ -146,7 +180,8 @@ export async function intoGame(document: vscode.TextDocument, renderFor: RenderF
     );
   }
 
-  const chosen = await vscode.window.showQuickPick(routes(doc), { title: "Add to Project: what should the mix replace?" });
+  let chosen = await vscode.window.showQuickPick(routes(doc), { title: "Add to Project: what should the mix replace?" });
+  if (chosen?.route === "pick") chosen = await pickTarget(document, doc);
   if (!chosen?.route) return;
   if (chosen.route === "rednode") return asRednodeSound(document, doc, project, api.gamePath(), renderFor, log);
   if (chosen.route === "new") return newProjectSound(document, doc, project, api, { track: inMix[0].id }, renderFor, log);

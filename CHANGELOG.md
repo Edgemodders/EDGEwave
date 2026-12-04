@@ -16,6 +16,7 @@ How to keep it:
 
 - Voice Lines makes each take a `.wem` for the game through your own Wwise 2023.1.14 (free, on your PC), in the mod's archive folder that EDGEquest names, with its game path in `voice.json` for EDGEquest's voice-over map. Made again when a take changes, a studio render included; without Wwise the panel says so and where to get it. The setting `edgewave.wwise.path` points at another Wwise, or `off`. Not yet heard in the game (https://github.com/Edgemodders/EDGEwave/issues/5)
 - The MCP tool `voice_lines` makes the `.wem` files too, and `voice_status` says how many takes have one
+- Add to Project has a row **Pick a game sound to replace…** on every mix: pick any sound effect from the game's list, then override it or replace its event. The sound is kept as a track out of the mix, so a sound of your own alone can take a game sound's place without adding that sound first
 
 **Changed**
 

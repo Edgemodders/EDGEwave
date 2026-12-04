@@ -98,4 +98,4 @@ The title bar has **Reveal in File Explorer** (the Library's folder), Refresh, a
 |---|---|
 | Relocate (moving the whole Library) | The shared rules leave it for later, for every tool |
 | An MCP tool for the Desk and the Library | As EDGEfab's `fab_desk` and `fab_library`: when an assistant needs it |
-| Add to Project's **Pick a game sound to replace…** row; the REDnode package list's labels | Agreed for after 0.2.0, separate from this |
+| Add to Project's **Pick a game sound to replace…** row; the REDnode package list's labels | Agreed for after 0.2.0, separate from this; both built since (2026-12-04 and 2026-11-30, [A3](a3-game.html)) |

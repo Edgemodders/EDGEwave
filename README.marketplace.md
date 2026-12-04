@@ -51,10 +51,11 @@ Drop sound files from the desktop or the Explorer on the editor, holding Shift: 
 | **Override sound `<hash>`** | Replaces that one sound (one variation of its event), through REDcode's Import | No: the last mod loaded wins |
 | **Replace the event, every variation, with REDmod** | A REDmod custom sound: the game plays your mix for that audio event | Yes |
 | **Silence the event, every variation, with REDmod** | The game plays silence for that event | Yes |
+| **Pick a game sound to replace…** | Any sound effect from the game's list, then one of the three routes above for it; the sound is kept as a track out of the mix | As the route |
 | **Replace a game event by name…** | For a game event you name | Yes |
 | **In a REDnode package, for its code to play…** | Only that REDnode package's code plays it | Yes |
 
-What goes in is the mix of the checked tracks; what it replaces is the row you pick. So a generated sound can replace a game sound left out of the mix. For the REDmod routes, turn on REDcode's `redcode.pack.redmod` setting, and start the game with REDcode's **Run Game** so REDmod deploys.
+What goes in is the mix of the checked tracks; what it replaces is the row you pick. So a generated sound can replace a game sound left out of the mix, or one you pick from the game's list. For the REDmod routes, turn on REDcode's `redcode.pack.redmod` setting, and start the game with REDcode's **Run Game** so REDmod deploys.
 
 Voice lines (`.wem`) cannot go into the game as voice lines yet: making a `.wem` needs Wwise. A REDmod custom sound can still play a mix for an event.
 

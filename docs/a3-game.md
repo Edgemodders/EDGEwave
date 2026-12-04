@@ -10,6 +10,7 @@ Status: **done 2026-10-20** (built 2026-10-16; hand test passed after three roun
 | **Override sound `<hash>`** | One sound effect, by its hash | A 48 kHz, 16-bit WAV with the original's channels, `<hash>.wav` beside the document. REDcode's Import (REDbridge 0.9.0 `sound.importWavs`) writes the touched `.opuspak` and a new `sfx_container.opusinfo` into `source/archive` | **No.** Every mod made this way carries the one shared `sfx_container.opusinfo`, so the last one loaded wins |
 | **Replace the event `<event>`, every variation, with REDmod** | An audio event by name, every variation: one WAV for all of them | The WAV in `source/customSounds/<event>.wav`, and an entry in `source/resources/info.json`'s `customSounds`, as WolvenKit's Sound Modding tool writes them. If that WAV is there already and this document did not write it last, EDGEwave asks before replacing it | Yes. The event's own Wwise logic (parameters, switches, effects such as slow-motion processing) is dropped |
 | **Silence the event `<event>`, every variation, with REDmod** | An audio event by name | The mix rendered as for a replacement (48 kHz, the target sound's channels, the mix's length) with every sample zeroed, as `source/customSounds/<event>.wav`; its entry has the type you pick, at gain 1. Silent in the game (the katana equip). Not `mod_skip`: see below | Yes |
+| **Pick a game sound to replace…** (added 2026-12-04) | Any mix, in place of any sound effect in the game's list (REDcode's sound index, as Add Sound lists it) | Nothing yet: the sound you pick (and its variation) is added to the document as a track out of the mix (the track already there when one has that sound), then you pick **Override sound**, **Replace the event** or **Silence the event** for it, as for any track. Next time it is listed under its own track | As the route you pick |
 | **Replace a game event by name…** (was A REDmod custom sound for an event) | Any mix, in place of a game event named by hand | As Replace | Yes |
 | **In a REDnode package, for its code to play…** (was As a REDnode sound; [EDGEwave #2](https://github.com/Edgemodders/EDGEwave/issues/2)) | Any mix, voice lines too. Replaces nothing: a REDnode package plays it where its code calls `audio.play` | The mix at 48 kHz as `sounds/<name>.wav` in a REDnode package, and its entry in the package's `rednode-app.json` `sounds` with the category you pick. See [As a REDnode sound](#as-a-rednode-sound) | Yes: each package plays its own sounds |
 
@@ -20,7 +21,7 @@ Add to Project makes two separate choices:
 | Choice | Decided by |
 |---|---|
 | **What goes in** | The mix of the checked tracks, whichever they are |
-| **What it replaces** | The row you pick in Add to Project: a game sound on any track, checked or not, or a game event you name (**Any game event**); or nothing, for a new sound |
+| **What it replaces** | The row you pick in Add to Project: a game sound on any track, checked or not, a game sound you pick from the game's list or a game event you name (**Any game sound**); or nothing, for a new sound |
 
 A game sound's track in the mixer does two jobs: it can be heard (checked), and it names a sound the mix can replace (always, checked or not). So an unchecked game sound track is only there to say which sound to replace.
 
@@ -46,7 +47,7 @@ Picking **Override sound `<hash>`** under Track 2 then puts the generated sound 
 
 1. **This project**: A new sound for this project, always first.
 2. The tracks in the mix, in the mixer's order.
-3. **Any game event**: Replace a game event by name. When no track in the mix is a game sound effect (a generated sound alone, or the swap above), this comes right after the new sound and says so.
+3. **Any game sound**: Pick a game sound to replace, then Replace a game event by name. When no track in the mix is a game sound effect (a generated sound alone, or the swap above), these come right after the new sound, and the pick row says so. The pick row is the swap without the hand work: before 2026-12-04, a file alone could override a game sound only once that sound was added as a track and unchecked (the owner's finding in A3 step 9, 2026-11-06).
 4. The tracks out of the mix, marked **not in the mix**.
 5. **REDnode**: In a REDnode package, for its code to play.
 

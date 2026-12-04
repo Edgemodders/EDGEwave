@@ -8,6 +8,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { formatDoc, isSoundFile, looksLikeVoice, newTrack, nextTrackId, parseDoc, SoundExtensions, type SoundDoc, type Source, type Track } from "./doc";
 import { intoGame, type RenderFor } from "./intoGame";
+import { pickSource } from "./pickSource";
 import { redcode } from "./redcode";
 import { VoiceTools, type VoiceRequest } from "./voiceTools";
 
@@ -59,59 +60,6 @@ type FromPage =
   | { type: "keyHelp" }
   | { type: "restored" }
   | { type: "error"; text: string };
-
-type Pick = vscode.QuickPickItem & { pick?: "file" | "path"; event?: { hash: number; name: string | null; tags: string[]; sounds: number[] } };
-
-/** A source for a new track, chosen by the modder; undefined when they cancel. */
-async function pickSource(docDir: string): Promise<Source | undefined> {
-  const items = (async (): Promise<Pick[]> => {
-    const head: Pick[] = [
-      { label: "$(file) A sound file…", pick: "file", alwaysShow: true },
-      { label: "$(archive) A game file by its path…", description: "such as a voice line .wem", pick: "path", alwaysShow: true },
-    ];
-    const sep: Pick = { label: "Sound effects", kind: vscode.QuickPickItemKind.Separator };
-    try {
-      const { events } = await (await redcode()).soundIndex();
-      const named = events.filter((e) => e.name).sort((a, b) => a.name!.localeCompare(b.name!));
-      const unnamed = events.filter((e) => !e.name);
-      const row = (e: (typeof events)[number]): Pick => ({
-        label: e.name ?? `event ${e.hash}`,
-        description: e.tags.join(", "),
-        detail: `${e.sounds.length} variation${e.sounds.length === 1 ? "" : "s"}`,
-        event: e,
-      });
-      return [...head, sep, ...named.map(row), ...unnamed.map(row)];
-    } catch (e) {
-      return [...head, sep, { label: `$(warning) ${(e as Error).message}` }];
-    }
-  })();
-  const chosen = await vscode.window.showQuickPick(items, { title: "Add a sound as a new track", placeHolder: "Type a sound effect's event name or tag", matchOnDescription: true });
-  if (!chosen) return undefined;
-  if (chosen.pick === "file") {
-    const pick = await vscode.window.showOpenDialog({ canSelectMany: false, defaultUri: vscode.Uri.file(docDir), filters: { Sounds: SoundExtensions }, title: "A sound file for the new track" });
-    const file = pick?.[0]?.fsPath;
-    if (!file) return undefined;
-    const rel = path.relative(docDir, file);
-    // Relative when it can be (the document moves with its project); absolute across drives.
-    return { kind: "file", file: path.isAbsolute(rel) ? file : rel };
-  }
-  if (chosen.pick === "path") {
-    const p = await vscode.window.showInputBox({ title: "A game file for the new track", prompt: "Its path in the archives, as REDcode's Game Assets shows it", placeHolder: "base\\localization\\en-us\\vo\\....wem" });
-    return p?.trim() ? { kind: "game", path: p.trim().replace(/\//g, "\\") } : undefined;
-  }
-  const event = chosen.event;
-  if (!event) return undefined;
-  let soundHash = event.sounds[0];
-  if (event.sounds.length > 1) {
-    const v = await vscode.window.showQuickPick(
-      event.sounds.map((h, i) => ({ label: `Variation ${i + 1}`, description: String(h), hash: h })),
-      { title: `${event.name ?? `event ${event.hash}`}: which variation?` },
-    );
-    if (!v) return undefined;
-    soundHash = v.hash;
-  }
-  return { kind: "sfx", soundHash, eventHash: event.hash, eventName: event.name ?? undefined };
-}
 
 export class SoundEditorProvider implements vscode.CustomTextEditorProvider {
   /** The sound document whose editor was active last: where Game Assets' Add to the Open Sound puts a track. */

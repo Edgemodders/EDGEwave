@@ -555,7 +555,7 @@ const checksOk =
   JSON.stringify(checksAfter) === JSON.stringify([false, true, true, false, true, true]) &&
   JSON.stringify(checksOnly) === JSON.stringify([false, false, true, false, false, false]) &&
   JSON.stringify(mutes) === JSON.stringify([true, true, false, true, true, true]) && lastMarked &&
-  /^A new sound for this project/.test(fileRows[0] ?? "") && /^Replace a game event by name/.test(fileRows[1] ?? "") && /No track in the mix is a game sound effect \(track 3\)/.test(fileRows[1] ?? "");
+  /^A new sound for this project/.test(fileRows[0] ?? "") && /^Pick a game sound to replace/.test(fileRows[1] ?? "") && /No track in the mix is a game sound effect \(track 3\)/.test(fileRows[1] ?? "") && /^Replace a game event by name/.test(fileRows[2] ?? "");
 if (!checksOk) finish(false, "the lanes' checkboxes or Only This Track did not set the mix");
 
 // As a REDnode sound (EDGEwave #2): no package yet and no game folder, so New package in the project,
@@ -1014,6 +1014,29 @@ const assetsOk = rowsBefore.join() === "Sound effects,Voice lines,Music and stre
   && rowsFiltered.some((r) => r.startsWith("judy_smoke_f_000000000000002a.wem")) && !rowsFiltered.some((r) => r.startsWith("v_smoke_m_")) && !rowsFiltered.some((r) => r.startsWith("smoke_event"))
   && added && withVoice.length === 3 && withVoice[2].source.kind === "game" && withVoice[2].source.path === "base\\localization\\en-us\\vo\\judy_smoke_f_000000000000002a.wem" && withVoice[2].voice === true;
 if (!assetsOk) finish(false, "Game Assets did not list, play or add the game's sounds as expected");
+
+// Add to Project > Pick a game sound to replace… on Smoke New (no game sound effect on a track): smoke_second,
+// variation 2 (sound 44, mono), Override sound 44. The override is 44.wav beside the document, mono like sound 44
+// (the page waits for the new track's sound), and sound 44 stays in the document as track 4, out of the mix.
+await nrun("document.getElementById('intoGame').click()");
+await sleep(1200);
+const pickRows = await evalIn(bench, `[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 3).map((r) => r.textContent.trim())`);
+fs.rmSync(path.join(T, "imported.json"), { force: true });
+await pickFirst("Pick a game sound to replace");
+await pickFirst("smoke_second");
+await pickFirst("Variation 2");
+await pickFirst("Override sound 44");
+await waitFile(path.join(T, "imported.json"), 30);
+await sleep(800);
+await key("Escape", "Escape", 27); // the notification
+const pickedFile = fs.existsSync(path.join(T, "imported.json")) ? JSON.parse(fs.readFileSync(path.join(T, "imported.json"), "utf8")).file : null;
+const pickedDoc = JSON.parse(fs.readFileSync(newFile, "utf8"));
+log("pick a game sound", JSON.stringify({ pickRows, pickedFile, wav: pickedFile && fs.existsSync(pickedFile) ? wavFormat(pickedFile) : null, tracks: pickedDoc.tracks.map((t) => [t.id, t.source.kind, t.source.soundHash, !!t.mute]), game: pickedDoc.game }));
+const pickOk = /^A new sound for this project/.test(pickRows[0] ?? "") && /^Pick a game sound to replace/.test(pickRows[1] ?? "") && /No track in the mix is a game sound effect/.test(pickRows[1] ?? "")
+  && pickedFile === path.join(path.dirname(newFile), "44.wav") && wavFormat(pickedFile).ch === 1 && wavFormat(pickedFile).rate === 48000
+  && pickedDoc.tracks.length === 4 && pickedDoc.tracks[3].source.kind === "sfx" && pickedDoc.tracks[3].source.soundHash === 44 && pickedDoc.tracks[3].mute === true
+  && pickedDoc.game?.route === "override" && pickedDoc.game.soundHash === 44;
+if (!pickOk) finish(false, "Pick a game sound to replace… did not override the picked sound and keep it as a track out of the mix");
 
 const t1 = doc.tracks[0], t2 = doc.tracks[1];
 const ops = t1.edits.map((e) => e.op).join(",");

@@ -130,8 +130,16 @@ window.addEventListener("message", async (e) => {
   } else if (m.type === "renderFor") {
     // Add to Project: the mix at the format its route needs; {track} is the channels of the sound it replaces.
     try {
-      const target = typeof m.channels === "object" ? doc?.tracks.find((t) => t.id === m.channels.track) : undefined;
-      const audio = target ? sources.get(sourceKey(target.source))?.audio : undefined;
+      // A track Pick a game sound to replace… has just added: its document and its sound may still be on their way.
+      const want = typeof m.channels === "object" ? m.channels.track : undefined;
+      const target = () => (want ? doc?.tracks.find((t) => t.id === want) : undefined);
+      for (let i = 0; i < 150 && want; i++) {
+        const t = target();
+        if (t && (sources.has(sourceKey(t.source)) || failed.has(sourceKey(t.source)))) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      const t = target();
+      const audio = t ? sources.get(sourceKey(t.source))?.audio : undefined;
       const channels = typeof m.channels === "object" ? Math.min(2, audio?.channels.length ?? 2) : m.channels;
       send({ type: "renderedFor", id: m.id, wav: await renderMix(m.rate, channels) });
     } catch (err) {
