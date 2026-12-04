@@ -2,17 +2,22 @@
 // EDGEwave's own rules hold when another tool calls (agreed with the owner, 2026-11-20):
 //   - the key is the modder's, in REDcode's shared key store (or EDGEwave's secret storage), asked for when there is none;
 //   - before a tool first spends credits, the modder is asked once whether it may (remembered per tool);
-//   - a character with no voice yet gets EDGEwave's voice picker: one of the account's voices, or a voice designed
-//     from a description of the character (no game audio goes to ElevenLabs: the owner, 2026-11-21). The choice goes in the one list
+//   - a character with no voice yet gets EDGEwave's voice picker: one of the account's voices, a voice designed
+//     from a description of the character, or a clone from their game lines behind the rights question (the owner,
+//     2026-12-04; from 2026-11-21 there was no clone). The choice goes in the one list
 //     of character voices (characters.json), which Voice Lines offers to fill too.
 // Every answer is a take or a reason in plain words, never an exception.
 
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { oggToWav } from "./audio/ogg";
+import { decodeWav, encodeWav } from "./audio/wav";
+import { to48k } from "./customSound";
 import { keyRefused, pcmToWav } from "./elevenlabs";
 import { redcode } from "./redcode";
-import { characterKey, characterVoice, linesDir, readCharacters, setCharacter, speakLine, tagOf, type CharacterVoice, type LineRequest, type SpokenLine } from "./speakLine";
+import { characterKey, characterVoice, cloneCandidates, CloneSample, linesDir, readCharacters, setCharacter, speakLine, tagOf, type CharacterVoice, type LineRequest, type SpokenLine } from "./speakLine";
 import type { SoundEvents } from "./soundEvents";
 import { loadRecord } from "./voiceBatch";
 import { VoiceTools } from "./voiceTools";
@@ -99,18 +104,20 @@ export class LineSpeaker {
   }
 
   /**
-   * EDGEwave's voice picker for a character: a voice designed from a description, or one of the account's voices.
-   * No game audio is sent to ElevenLabs (the owner, 2026-11-21): there is no clone from game lines. Says which voice
-   * the character speaks in. Picking the voice the character already has keeps its record (a design's description).
+   * EDGEwave's voice picker for a character: a voice designed from a description, a clone from their game lines, or
+   * one of the account's voices. The clone sends the game's audio to ElevenLabs, so it asks the rights question first
+   * (removed 2026-11-21, back 2026-12-04: the owner, we do not decide for the modder whether they have the right).
+   * Says which voice the character speaks in. Picking the voice the character already has keeps its record.
    */
   async pick(character: string, gender?: "female" | "male"): Promise<CharacterVoice | undefined> {
-    type It = vscode.QuickPickItem & { design?: boolean; v?: { id: string; name: string } };
+    type It = vscode.QuickPickItem & { design?: boolean; clone?: boolean; v?: { id: string; name: string } };
     const who = gender ? `${character} (${gender})` : character;
     const key = characterKey(character, gender);
     const current = readCharacters()[key];
     const items = (async (): Promise<It[]> => {
       const head: It[] = [
         { label: `$(sparkle) Design a voice for ${who} from a description…`, detail: "Describe them (age, accent, how they sound); ElevenLabs makes new voices to hear, and you keep one. Nothing of the game's is sent.", design: true, alwaysShow: true },
+        { label: `$(person-add) Clone ${who}'s voice from their game lines…`, detail: "An instant clone in your ElevenLabs account, from about two minutes of their clean voice lines across quests. Sends the game's audio to ElevenLabs: EDGEwave asks first whether you have the right to.", clone: true, alwaysShow: true },
         { label: "Your ElevenLabs voices", kind: vscode.QuickPickItemKind.Separator },
       ];
       try {
@@ -136,11 +143,62 @@ export class LineSpeaker {
         : { id: p.v.id, name: p.v.name, how: "picked" }
       : p.design
         ? await this.design(character, gender)
-        : undefined;
+        : p.clone
+          ? await this.cloneCharacter(character, gender)
+          : undefined;
     if (!v) return undefined;
     if (v !== current) setCharacter(key, v);
     void vscode.window.showInformationMessage(v === current ? `EDGEwave: ${who} still speaks as ${v.name ?? v.id}.` : `EDGEwave: ${who} speaks as ${v.name ?? v.id} now, in every tool that speaks ${character}'s lines.`);
     return v;
+  }
+
+  /**
+   * A clone of a character's voice from their game lines: up to about two minutes of clean lines of 3 to 9 seconds,
+   * one copy of each, taken in turn from each quest or scene (cloneCandidates), joined with short gaps; for V, the
+   * lines of the gender picked. The rights question comes before anything is sent (VoiceTools.cloneGameLines). The
+   * lines used go to EDGEwave's output. A clone is reused only for the same lines.
+   */
+  private async cloneCharacter(character: string, gender?: "female" | "male"): Promise<CharacterVoice | undefined> {
+    const who = gender ? `${character} (${gender})` : character;
+    const tag = tagOf(character);
+    const sample = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `EDGEwave: reading ${who}'s game lines` }, async () => {
+      const api = await redcode();
+      const bridge = api.bridge();
+      if (!bridge) throw new Refused("REDcode's REDbridge is not running, so EDGEwave cannot read the character's game lines. Open a REDcode project, or pick one of your voices.");
+      const sep = String.fromCharCode(92);
+      let found = (await bridge.search(`${sep}vo${sep}${tag}_`, 5000)).items;
+      if (gender) found = found.filter((f) => new RegExp(`_${gender[0]}_[0-9a-f]{16}`, "i").test(f.name.split(sep).pop() ?? ""));
+      const candidates = cloneCandidates(found, tag);
+      if (!candidates.length) throw new Refused(`The game has no voice lines named ${tag}_… of a usable length; pick one of your voices instead.`);
+      const parts: Float32Array[] = [];
+      const used: string[] = [];
+      let total = 0;
+      for (const file of candidates.slice(0, 60)) {
+        if (total >= CloneSample.totalSeconds * 48000 || used.length >= CloneSample.maxLines) break;
+        try {
+          const a = await api.sound({ path: file });
+          const wav = a.mime === "audio/ogg" ? await oggToWav(a.data) : a.data;
+          const pcm = decodeWav(to48k(wav)).channels[0];
+          const seconds = pcm.length / 48000;
+          if (seconds < CloneSample.minSeconds || seconds > CloneSample.maxSeconds) continue;
+          parts.push(pcm, new Float32Array(48000 * 0.4));
+          total += pcm.length;
+          used.push(`${file.split(sep).pop()} (${seconds.toFixed(1)} s)`);
+        } catch (e) {
+          this.log.appendLine(`speakLine: ${file}: ${(e as Error).message}`);
+        }
+      }
+      if (!parts.length) throw new Refused(`REDcode could not read ${tag}'s lines (EDGEwave's output has why).`);
+      const joined = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+      let at = 0;
+      for (const p of parts) joined.set(p, (at += p.length) - p.length);
+      return { used, seconds: total / 48000, wav: encodeWav({ sampleRate: 48000, channels: [joined] }) };
+    });
+    this.log.appendLine(`speakLine: ${who}'s clone sample, ${sample.used.length} lines, ${sample.seconds.toFixed(1)} s:\n  ${sample.used.join("\n  ")}`);
+    const key = `character:${tag}${gender ? `:${gender}` : ""}:${createHash("sha1").update(sample.used.join("|")).digest("hex").slice(0, 12)}`;
+    const id = await this.tools.cloneGameLines({ key, name: who, lines: sample.used.length, seconds: sample.seconds, wav: sample.wav });
+    void vscode.window.showInformationMessage(`EDGEwave: ${who}'s voice is cloned from ${sample.used.length} of their lines, ${Math.round(sample.seconds)} seconds. EDGEwave's output lists them.`);
+    return { id, name: `EDGEwave ${who}`, how: "cloned" };
   }
 
   /** Where a character's kept voice sample is: the preview of a designed voice, or the sample sentence spoken once. */

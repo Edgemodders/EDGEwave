@@ -299,13 +299,13 @@ export class VoiceTools {
    * Before a game line's audio goes to ElevenLabs: the modder confirms they have the right to send it (the owner,
    * 2026-11-29). Asked once per line in this window; Cancel sends nothing. The modder's own audio is not asked about.
    */
-  private async confirmGameAudio(line: Line, what: string): Promise<void> {
+  private async confirmGameAudio(line: Line, what: string, subject = `${line.name} is`): Promise<void> {
     if (!isGameAudio(line) || this.gameAudioOk.has(line.key)) return;
     const yes = "I have the right to send it";
     const terms = "Read ElevenLabs' terms";
     for (;;) {
       const a = await vscode.window.showWarningMessage(
-        `${line.name} is the game's own audio. To ${what}, EDGEwave sends this audio to ElevenLabs, a remote service, through your account.`,
+        `${subject} the game's own audio. To ${what}, EDGEwave sends this audio to ElevenLabs, a remote service, through your account.`,
         {
           modal: true,
           detail:
@@ -350,6 +350,21 @@ export class VoiceTools {
     await this.remember({ id, name, kind: "clone", from, made: new Date().toISOString() });
     this.log.appendLine(`Cloned the voice of ${line.name}: ${id}`);
     return id;
+  }
+
+  /**
+   * A character's voice cloned from their game lines joined into one WAV (speakLine's picker; back 2026-12-04, the
+   * owner: we do not decide for the modder whether they have the right, since we do not know them). The modder is
+   * asked the rights question first, which covers the clone consent; Cancel sends nothing. A clone made before from
+   * the same lines (the same key) is reused, and nothing is asked or sent.
+   */
+  async cloneGameLines(o: { key: string; name: string; lines: number; seconds: number; wav: Uint8Array }): Promise<string> {
+    const line: Line = { track: "", key: `game:${o.key}`, name: o.name, wav: o.wav, offset: 0 };
+    const from = createHash("sha1").update(line.key).digest("hex");
+    if (!this.madeVoices().some((v) => v.kind === "clone" && v.from === from)) {
+      await this.confirmGameAudio(line, `clone ${o.name}'s voice`, `${o.lines} of ${o.name}'s voice lines (${Math.round(o.seconds)} seconds) are`);
+    }
+    return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `EDGEwave: cloning ${o.name}'s voice` }, async () => this.cloneOf(await this.client(), line));
   }
 
   /** A voice designed from a description (speakLine's picker), remembered with the voices EDGEwave made. */
