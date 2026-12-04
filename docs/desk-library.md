@@ -83,7 +83,7 @@ One root for every EDGE tool, recorded in `%APPDATA%\EDGE\library.json`. The fir
 
 The title bar has **Reveal in File Explorer** (the Library's folder), Refresh, and **Set the Library Folder…**. Each folder has **Reveal in File Explorer** on hover too, and every sound on right-click. The EDGE tools share that wording and the `$(folder-opened)` icon for opening something in Windows' File Explorer (the owner, 2026-11-16; VS Code's own name for it).
 
-**From another tool's Library view** (added 2026-12-04, for REDcode's, EW2): `edgewave.library.addToProject` and `edgewave.library.editOnDesk` also take a sound item's folder (`…\<name>.sound.asset`) as a path string, a `vscode.Uri` or `{ dir }`. A folder that is not a sound item, or is outside the Library, does nothing.
+**From another tool's Library view** (added 2026-12-04, for REDcode's, EW2): `edgewave.library.addToProject` and `edgewave.library.editOnDesk` also take a sound item's folder (`…\<name>.sound.asset`) as a path string, a `vscode.Uri` or `{ dir }`. A folder that is not a sound item, or is outside the Library, does nothing. Requested of REDcode as [REDcode #45](https://github.com/Edgemodders/REDcode/issues/45); the shared wording, of EDGEdeck and EDGEmat as [EDGEdeck #17](https://github.com/Edgemodders/EDGEdeck/issues/17) and [EDGEmat #21](https://github.com/Edgemodders/EDGEmat/issues/21) (2026-12-04).
 
 **The came-from note**, `source/library.json`, is the one every tool writes the same way. EDGEwave writes only its own entries (`by: "edgewave"`) and keeps the rest:
 
