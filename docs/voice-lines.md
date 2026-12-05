@@ -1,6 +1,6 @@
 # V2 Voice a quest
 
-Status: **steps 1 to 4 built 2026-10-24**, for [EDGEwave #5](https://github.com/Edgemodders/EDGEwave/issues/5) (EDGEquest's Q4 and Q6); hand test passed 2026-11-06 ([Tests](testing.html#v2-voice-a-quest)); released in 0.2.0. The plan is agreed with the owner (2026-10-23 and 24). EDGEquest [confirmed the contract](https://github.com/Edgemodders/EDGEwave/issues/5#issuecomment-6376619865) on 2026-10-23, adding `say`, `direction` and one line at a time. **Step 5, the `.wem` step, built 2026-11-27** at the owner's go ([below](#the-wem-step)): checked with the real Wwise 2023.1.14 by script, not yet heard in the game, which needs EDGEquest's voice-over map.
+Status: **steps 1 to 4 built 2026-10-24**, for [EDGEwave #5](https://github.com/Edgemodders/EDGEwave/issues/5) (EDGEquest's Q4 and Q6); hand test passed 2026-11-06 ([Tests](testing.html#v2-voice-a-quest)); released in 0.2.0. The plan is agreed with the owner (2026-10-23 and 24). EDGEquest [confirmed the contract](https://github.com/Edgemodders/EDGEwave/issues/5#issuecomment-6376619865) on 2026-10-23, adding `say`, `direction` and one line at a time. **Step 5, the `.wem` step, built 2026-11-27** at the owner's go ([below](#the-wem-step)): checked with the real Wwise 2023.1.14 by script, and **heard in the game on 2026-12-05** (hand test step 17, with EDGEquest main's voice-over map: the line in its voice, with its subtitle).
 
 EDGEquest writes a quest's dialogue: each new line has an id, a speaker and text. EDGEwave gives those lines a voice, and the game plays it as a real voice line. The modder asks EDGEquest for a quest, or EDGEquest's assistant works through the quest's checklist, and the checklist's `voice/<scene>` item ticks itself once every line in the scene has its voice.
 
@@ -12,7 +12,7 @@ EDGEquest writes a quest's dialogue: each new line has an id, a speaker and text
 | 2. **Voice Lines…** | One panel per quest, lines by scene. [Below](#the-voice-lines-panel) | Built 2026-10-24 |
 | 3. The exported API | `voiceLines` and `voiceStatus` from `activate()`, `apiVersion: 1`. [API and MCP](api.html) | Built 2026-10-24 |
 | 4. `edgewave-mcp` | `voice_lines`, `voice_status`, `voice_voices`. [API and MCP](api.html#the-mcp-server). `voice_lines` has no ask-first flag: the owner decided an assistant may voice lines, since the person who asked EDGEquest for the quest is the one in the loop | Built 2026-10-24 |
-| 5. The `.wem` step | Each take to a `.wem` through the modder's own Wwise 2023.1.14, under the mod's archive folder, ready for the voice-over map EDGEquest writes. [Below](#the-wem-step) | Built 2026-11-27; in the game not yet |
+| 5. The `.wem` step | Each take to a `.wem` through the modder's own Wwise 2023.1.14, under the mod's archive folder, ready for the voice-over map EDGEquest writes. [Below](#the-wem-step) | Built 2026-11-27; heard in the game 2026-12-05 |
 
 The WAVs and `voice.json` go under `source/raw/edgewave/voice/<quest>/` (agreed with the owner 2026-10-23; WolvenKit does not pack `source/raw`, unverified for REDcode's Pack). Only the `.wem` files go under `source/archive/`.
 
