@@ -45,7 +45,7 @@ What EDGEwave writes, in `source/raw/edgewave/voice/<quest>/`:
 
 ## The Voice Lines panel
 
-EDGEquest's Storyboard opens it with a scene's lines (Generate) or one line (Regenerate), through `voiceLines`. **EDGEwave: Voice Lines…** opens a quest voiced before, with its lines as `voice.json` has them.
+EDGEquest's Storyboard opens it with a scene's lines (the scene heading's **Open Voice Lines**, named **Voice all N lines** until EDGEquest renames it, asked 2026-12-05) or one line (its Generate or Regenerate), through `voiceLines`, with the folder for the `.wem` files. Opening it spends nothing: only Generate in the panel does. **EDGEwave: Voice Lines…** opens a quest voiced before, with its lines as `voice.json` has them.
 
 | Part | What it does |
 |---|---|
