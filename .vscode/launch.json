@@ -23,17 +23,23 @@
       "preLaunchTask": "build edgewave"
     },
     {
-      // EDGEquest's main beside EDGEwave's (V2 step 17, EDGEquest's test 10: Storyboard, Voice Lines, its make).
-      // Pull ../EDGEquest first; the task builds both. REDcode is the installed one.
-      "name": "Run EDGEwave with EDGEquest main",
+      // EDGEquest's and REDcode's main beside EDGEwave's (V2 step 17, EDGEquest's test 10: Storyboard, Voice Lines,
+      // its make, Pack and Install). Pull ../EDGEquest and ../REDcode first; the task builds all three. REDbridge is
+      // found as the installed REDcode finds it outside its bundle: redcode.bridgePath, else PATH.
+      "name": "Run EDGEwave with EDGEquest and REDcode main",
       "type": "extensionHost",
       "request": "launch",
       "args": [
         "--extensionDevelopmentPath=${workspaceFolder}",
-        "--extensionDevelopmentPath=${workspaceFolder}/../EDGEquest/extensions/edgequest"
+        "--extensionDevelopmentPath=${workspaceFolder}/../EDGEquest/extensions/edgequest",
+        "--extensionDevelopmentPath=${workspaceFolder}/../REDcode/extensions/redcode"
       ],
-      "outFiles": ["${workspaceFolder}/dist/**/*.js", "${workspaceFolder}/../EDGEquest/extensions/edgequest/dist/**/*.js"],
-      "preLaunchTask": "build edgewave and edgequest"
+      "outFiles": [
+        "${workspaceFolder}/dist/**/*.js",
+        "${workspaceFolder}/../EDGEquest/extensions/edgequest/dist/**/*.js",
+        "${workspaceFolder}/../REDcode/extensions/redcode/dist/**/*.js"
+      ],
+      "preLaunchTask": "build edgewave, edgequest and redcode"
     }
   ]
 }

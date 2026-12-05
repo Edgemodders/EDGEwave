@@ -18,8 +18,17 @@
       "presentation": { "reveal": "silent" }
     },
     {
-      "label": "build edgewave and edgequest",
-      "dependsOn": ["build edgewave", "build edgequest"],
+      // REDcode's checkout beside this one: its extension only, as its own "build redcode" task does.
+      "label": "build redcode",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/../REDcode/extensions/redcode" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      "label": "build edgewave, edgequest and redcode",
+      "dependsOn": ["build edgewave", "build edgequest", "build redcode"],
       "dependsOrder": "sequence",
       "problemMatcher": []
     }
