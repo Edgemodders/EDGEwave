@@ -238,10 +238,11 @@ await sleep(800);
 await key("Enter", "Enter", 13);
 await sleep(1000);
 await key("Enter", "Enter", 13); // variation 1: sound 43
-for (let i = 0; i < 20; i++) { if ((await run("return document.getElementById('trackName').textContent")).startsWith("2")) break; await sleep(500); }
+// New tracks go on top (the owner, 2026-12-05): sound 43 is track 1 now, the first sound (42) track 2.
+for (let i = 0; i < 20; i++) { if ((await run("return document.getElementById('trackName').textContent")).startsWith("1 · smoke_second")) break; await sleep(500); }
 const second = await run("return document.getElementById('trackName').textContent");
 log("added", second);
-if (!second.startsWith("2")) finish(false, "Add Sound did not add a track");
+if (!second.startsWith("1 · smoke_second")) finish(false, "Add Sound did not add a track on top");
 await sleep(500);
 await run("const s = document.getElementById('trackPreset'); s.value = 'radio'; s.dispatchEvent(new Event('change'))");
 await sleep(300);
@@ -267,11 +268,11 @@ const rightClick = await run(`
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   return out;`);
 log("right-click", JSON.stringify(rightClick));
-// The next-edge button: from 0 to track 2's start.
+// The next-edge button: from 0 to sound 43's start.
 await run("document.getElementById('toNext').click()");
 const edge = await run("return document.getElementById('mixTime').textContent");
 log("next edge", edge);
-// Remove track 2, then undo (Ctrl+Z): it comes back selected.
+// Remove sound 43's track (track 1), then undo (Ctrl+Z): it comes back selected.
 await run("document.getElementById('removeTrack').click()");
 await sleep(800);
 await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 });
@@ -279,11 +280,11 @@ await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "z", code: "KeyZ", win
 await sleep(1200);
 const afterUndo = await run("return document.getElementById('trackName').textContent");
 log("after undo", afterUndo);
-const findings = rightClick.kept && rightClick.menu && rightClick.items === 11 && edge.startsWith("0:00.250") && afterUndo.startsWith("2");
+const findings = rightClick.kept && rightClick.menu && rightClick.items === 11 && edge.startsWith("0:00.250") && afterUndo.startsWith("1 · smoke_second");
 if (!findings) finish(false, "one of the A2 findings is back");
 
 const fx = await run("return document.getElementById('trackEffects').children.length");
-log("track 2 effects", fx, "render", await run("return document.getElementById('renderInfo').textContent"));
+log("sound 43's effects", fx, "render", await run("return document.getElementById('renderInfo').textContent"));
 const shot2 = await cdp("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(path.join(T, "mix.png"), Buffer.from(shot2.data, "base64"));
 log("screenshot", path.join(T, "mix.png"));
@@ -302,8 +303,8 @@ let bench;
 for (const c of contexts.filter((c) => !c.origin.startsWith("vscode-webview"))) {
   try { if (await evalIn(c, "!!document.querySelector('.monaco-workbench')")) { bench = c; break; } } catch {}
 }
-// A3: Add to Project, both routes, through the real quick picks. The override replaces track 2's sound
-// (43, mono), so the target is not track 1 and the WAV has the target's channels.
+// A3: Add to Project, both routes, through the real quick picks. The override replaces sound 43 (mono, track 1),
+// and the WAV has the target's channels, though the render is stereo.
 const pickFirst = async (filter) => {
   await sleep(1200);
   if (filter) await cdp("Input.insertText", { text: filter });
@@ -323,12 +324,12 @@ log("override imported", override);
 await sleep(800);
 await key("Escape", "Escape", 27); // the notification
 await run("document.getElementById('intoGame').click()");
-// Both tracks are in the mix: they come in the mixer's order, the last choice (track 2's override) marked where it is.
+// Both tracks are in the mix: they come in the mixer's order, the last choice (sound 43's override, track 1) marked where it is.
 await sleep(1200);
 const firstRows = await evalIn(bench, `[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 6).map((r) => r.textContent.trim())`);
 log("add to project, second time", JSON.stringify(firstRows));
 // A new sound for this project is always first; then the game sounds, in the mixer's order.
-const lastFirst = /^A new sound for this project/.test(firstRows[0] ?? "") && /^Override sound 42/.test(firstRows[1] ?? "") && !/last time/.test(firstRows[1]) && firstRows.some((r) => /^Override sound 43/.test(r) && /last time/.test(r));
+const lastFirst = /^A new sound for this project/.test(firstRows[0] ?? "") && /^Override sound 43/.test(firstRows[1] ?? "") && /last time/.test(firstRows[1]) && firstRows.some((r) => /^Override sound 42/.test(r) && !/last time/.test(r));
 await pickFirst("Replace the event smoke_event");
 await pickFirst(""); // 2D
 const info = path.join(T, "proj", "source", "resources", "info.json");
@@ -372,10 +373,12 @@ if (!silenceOk) finish(false, "Silence the event did not write a silent WAV");
 
 // Voice tools, against the stand-in ElevenLabs: Speak Line with no key, then a wrong one, set from the
 // dialog's own button; Generate Sound; Speak Line in a
-// picked voice (with its preview), Speak Line and Re-Voice offered on track 1 (game audio), Cancel in the question sending nothing, then Speak Line in track 4's voice (the clone consent), Re-Voice by
-// description (remix previews, reusing the clone). Each adds a track.
+// picked voice (with its preview), Speak Line and Re-Voice offered on sound 42's track (game audio), Cancel in the question sending nothing, then Speak Line in the first
+// Speak Line take's voice (the clone consent), Re-Voice by description (remix previews, reusing the clone). Each adds a track on top, selected.
+// Tracks now, top first: t2 (sound 43), t1 (sound 42, a voice line since the Voice box was ticked).
 const tracksNow = () => run("return document.getElementById('trackName').textContent");
-const waitTrack = async (n) => { for (let i = 0; i < 40; i++) { if ((await tracksNow()).startsWith(`${n} `)) return true; await sleep(500); } return false; };
+/** Waits until the selected track is track 1 and its file name starts with `prefix` (a new track, on top). */
+const waitTop = async (prefix) => { for (let i = 0; i < 40; i++) { if ((await tracksNow()).startsWith(`1 · ${prefix}`)) return true; await sleep(500); } return false; };
 const dialogStatus = () => run("return document.querySelector('#dialog .status')?.textContent ?? ''");
 const selectLane = (lane) => run(`
   const c = document.getElementById('mix'), r = c.getBoundingClientRect();
@@ -432,12 +435,12 @@ const take2 = await takeCount(2);
 await run("document.querySelector('#dialog .takes .voice:last-child button.icon').click()"); // play take 1
 await sleep(600);
 const takes = await run(`return { open: !document.getElementById('dialog').hidden, status: document.querySelector('#dialog .status').textContent, playing: !!document.querySelector('#dialog .takes button.icon.on'), first: document.querySelector('#dialog .takes .vname').textContent }`);
-const notAdded = !(await tracksNow()).startsWith("3 ");
+const notAdded = (await tracksNow()).startsWith("1 · smoke_second");
 log("generate sound takes", JSON.stringify({ take1, take2, notAdded, ...takes }));
 fs.writeFileSync(path.join(T, "takes.png"), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64"));
 log("screenshot", path.join(T, "takes.png"));
 await run("document.querySelector('#dialog .takes button.add').click()"); // add take 2, the newest, on top
-const generated = take1 === 1 && take2 === 2 && notAdded && takes.open && takes.playing && takes.first === "Take 2" && !/cannot/.test(takes.status) && (await waitTrack(3));
+const generated = take1 === 1 && take2 === 2 && notAdded && takes.open && takes.playing && takes.first === "Take 2" && !/cannot/.test(takes.status) && (await waitTop("sound-")); // t3
 log("generate sound", generated, await dialogStatus());
 await run(`document.getElementById('speakLine').click();
   for (let i = 0; i < 40 && !document.querySelector('#dialog .voice'); i++) await new Promise((r) => setTimeout(r, 250));
@@ -445,50 +448,62 @@ await run(`document.getElementById('speakLine').click();
   document.querySelector('#dialog .voice input').click();
   document.querySelector('#dialog .voice button').click();`);
 await sleep(1200);
-const preview = await run("return { status: document.querySelector('#dialog .status').textContent, models: document.querySelector('#dialog select').options.length }");
+const preview = await run("return { status: document.querySelector('#dialog .status').textContent, models: document.querySelector('#dialog .fields select').options.length }");
 log("voice preview", JSON.stringify(preview));
 await run("document.querySelector('#dialog .actions .primary').click()");
-const spoken = await waitTrack(4);
+const spoken = await waitTop("speak-wake-up"); // t4
 log("speak line", spoken, await dialogStatus());
-// Track 1 plays a game sound effect, the game's own audio. Speak Line in
+// Lanes now: t4 (speech), t3 (generated sound), t2 (sound 43), t1 (sound 42). Sound 42 (track 4) is a game sound
+// effect, the game's own audio. Speak Line in
 // its voice and Re-Voice were refused from 2026-11-21; since 2026-11-29 (the owner: inform, do not restrict) they
 // are offered, saying it is the game's audio, and the host asks the modder to confirm the right to send it first.
-// Here: offered, and Cancel in that question sends nothing. Then both run on track 4, the speech ElevenLabs made
+// Here: offered, and Cancel in that question sends nothing. Then both run on t4, the speech ElevenLabs made
 // (the modder's own audio, never asked about): a clone, then a remix.
-await selectLane(0);
+await selectLane(3);
 await sleep(500);
 const requestsBefore = eleven.length;
 await run(`document.getElementById('speakLine').click(); await new Promise((r) => setTimeout(r, 300));`);
+// The Line menu (2026-12-05) starts on the selected line, and lists the voice lines only: t4 and t1, top first.
 const speakOffered = await run(`const own = document.querySelector('#dialog input[name=speakVoice]');
-  return !!own && !own.disabled && !own.checked && /the game's own audio, sent to ElevenLabs once you confirm/.test(own.parentElement.textContent)`) && (await tracksNow()).startsWith("1 ");
+  const menu = document.querySelector('#dialog select.lineMenu');
+  return !!own && !own.disabled && !own.checked && /the game's own audio, sent to ElevenLabs once you confirm/.test(own.parentElement.textContent)
+    && menu?.value === 't1' && [...menu.options].map((o) => o.value).join() === 't4,t1' && /^4 · smoke_event · 42 · the game's audio/.test(menu.selectedOptions[0].textContent)`) && (await tracksNow()).startsWith("4 ");
 await run(`document.querySelector('#dialog input[name=speakVoice]').click();
   document.querySelector('#dialog textarea').value = 'Not sent.';
   document.querySelector('#dialog .actions .primary').click();`);
 const gameAsked = await clickDialogButton("Cancel");
 await sleep(800);
 const cancelStatus = await dialogStatus();
-const gameCancelled = gameAsked && /Cancelled: nothing was sent/.test(cancelStatus) && (await tracksNow()).startsWith("1 ");
-await run("document.querySelector('#dialog .x').click()");
-await selectLane(0);
-await sleep(500);
-await run(`document.getElementById('revoice').click(); await new Promise((r) => setTimeout(r, 300));`);
-const revoiceOffered = await run(`return /This line is the game's own audio\\. Using it here sends that audio to ElevenLabs/.test(document.querySelector('#dialog .gameAudio')?.textContent ?? '')
-  && !document.querySelector('#dialog .describe button').disabled && !document.querySelector('#dialog .actions .primary').disabled`);
-const cancelSentNothing = eleven.slice(requestsBefore).every((r) => r.method === "GET");
-log("game audio asked", JSON.stringify({ speakOffered, gameAsked, gameCancelled, cancelStatus, revoiceOffered, cancelSentNothing }));
+const gameCancelled = gameAsked && /Cancelled: nothing was sent/.test(cancelStatus) && (await tracksNow()).startsWith("4 ");
 await run("document.querySelector('#dialog .x').click()");
 await selectLane(3);
 await sleep(500);
-const onTrack4 = (await tracksNow()).startsWith("4 ");
+await run(`document.getElementById('revoice').click(); await new Promise((r) => setTimeout(r, 300));`);
+// Re-Voice's Line menu starts on the selected line (the game's audio, its note shown); picking the speech hides the note.
+const revoiceOffered = await run(`const note = document.querySelector('#dialog .gameAudio'), menu = document.querySelector('#dialog select.lineMenu');
+  const shown = /This line is the game's own audio\\. Using it here sends that audio to ElevenLabs/.test(note?.textContent ?? '') && !note.hidden && menu?.value === 't1';
+  menu.value = 't4'; menu.dispatchEvent(new Event('change'));
+  const hidden = note.hidden;
+  menu.value = 't1'; menu.dispatchEvent(new Event('change'));
+  return shown && hidden && !note.hidden
+    && !document.querySelector('#dialog .describe button').disabled && !document.querySelector('#dialog .actions .primary').disabled`);
+const cancelSentNothing = eleven.slice(requestsBefore).every((r) => r.method === "GET");
+log("game audio asked", JSON.stringify({ speakOffered, gameAsked, gameCancelled, cancelStatus, revoiceOffered, cancelSentNothing }));
+await run("document.querySelector('#dialog .x').click()");
+await selectLane(0);
+await sleep(500);
+const onTrack4 = (await tracksNow()).startsWith("1 · speak-wake-up");
 await run(`document.getElementById('speakLine').click(); await new Promise((r) => setTimeout(r, 300));
   document.querySelector('#dialog textarea').value = 'In my own voice.';
   document.querySelector('#dialog .actions .primary').click();`);
 const consented = await clickDialogButton("I have the right");
-const cloned = await waitTrack(5);
+const cloned = await waitTop("speak-in-my-own-voice"); // t5
 log("speak in the line's voice", { onTrack4, consented, cloned }, await dialogStatus());
-await selectLane(3);
+// Lanes: t5, t4, t3, t2, t1. Re-Voice t4, selected (lane 2), which the Line menu shows.
+await selectLane(1);
 await sleep(500);
 await run(`document.getElementById('revoice').click(); await new Promise((r) => setTimeout(r, 300));
+  if (document.querySelector('#dialog select.lineMenu')?.value !== 't4') throw new Error('Re-Voice does not show the selected line');
   document.querySelector('#dialog .describe textarea').value = 'female, calm';
   document.querySelector('#dialog .describe button').click();
   for (let i = 0; i < 40 && !document.querySelector('#dialog .describe .voice'); i++) await new Promise((r) => setTimeout(r, 250));`);
@@ -496,14 +511,17 @@ const shot3 = await cdp("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(path.join(T, "revoice.png"), Buffer.from(shot3.data, "base64"));
 log("screenshot", path.join(T, "revoice.png"));
 await run("document.querySelector('#dialog .actions .primary').click()");
-const revoiced = await waitTrack(6);
+const revoiced = await waitTop("revoice-speak-wake-up"); // t6, the line's name in its file name
 log("re-voice", revoiced, await dialogStatus());
 // The new tracks are unsaved changes, as Add Sound's are: Ctrl+S.
 await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "s", code: "KeyS", windowsVirtualKeyCode: 83, modifiers: 2 });
 await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "s", code: "KeyS", windowsVirtualKeyCode: 83, modifiers: 2 });
 await sleep(1200);
 const vdoc = JSON.parse(fs.readFileSync(docFile, "utf8"));
-const made = vdoc.tracks.slice(2).map((t) => ({ id: t.id, file: t.source.file, voice: !!t.voice, offset: t.offset, made: t.made }));
+// Top first: t6, t5, t4, t3, t2, t1. The four the voice tools made, in the order made (t3 to t6).
+const byId = (id) => vdoc.tracks.find((t) => t.id === id);
+const made = ["t3", "t4", "t5", "t6"].map(byId).map((t) => ({ id: t?.id, file: t?.source.file, voice: !!t?.voice, offset: t?.offset, made: t?.made }));
+const onTop = vdoc.tracks.map((t) => t.id).join() === "t6,t5,t4,t3,t2,t1";
 log("voice tracks", JSON.stringify(made));
 log("ElevenLabs requests", JSON.stringify(eleven.map((r) => `${r.method} ${r.path}${r.fmt ? ` ${r.fmt}` : ""}`)));
 const genFormats = made.map((t) => (t.file && fs.existsSync(path.join(path.dirname(docFile), t.file)) ? wavFormat(path.join(path.dirname(docFile), t.file)).rate : null));
@@ -511,28 +529,29 @@ const posts = eleven.filter((r) => r.method === "POST");
 const voiceOk =
   generated && spoken && cloned && revoiced && consented && !preview.status && preview.models >= 2 &&
   speakOffered && gameCancelled && revoiceOffered && cancelSentNothing && onTrack4 &&
-  made.length === 4 && genFormats.every((r) => r === 24000) &&
+  onTop && made.length === 4 && genFormats.every((r) => r === 24000) &&
   made[0].made?.tool === "sound" && made[0].made.prompt === "a metal door slams, long echo" &&!made[0].voice &&
   made[1].made?.tool === "speak" && made[1].made.voiceId === "v_smoke" && made[1].voice &&
   made[2].made?.tool === "speak" && made[2].made.voiceId === "clone_smoke" && made[2].made.from === "t4" &&
-  made[3].made?.tool === "revoice" && made[3].made.voiceId === "remix_saved" && made[3].made.description === "female, calm" && made[3].offset === vdoc.tracks[3].offset &&
-  vdoc.tracks[3].mute === true &&
+  made[3].made?.tool === "revoice" && made[3].made.voiceId === "remix_saved" && made[3].made.description === "female, calm" && made[3].made.from === "t4" && made[3].offset === byId("t4").offset &&
+  byId("t4").mute === true &&
   eleven.every((r) => r.path.startsWith("/preview/") ? !r.key : r.key === "smoke-key" || (r.key === "bad-key" && ["/v2/voices", "/v1/models"].includes(r.path))) &&
   posts[0].path === "/v1/sound-generation" && posts[0].fmt === "pcm_48000" && posts[1].fmt === "pcm_24000" &&
   eleven.filter((r) => r.path === "/v1/voices/add").length === 1 && eleven.filter((r) => r.fmt === "pcm_48000").length === 1;
 if (!voiceOk) finish(false, "the voice tools did not do what they should");
 
-// The lanes' checkboxes: track 4 (left out by Re-Voice) is unchecked; uncheck track 1. Then right-click the
-// generated sound's lane > Only This Track: a file alone in the mix, so Add to Project offers the named
-// event first, saying why.
+// The lanes' checkboxes, top first (t6, t5, t4, t3, t2, t1): t4 (left out by Re-Voice) is unchecked; uncheck t1
+// (sound 42, the bottom one). Then right-click the generated sound's lane (t3, track 4) > Only This Track: a file
+// alone in the mix, so Add to Project offers the named event first, saying why.
 const checks = () => run("return [...document.querySelectorAll('#laneChecks input')].map((b) => b.checked)");
 const checksBefore = await checks();
-await run("document.querySelector('#laneChecks input').click()");
+await run("document.querySelector('#laneChecks > :last-child input').click()");
 await sleep(400);
 const checksAfter = await checks();
 await run(`
+  const box = document.querySelector('.lanes'); box.scrollTop = 0;
   const c = document.getElementById('mix'), r = c.getBoundingClientRect();
-  c.dispatchEvent(new MouseEvent('contextmenu', { clientX: r.left + 40, clientY: r.top + 18 + 1 + 2 * 36 + 18, bubbles: true }));
+  c.dispatchEvent(new MouseEvent('contextmenu', { clientX: r.left + 40, clientY: r.top + 18 + 1 + 3 * 36 + 18, bubbles: true }));
   await new Promise((r) => setTimeout(r, 200));
   [...document.querySelectorAll('.menu button')].find((b) => b.textContent === 'Only This Track').click();`);
 await sleep(400);
@@ -545,17 +564,17 @@ await run("document.getElementById('intoGame').click()");
 await sleep(1500);
 const allRows = await evalIn(bench, `[...document.querySelectorAll('.quick-input-list .monaco-list-row')].map((r) => r.textContent.trim())`);
 const fileRows = allRows.slice(0, 3);
-// The last choice (Silence smoke_event, track 1's) is marked in its label and its group's heading, though out of the mix.
+// The last choice (Silence smoke_event, sound 42's, now track 6) is marked in its label and its group's heading, though out of the mix.
 const lastMarked = allRows.some((r) => /^Silence the event smoke_event, every variation, with REDmod · last time/.test(r)) &&
-  allRows.some((r) => /^Override sound 42.*Track 1 · smoke_event · 42 · not in the mix · last time$/.test(r));
+  allRows.some((r) => /^Override sound 42.*Track 6 · smoke_event · 42 · not in the mix · last time$/.test(r));
 await key("Escape", "Escape", 27);
 log("checkboxes", JSON.stringify({ checksBefore, checksAfter, checksOnly, mutes, fileRows, lastMarked }));
 const checksOk =
-  JSON.stringify(checksBefore) === JSON.stringify([true, true, true, false, true, true]) &&
-  JSON.stringify(checksAfter) === JSON.stringify([false, true, true, false, true, true]) &&
-  JSON.stringify(checksOnly) === JSON.stringify([false, false, true, false, false, false]) &&
-  JSON.stringify(mutes) === JSON.stringify([true, true, false, true, true, true]) && lastMarked &&
-  /^A new sound for this project/.test(fileRows[0] ?? "") && /^Pick a game sound to replace/.test(fileRows[1] ?? "") && /No track in the mix is a game sound effect \(track 3\)/.test(fileRows[1] ?? "") && /^Replace a game event by name/.test(fileRows[2] ?? "");
+  JSON.stringify(checksBefore) === JSON.stringify([true, true, false, true, true, true]) &&
+  JSON.stringify(checksAfter) === JSON.stringify([true, true, false, true, true, false]) &&
+  JSON.stringify(checksOnly) === JSON.stringify([false, false, false, true, false, false]) &&
+  JSON.stringify(mutes) === JSON.stringify([true, true, true, false, true, true]) && lastMarked &&
+  /^A new sound for this project/.test(fileRows[0] ?? "") && /^Pick a game sound to replace/.test(fileRows[1] ?? "") && /No track in the mix is a game sound effect \(track 4\)/.test(fileRows[1] ?? "") && /^Replace a game event by name/.test(fileRows[2] ?? "");
 if (!checksOk) finish(false, "the lanes' checkboxes or Only This Track did not set the mix");
 
 // As a REDnode sound (EDGEwave #2): no package yet and no game folder, so New package in the project,
@@ -864,8 +883,9 @@ if (!libOk) finish(false, "the Library view, its Add to Project, or Create a Sou
 
 // Create a Sound: an empty document. Then sound files dragged from the desktop, as the OS would hand them
 // to VS Code (DevTools' dispatchDragEvent with file paths), with Shift held: two on the lanes become
-// tracks 1 and 2, copied into Smoke New.sounds; one on the clip becomes the selected track's sound, its
-// edits cleared. Last, one dropped without Shift: what VS Code does with it is logged, not checked.
+// tracks 1 and 2 in the order dropped, copied into Smoke New.sounds, the top one selected; one on the clip
+// becomes the selected track's sound (kick's track), its edits cleared. Last, one dropped without Shift: what
+// VS Code does with it is logged, not checked.
 const dropDir = path.join(T, "drops");
 fs.mkdirSync(dropDir, { recursive: true });
 const dropWav = (name, seconds, hz) => { const f = path.join(dropDir, name); fs.writeFileSync(f, wavOf(pcmTone(seconds, 24000, hz), 24000)); return f; };
@@ -920,7 +940,7 @@ const noShift = { tracks: await nrun("return document.getElementById('laneChecks
 log("drops", JSON.stringify({ afterLanes, filled: filled.tracks.map((t) => [t.id, t.source.file, t.edits.length]), copies, noShift }));
 const createOk = empty.render === true && empty.project === "Add to Project…" && empty.tracks === 0 && /Drop sound files/.test(empty.note)
   && afterLanes === 2 && filled.tracks.length === 2 && filled.render.file === "Smoke New.wav"
-  && filled.tracks[0].source.file === "Smoke New.sounds/kick.wav" && filled.tracks[1].source.file === "Smoke New.sounds/hat.wav"
+  && filled.tracks[0].source.file === "Smoke New.sounds/hat.wav" && filled.tracks[0].id === "t1" && filled.tracks[1].source.file === "Smoke New.sounds/snare.wav"
   && copies.join() === "hat.wav,kick.wav,snare.wav";
 if (!createOk) finish(false, "Create a Sound or dropping sound files did not do what it should");
 
@@ -957,7 +977,7 @@ if (!newOk) finish(false, "A new sound for this project did not name the sound i
 
 // Game Assets: the game's sounds only. Sound effects lists the stub's two events; Voice lines shows English
 // (German has no voice folder); a click on an event plays it in the Hear panel. Then Filter "judy": the voice
-// line, whose Add to the Open Sound puts it on Smoke New as track 3.
+// line, whose Add to the Open Sound puts it on Smoke New as track 1, on top.
 await command("EDGEwave: Focus on Game Assets View");
 await sleep(800);
 const assetRows = async () => evalIn(bench, `[...document.querySelectorAll('.part.sidebar .pane')].find((p) => /Game Assets/i.test(p.querySelector('.pane-header')?.textContent ?? ''))?.querySelectorAll('.monaco-list-row') ?? []`).then(() =>
@@ -1012,12 +1032,12 @@ const assetsOk = rowsBefore.join() === "Sound effects,Voice lines,Music and stre
   && rowsOpen.some((r) => r.startsWith("smoke_event")) && rowsOpen.some((r) => r.startsWith("smoke_second2 variations")) && rowsOpen.some((r) => r.startsWith("en-us")) && !rowsOpen.some((r) => r.startsWith("de-de"))
   && hearTab === "Hear: smoke_event"
   && rowsFiltered.some((r) => r.startsWith("judy_smoke_f_000000000000002a.wem")) && !rowsFiltered.some((r) => r.startsWith("v_smoke_m_")) && !rowsFiltered.some((r) => r.startsWith("smoke_event"))
-  && added && withVoice.length === 3 && withVoice[2].source.kind === "game" && withVoice[2].source.path === "base\\localization\\en-us\\vo\\judy_smoke_f_000000000000002a.wem" && withVoice[2].voice === true;
+  && added && withVoice.length === 3 && withVoice[0].source.kind === "game" && withVoice[0].source.path === "base\\localization\\en-us\\vo\\judy_smoke_f_000000000000002a.wem" && withVoice[0].voice === true;
 if (!assetsOk) finish(false, "Game Assets did not list, play or add the game's sounds as expected");
 
 // Add to Project > Pick a game sound to replace… on Smoke New (no game sound effect on a track): smoke_second,
 // variation 2 (sound 44, mono), Override sound 44. The override is 44.wav beside the document, mono like sound 44
-// (the page waits for the new track's sound), and sound 44 stays in the document as track 4, out of the mix.
+// (the page waits for the new track's sound), and sound 44 stays in the document as track 1, on top, out of the mix.
 await nrun("document.getElementById('intoGame').click()");
 await sleep(1200);
 const pickRows = await evalIn(bench, `[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 3).map((r) => r.textContent.trim())`);
@@ -1035,11 +1055,13 @@ log("pick a game sound", JSON.stringify({ pickRows, pickedFile, wav: pickedFile 
 const pickOk = /^A new sound for this project/.test(pickRows[0] ?? "") && /^Pick a game sound to replace/.test(pickRows[1] ?? "") && /No track in the mix is a game sound effect/.test(pickRows[1] ?? "")
   // VS Code hands back the drive letter in lower case (c:\…), os.tmpdir() in upper case.
   && pickedFile?.toLowerCase() === path.join(path.dirname(newFile), "44.wav").toLowerCase() && wavFormat(pickedFile).ch === 1 && wavFormat(pickedFile).rate === 48000
-  && pickedDoc.tracks.length === 4 && pickedDoc.tracks[3].source.kind === "sfx" && pickedDoc.tracks[3].source.soundHash === 44 && pickedDoc.tracks[3].mute === true
+  && pickedDoc.tracks.length === 4 && pickedDoc.tracks[0].source.kind === "sfx" && pickedDoc.tracks[0].source.soundHash === 44 && pickedDoc.tracks[0].mute === true
   && pickedDoc.game?.route === "override" && pickedDoc.game.soundHash === 44;
 if (!pickOk) finish(false, "Pick a game sound to replace… did not override the picked sound and keep it as a track out of the mix");
 
-const t1 = doc.tracks[0], t2 = doc.tracks[1];
+// The A2 document, by id: t1 (sound 42, with the A1 edits) is below t2 (sound 43), added on top.
+const t1 = doc.tracks.find((t) => t.id === "t1"), t2 = doc.tracks.find((t) => t.id === "t2");
+if (doc.tracks.map((t) => t.id).join() !== "t2,t1") finish(false, "Add Sound did not put sound 43 on top");
 const ops = t1.edits.map((e) => e.op).join(",");
 if (doc.edgewave !== 2 || ops !== "trim,fade,cut,paste" || t1.edits[3].from.after !== 2 || doc.render.sampleRate !== 44100 || t1.voice !== true) finish(false, "the saved document does not hold track 1's edits");
 if (!t2 || t2.source.soundHash !== 43 || t2.source.eventName !== "smoke_second" || t2.effects.length !== 5 || t2.offset !== 0.25) finish(false, "the saved document does not hold track 2");
@@ -1050,6 +1072,6 @@ const rate = b.readUInt32LE(24), ch = b.readUInt16LE(22), n = b.readUInt32LE(40)
 const peakAt = (sec) => Math.max(...Array.from({ length: 400 }, (_, i) => Math.abs(b.readInt16LE(44 + (Math.floor(sec * rate) + i) * ch * 2))));
 const early = peakAt(0.1), late = peakAt(1.5);
 log("render", JSON.stringify({ rate, ch, seconds: n / rate, peakAt0_1: early, peakAt1_5: late }));
-// The mix ends with track 2: 0.25 s + 1.5 s. At 1.5 s only track 2 (through the radio chain) plays.
+// The mix ends with sound 43's track: 0.25 s + 1.5 s. At 1.5 s only it (through the radio chain) plays.
 const ok = rate === 44100 && ch === 2 && Math.abs(n / rate - 1.75) < 0.001 && early > 5000 && late > 1000 && voiceHidden && voiceShown && fx === 5;
 finish(ok, ok ? "A1 edits; A2 Add Sound, preset, start, a two-track render; A3 Add to Project, override of track 2, REDmod and silence, a REDnode sound; voice tools against a stand-in ElevenLabs, with Set ElevenLabs API Key offered for a missing and a wrong key; the API: sound events, hearing one, playing one with no tab, a music cue in the game through a stand-in REDnode, a custom sound; Voice Lines for a quest; the lanes' checkboxes and Only This Track; the splitter; moving lanes; timings beside Voice Lines takes and speakLine (#13); the Project and Desk views; the Library view and a Library sound into the project; Create a Sound on the Desk; Create a Sound and sound files dropped on it; a new sound for the project, in Project sounds; Game Assets: listing, hearing, filtering, adding to the open sound, playing a .wem (Ogg) with no tab; Pick a game sound to replace (override of sound 44, kept out of the mix)" : "render or mix checks failed");

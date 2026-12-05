@@ -101,13 +101,15 @@ window.addEventListener("message", async (e) => {
     const same = doc && JSON.stringify(doc) === JSON.stringify(m.doc);
     const before = doc ? new Set(doc.tracks.map((t) => t.id)) : null;
     doc = m.doc as SoundDoc;
-    // A track that was not in the last document (Add Sound, or undo of a Remove) becomes the selected one.
+    // A track that was not in the last document (Add Sound, a voice tool, or undo of a Remove) becomes the selected
+    // one, scrolled into view. New tracks go on top, so with several the top one.
     const fresh = before ? doc.tracks.filter((t) => !before.has(t.id)) : [];
-    if (fresh.length) selectTrack(fresh[fresh.length - 1].id);
+    if (fresh.length) selectTrack(fresh[0].id);
     if (!doc.tracks.some((t) => t.id === selId)) selId = doc.tracks[0]?.id ?? "";
     requestSources();
     $("title").textContent = docLabel(doc);
     if (!same) refresh();
+    if (fresh.length) showLane(doc.tracks.indexOf(fresh[0]));
   } else if (m.type === "invalid") {
     note(`This document cannot be edited here: ${m.text}. Fix the JSON (Reopen With > Text Editor), then reopen it.`);
   } else if (m.type === "audio") {
@@ -491,6 +493,15 @@ let lanesHeight = vscode.getState()?.lanesHeight;
 /** The lanes' height with every track shown, borders included. */
 const lanesFull = () => Ruler + 1 + Lane * (doc?.tracks.length ?? 1) + 2;
 const lanesMin = () => Ruler + 1 + Lane + 2;
+
+/** Scrolls the lanes so lane i is in view (the top lane with the ruler above it). */
+function showLane(i: number) {
+  if (i < 0) return;
+  const top = Ruler + 1 + i * Lane;
+  if (i === 0) lanesBox.scrollTop = 0;
+  else if (top < lanesBox.scrollTop) lanesBox.scrollTop = top;
+  else if (top + Lane > lanesBox.scrollTop + lanesBox.clientHeight) lanesBox.scrollTop = top + Lane - lanesBox.clientHeight;
+}
 
 /** Until the splitter is dragged, the CSS sizes the lanes (up to four tracks); then its height, never past every track. */
 function sizeLanes() {
@@ -1060,8 +1071,9 @@ function renderFormat() {
   const heard = audible(doc.tracks)
     .map((t) => clipOf(t)?.audio)
     .filter((a): a is Audio => !!a);
-  const first = clip(doc.tracks[0]) ?? heard[0];
-  const rate = doc.render.sampleRate ?? first?.sampleRate ?? 48000;
+  // With no rate chosen: the highest among the tracks in the mix, so a 24 kHz ElevenLabs take, on top since new
+  // tracks go there, never lowers the mix's own sound (the owner, 2026-12-05); with none heard, the top track's.
+  const rate = doc.render.sampleRate ?? (heard.length ? Math.max(...heard.map((a) => a.sampleRate)) : clip(doc.tracks[0])?.sampleRate) ?? 48000;
   const reverb = (es: Effect[]) => es.some((e) => e.type === "reverb" && !e.bypass);
   const stereo = heard.some((a) => a.channels.length > 1) || audible(doc.tracks).some((t) => t.pan !== 0 || reverb(t.effects)) || reverb(doc.master.effects);
   const seconds = mixEnd(doc, lengths()) + tail(doc);
@@ -1386,7 +1398,8 @@ dropTarget(wave, "clip");
 setupVoiceTools({
   send,
   track,
-  clip: () => clip(),
+  tracks: () => doc?.tracks ?? [],
+  clip: (t?: Track) => clip(t),
   mixCursor: () => mixCursor,
   audio: () => (ctx ??= new AudioContext()),
   stop,

@@ -5,7 +5,7 @@ import * as assert from "node:assert/strict";
 import { applyEdits, duration, frames, peak, type Audio } from "../src/audio/edits";
 import { decodeWav, encodeWav } from "../src/audio/wav";
 import { audible, Effects, mixEnd, onMix, Presets, presetEffects, tail } from "../src/audio/mix";
-import { docLabel, emptyDoc, formatDoc, isSoundFile, looksLikeVoice, newDoc, newTrack, nextTrackId, parseDoc } from "../src/doc";
+import { addTrack, docLabel, emptyDoc, formatDoc, isSoundFile, looksLikeVoice, newDoc, newTrack, nextTrackId, oldestTrack, parseDoc } from "../src/doc";
 import { RedmodTypes, silenced, soundFileFor, upsertCustomSound } from "../src/redmod";
 
 /** A ramp 0, 1, 2 ... scaled small, at 10 Hz, so frames and seconds are easy to read. */
@@ -138,6 +138,19 @@ test("documents round trip and reject what they are not", () => {
   assert.ok(isSoundFile("a.WAV") && isSoundFile("b.wem") && !isSoundFile("c.txt"));
   assert.throws(() => parseDoc('{"edgewave":2,"tracks":[{"id":"t1","source":{"kind":"game"},"edits":[]}],"render":{"file":"x"}}'), /source/);
   assert.throws(() => parseDoc("nope"), /JSON/);
+});
+
+test("new tracks go on top; the document is still named after its oldest track", () => {
+  const doc = newDoc({ kind: "game", path: "base\\localization\\en-us\\vo\\carol_mq002_f_192302e3d64e6000.wem" }, "carol.wav", true);
+  addTrack(doc, newTrack(nextTrackId(doc), { kind: "file", file: "carol.gen/speak-a.wav" }, true));
+  addTrack(doc, newTrack(nextTrackId(doc), { kind: "file", file: "carol.gen/revoice-b.wav" }, true));
+  assert.deepEqual(doc.tracks.map((t) => t.id), ["t3", "t2", "t1"]);
+  assert.equal(oldestTrack(doc)?.id, "t1");
+  assert.equal(docLabel(doc), "carol_mq002_f_192302e3d64e6000.wem + 2 more");
+  // Several dropped at once: on top, in the order dropped.
+  ["x.wav", "y.wav"].forEach((f, i) => addTrack(doc, newTrack(nextTrackId(doc), { kind: "file", file: f }), i));
+  assert.deepEqual(doc.tracks.map((t) => t.id), ["t4", "t5", "t3", "t2", "t1"]);
+  assert.equal(oldestTrack(emptyDoc("x.wav")), undefined);
 });
 
 test("an A1 document (version 1) opens as one track", () => {

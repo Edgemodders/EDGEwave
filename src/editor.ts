@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { formatDoc, isSoundFile, looksLikeVoice, newTrack, nextTrackId, parseDoc, SoundExtensions, type SoundDoc, type Source, type Track } from "./doc";
+import { addTrack, formatDoc, isSoundFile, looksLikeVoice, newTrack, nextTrackId, parseDoc, SoundExtensions, type SoundDoc, type Source, type Track } from "./doc";
 import { intoGame, type RenderFor } from "./intoGame";
 import { pickSource } from "./pickSource";
 import { redcode } from "./redcode";
@@ -217,7 +217,7 @@ export class SoundEditorProvider implements vscode.CustomTextEditorProvider {
     const document = this.active;
     if (!document || document.isClosed) return undefined;
     const doc = parseDoc(document.getText());
-    doc.tracks.push(newTrack(nextTrackId(doc), source, voice));
+    addTrack(doc, newTrack(nextTrackId(doc), source, voice));
     const edit = new vscode.WorkspaceEdit();
     edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), formatDoc(doc));
     await vscode.workspace.applyEdit(edit);
@@ -232,7 +232,7 @@ export class SoundEditorProvider implements vscode.CustomTextEditorProvider {
       if (!source) return;
       const doc = parseDoc(document.getText());
       const voice = source.kind === "game" ? looksLikeVoice(source.path) : source.kind === "file" ? looksLikeVoice(path.resolve(dir, source.file)) : false;
-      doc.tracks.push(newTrack(nextTrackId(doc), source, voice));
+      addTrack(doc, newTrack(nextTrackId(doc), source, voice));
       const edit = new vscode.WorkspaceEdit();
       edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), formatDoc(doc));
       await vscode.workspace.applyEdit(edit);
@@ -297,7 +297,8 @@ export class SoundEditorProvider implements vscode.CustomTextEditorProvider {
           return next;
         });
       }
-      for (const s of rest) doc.tracks.push(newTrack(nextTrackId(doc), source(s), looksLikeVoice(s.abs)));
+      // On top, in the order they were dropped.
+      rest.forEach((s, i) => addTrack(doc, newTrack(nextTrackId(doc), source(s), looksLikeVoice(s.abs)), i));
       const edit = new vscode.WorkspaceEdit();
       edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), formatDoc(doc));
       await vscode.workspace.applyEdit(edit);

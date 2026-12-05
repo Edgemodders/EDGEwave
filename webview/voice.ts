@@ -11,9 +11,10 @@ import { isKeyError, keyError, keyFix } from "./keyFix";
 
 export interface VoiceHost {
   send(m: unknown): void;
-  /** The selected track and its clip after its edits. */
+  /** The selected track; every track, top first; a track's clip after its edits (the selected one's with none). */
   track(): Track | undefined;
-  clip(): Audio | undefined;
+  tracks(): Track[];
+  clip(t?: Track): Audio | undefined;
   mixCursor(): number;
   audio(): AudioContext;
   /** Stops the editor's own playback. */
@@ -180,12 +181,38 @@ document.addEventListener("keydown", (e) => {
 /** A labelled field row. */
 const field = (label: string, input: HTMLElement, hint?: string) => el("label", { class: "field" }, el("span", { textContent: label }), input, ...(hint ? [el("span", { class: "dim", textContent: hint })] : []));
 
-/** The selected track's line: its clip after its edits as a WAV, and what identifies it. */
-function line() {
-  const t = host.track();
-  const c = host.clip();
+/** A track's line: its clip after its edits as a WAV, and what identifies it. */
+function line(t: Track | undefined) {
+  const c = t && host.clip(t);
   if (!t || !c) return undefined;
   return { track: t.id, key: sourceKey(t.source) + JSON.stringify(t.edits), name: sourceLabel(t.source).replace(/\.[a-z0-9]+$/i, ""), wav: encodeWav(c), offset: t.offset };
+}
+
+/** What a track is, as the Line menu says it. */
+function trackKind(t: Track): string {
+  if (isGameAudio(t)) return "the game's audio";
+  const m = t.made;
+  if (m?.tool === "speak") return `Speak Line take: "${m.text.length > 40 ? `${m.text.slice(0, 39)}…` : m.text}"`;
+  if (m?.tool === "revoice") return `Re-Voice take${m.voiceName ? ` (${m.voiceName})` : ""}`;
+  return "your file";
+}
+
+/**
+ * The Line menu: which voice line a tool sends, named with its track number and what it is. It starts on the
+ * selected track and holds its own choice: the tool sends what it shows, whatever is selected later (the owner,
+ * 2026-12-05: a Re-Voice sent the take selected after the last one, not the game line they meant).
+ */
+function lineMenu(start: Track | undefined, changed: (t: Track | undefined) => void) {
+  const all = host.tracks();
+  const voices = all.filter((t) => t.voice);
+  const s = el("select", { class: "lineMenu" });
+  for (const t of voices) s.append(new Option(`${all.indexOf(t) + 1} · ${sourceLabel(t.source)} · ${trackKind(t)}${t.mute ? " · out of the mix" : ""}`, t.id));
+  const first = start?.voice ? start : voices[0];
+  if (first) s.value = first.id;
+  s.disabled = !voices.length;
+  const current = () => host.tracks().find((t) => t.id === s.value);
+  s.addEventListener("change", () => changed(current()));
+  return { element: s, current };
 }
 
 /** Runs a request with the form busy; closes the dialog when it worked, unless `stay`. */
@@ -347,19 +374,27 @@ const GameAudioNote = "This line is the game's own audio. Using it here sends th
 
 function speakLine() {
   const t = host.track();
-  const fromLine = !!t?.voice && !!host.clip();
-  // A game line's voice is offered, saying it is the game's audio; the host asks before sending it (2026-11-29).
-  const gameLine = fromLine && isGameAudio(t);
-  // Picked at open only for the modder's own audio; a game line's is chosen by hand.
-  const ownLine = fromLine && !gameLine;
-  open("Speak Line", "Text spoken in a voice, through ElevenLabs, added as a new voice-line track at the mix cursor. Spends ElevenLabs credits.", (status, busy) => {
+  const fromLine = host.tracks().some((x) => x.voice);
+  // Picked at open only for the modder's own audio, selected; a game line's voice is chosen by hand, and the
+  // label says it is the game's audio; the host asks before sending it (2026-11-29).
+  const ownLine = !!t?.voice && !!host.clip(t) && !isGameAudio(t);
+  open("Speak Line", "Text spoken in a voice, through ElevenLabs, added as a new voice-line track on top, at the mix cursor. Spends ElevenLabs credits.", (status, busy) => {
     const text = el("textarea", { rows: 3, placeholder: "What the line says" });
     const own = el("input", { type: "radio", name: "speakVoice", checked: ownLine, disabled: !fromLine });
     const pick = el("input", { type: "radio", name: "speakVoice", checked: !ownLine });
+    const ownText = el("span");
+    const which = lineMenu(t, (x) => sayWhich(x));
+    const sayWhich = (x: Track | undefined) => {
+      ownText.textContent = !fromLine ? "In a voice line's voice: the mix has none" : `In this line's voice${isGameAudio(x) ? " (the game's own audio, sent to ElevenLabs once you confirm you have the right)" : ""}:`;
+    };
+    sayWhich(which.current());
     const picker = voiceList(status);
     const model = modelMenu("speech");
     const go = el("button", { type: "button", class: "primary", textContent: "Speak" });
-    const sync = () => picker.element.classList.toggle("off", own.checked);
+    const sync = () => {
+      picker.element.classList.toggle("off", own.checked);
+      which.element.disabled = !fromLine || !own.checked;
+    };
     own.addEventListener("change", sync);
     pick.addEventListener("change", sync);
     sync();
@@ -369,8 +404,8 @@ function speakLine() {
       const req: Record<string, unknown> = { op: "speak", text: words, at: host.mixCursor() };
       if (model.value) req.model = model.value;
       if (own.checked) {
-        const l = line();
-        if (!l) return status("The selected line has not loaded yet.", true);
+        const l = line(which.current());
+        if (!l) return status("That line has not loaded yet.", true);
         req.line = l;
       } else {
         const v = picker.chosen();
@@ -384,12 +419,8 @@ function speakLine() {
       el(
         "div",
         { class: "choice" },
-        el(
-          "label",
-          { class: "check", title: gameLine ? GameAudioNote : "" },
-          own,
-          `In the selected line's voice${gameLine ? ` (${sourceLabel(t!.source)}: the game's own audio, sent to ElevenLabs once you confirm you have the right)` : fromLine ? ` (${sourceLabel(t!.source)})` : ": select a voice line first"}`,
-        ),
+        el("label", { class: "check" }, own, ownText),
+        which.element,
         el("label", { class: "check" }, pick, "In one of your ElevenLabs voices"),
       ),
       picker.element,
@@ -402,10 +433,16 @@ function speakLine() {
 
 function reVoice() {
   const t = host.track();
-  if (!t || !host.clip()) return;
-  // Re-Voice sends the line's audio in every way it works: on a game line it says so at once (the host asks first).
-  const game = isGameAudio(t);
-  open(`Re-Voice · ${sourceLabel(t.source)}`, "The selected line's words, timing and delivery in another voice, through ElevenLabs, as a new track at the same place. Spends ElevenLabs credits.", (status, busy) => {
+  if (!t) return;
+  open("Re-Voice", "A line's own words, timing and delivery in another voice, through ElevenLabs: its audio is sent, and only the voice changes. The result is a new track on top, at the line's time. Spends ElevenLabs credits.", (status, busy) => {
+    const which = lineMenu(t, (x) => {
+      // Another line: its own game-audio note, and previews made from the last line's voice are gone.
+      gameNote.hidden = !isGameAudio(x);
+      chosen = undefined;
+      previews.replaceChildren();
+    });
+    // Re-Voice sends the line's audio in every way it works: on a game line it says so at once (the host asks first).
+    const gameNote = el("p", { class: "gameAudio", textContent: GameAudioNote, hidden: !isGameAudio(which.current()) });
     const describe = el("input", { type: "radio", name: "revoiceHow", checked: true });
     const pick = el("input", { type: "radio", name: "revoiceHow" });
     const change = el("textarea", { rows: 2, placeholder: "Such as: female · older and raspy · calm and tired · shouting, angry" });
@@ -427,7 +464,7 @@ function reVoice() {
     make.addEventListener("click", () => {
       const d = change.value.trim();
       if (!d) return status("Describe the change first.", true);
-      const l = line();
+      const l = line(which.current());
       if (!l) return status("The line has not loaded yet.", true);
       chosen = undefined;
       make.disabled = true;
@@ -435,6 +472,8 @@ function reVoice() {
       status("Cloning the line's voice (first time only), then making previews…");
       ask<{ id: string; wav: Uint8Array; seconds?: number }[]>({ op: "remix", line: l, description: d })
         .then((list) => {
+          // Another line was picked meanwhile: these previews are of the last one's voice.
+          if (which.current()?.id !== l.track) return status("Another line is picked: make previews again.");
           status(`${list.length} preview${list.length === 1 ? "" : "s"}: play them and pick one.`);
           previews.replaceChildren(
             ...list.map((p, i) => {
@@ -452,7 +491,7 @@ function reVoice() {
         });
     });
     go.addEventListener("click", () => {
-      const l = line();
+      const l = line(which.current());
       if (!l) return status("The line has not loaded yet.", true);
       const req: Record<string, unknown> = { op: "revoice", line: l, mute: mute.checked };
       if (model.value) req.model = model.value;
@@ -467,7 +506,8 @@ function reVoice() {
       void run(go, status, busy, "Re-voicing…", () => ask(req));
     });
     return [
-      ...(game ? [el("p", { class: "gameAudio", textContent: GameAudioNote })] : []),
+      field("Line", which.element, "its audio is what is sent"),
+      gameNote,
       el("div", { class: "choice" }, el("label", { class: "check" }, describe, "Describe the change (clones the line's voice, then remixes it)"), el("label", { class: "check" }, pick, "Into one of your ElevenLabs voices")),
       describing,
       picker.element,

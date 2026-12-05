@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { formatDoc, newTrack, nextTrackId, parseDoc, type Made } from "./doc";
+import { addTrack as addOnTop, formatDoc, newTrack, nextTrackId, parseDoc, type Made } from "./doc";
 import { DefaultBaseUrl, ElevenLabs, ElevenLabsError, formatRefused, keyRefused, pcmToWav, slug, type Voice } from "./elevenlabs";
 import { bridgeExe, keyStore } from "./keysHost";
 import { Caller, claudeHoldsKey, KeysBridge, noKeyReason, Service } from "./keyStore";
@@ -499,7 +499,7 @@ export class VoiceTools {
     t.offset = Math.max(0, Math.round(at * 1e6) / 1e6);
     t.made = made;
     doc.tracks = doc.tracks.map((x) => (x.id === mute ? { ...x, mute: true } : x));
-    doc.tracks.push(t);
+    addOnTop(doc, t);
     const edit = new vscode.WorkspaceEdit();
     edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), formatDoc(doc));
     await vscode.workspace.applyEdit(edit);

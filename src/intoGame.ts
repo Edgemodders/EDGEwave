@@ -27,7 +27,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { audible } from "./audio/mix";
-import { formatDoc, looksLikeVoice, newTrack, nextTrackId, parseDoc, sourceLabel, type IntoGame, type SoundDoc, type Track } from "./doc";
+import { addTrack, formatDoc, looksLikeVoice, newTrack, oldestTrack, nextTrackId, parseDoc, sourceLabel, type IntoGame, type SoundDoc, type Track } from "./doc";
 import { pickGameSfx } from "./pickSource";
 import { projectSounds } from "./customSound";
 import { customEventName } from "./events";
@@ -135,6 +135,9 @@ function trackRoutes(t: SfxTrack): Item[] {
   return items;
 }
 
+/** The oldest track in the mix (`inMix`, never empty): the mix's own sound, whose channels a named sound keeps. */
+const mixOwn = (doc: SoundDoc, inMix: Track[]): Track => oldestTrack({ ...doc, tracks: inMix }) ?? inMix[0];
+
 /**
  * Pick a game sound to replace…: a sound effect from the game's list, kept in the document as a track out of
  * the mix (the one already there when a track has that sound), then what to put the mix in place of.
@@ -148,7 +151,7 @@ async function pickTarget(document: vscode.TextDocument, doc: SoundDoc): Promise
   const chosen = await vscode.window.showQuickPick(trackRoutes(track), { title: `Add to Project: how should the mix replace ${name}?` });
   // Kept only once a route is chosen: Escape leaves the document as it was.
   if (chosen && !had) {
-    doc.tracks.push(track);
+    addTrack(doc, track);
     const edit = new vscode.WorkspaceEdit();
     edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), formatDoc(doc));
     await vscode.workspace.applyEdit(edit);
@@ -186,9 +189,11 @@ export async function intoGame(document: vscode.TextDocument, renderFor: RenderF
   if (chosen?.route === "pick") chosen = await pickTarget(document, doc);
   if (!chosen?.route) return;
   if (chosen.route === "rednode") return asRednodeSound(document, doc, project, api.gamePath(), renderFor, log);
-  if (chosen.route === "new") return newProjectSound(document, doc, project, api, { track: inMix[0].id }, renderFor, log);
-  // The channels of the sound replaced; for a named event, the first track in the mix.
-  const channels = { track: (chosen.track ?? inMix[0]).id };
+  // The channels of the sound replaced; for a named event, the oldest track in the mix (new tracks go on top, so
+  // a mono take added later does not make a stereo mix mono).
+  const own = mixOwn(doc, inMix);
+  if (chosen.route === "new") return newProjectSound(document, doc, project, api, { track: own.id }, renderFor, log);
+  const channels = { track: (chosen.track ?? own).id };
 
   let game: IntoGame;
   let done: string;
@@ -413,8 +418,8 @@ async function asRednodeSound(document: vscode.TextDocument, doc: SoundDoc, proj
     const ok = await vscode.window.showWarningMessage(`${pkg.name} has a sound ${sound} already. Replace it?`, { modal: true, detail: `${soundFile(sound)} is written over with this mix.` }, "Replace");
     if (ok !== "Replace") return;
   }
-  // REDnode plays any rate and mixes in stereo; the first track in the mix gives the channels.
-  const wav = await renderFor(Rate, { track: inMix[0].id });
+  // REDnode plays any rate and mixes in stereo; the oldest track in the mix gives the channels.
+  const wav = await renderFor(Rate, { track: mixOwn(doc, inMix).id });
   const manifest = path.join(pkg.dir, Manifest);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   if (pkg.isNew) {

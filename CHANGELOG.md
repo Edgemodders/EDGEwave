@@ -24,6 +24,12 @@ How to keep it:
 - In Add to Project's REDnode package list, packages that share a name show their id first, so they no longer read the same
 - Add to Project's message after an override names REDcode's Pack and Play, the new name of Pack and Try, and no longer warns that it crashes the game: since REDcode 0.10.4 it swaps a sound archive through REDnode, which reloads the game's sound index. Pack and Install, then a restart, is still offered first (https://github.com/Edgemodders/EDGEwave/issues/10)
 - Speak Line in a line's voice, Re-Voice and its remix work on the game's own audio again, once you confirm you have the right to send it to ElevenLabs. On a game line the dialogs say so as they open, and before anything is sent EDGEwave asks once per line in each window. Cancel sends nothing. EDGEwave informs and does not restrict, so a modder who has that right can use it. Your own recordings are not asked about
+- A new track goes on top of the lanes, selected and in view: Add Sound, dropped files, Generate Sound, Speak Line, Re-Voice. The tab still names the mix's own sound, and a render with no rate chosen takes the highest rate among the tracks in the mix
+- Re-Voice and Speak Line in a line's voice have a Line menu naming the line whose audio is sent, with what each line is (the game's audio, a Speak Line or Re-Voice take). It starts on the selected track
+
+**Fixed**
+
+- A second Re-Voice could send the take the first one made, so the result had that take's words in its voice, not the line you meant: the dialog now sends the line its Line menu shows
 
 ## 0.3.0 (2026-11-22)
 

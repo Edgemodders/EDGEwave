@@ -35,6 +35,19 @@ Not in A2, as agreed: pitch without changing speed (Rate changes both together).
 
 The unit tests, the smoke test and the hand test, with its steps and every round's results, are in [Tests](testing.html#a2-mix).
 
+## New tracks on top (2026-12-05)
+
+The owner's finding: a Re-Voice take went below the last lane, out of view past four tracks. Agreed the same day (the owner chose this over keeping the order and scrolling to the new track), with the things that used to follow the first track:
+
+| | Before | Now |
+|---|---|---|
+| A new track (Add Sound, Add to the Open Sound, a drop on the lanes, Generate Sound, Speak Line, Re-Voice, Add to Project's picked game sound) | At the bottom of the lanes | On top, selected, the lanes scrolled to show it. Several dropped at once keep the order they were dropped in, the top one selected. `addTrack` in `src/doc.ts` |
+| The tab's title | The first track's sound, and how many more | The oldest track's (the lowest id, `t1` first): the sound the mix was made of, wherever it is in the lanes (`oldestTrack`, `docLabel`) |
+| The render's sample rate, when none is chosen | The first track's | The highest among the tracks in the mix (with none in it, the top track's): a 24 kHz ElevenLabs take on top never lowers it. A rate chosen in the Render pane wins, as before |
+| Add to Project's channels for a named sound (a new sound, Replace or Silence an event) and a REDnode sound | The first track in the mix's | The oldest track in the mix's (`mixOwn` in `src/intoGame.ts`). An override still takes the replaced sound's channels |
+
+Track numbers still count the lanes from the top, so a mix made before keeps its numbers until a track is added. A mix's own sound may be any track now; Add to Project names its groups by track number as before.
+
 ## In the mix: checkboxes, not Mute and Solo (2026-10-19)
 
 The owner's finding in the A3 hand test: with several tracks soloed, soloing another did not do what it seemed to, and a track's Mute and Solo showed only while it was selected. Agreed the same day: one checkbox per lane, always shown, in place of both.
@@ -85,7 +98,7 @@ The owner's request, from EDGEquest's tests: EDGEwave makes sounds itself (Gener
 | **Create a Sound…** (the + in the Project view, `edgewave.newSound`; the Sounds view's until 2026-11-16) | Asks for a name and a place, by default `source/raw/edgewave/sounds/New sound.edgewave` in the REDcode project (on the Desk with no project, since 2026-11-16: [Desk, Project and Library](desk-library.html)), and opens an empty sound: no tracks, rendering `<name>.wav` beside it. A document may now have no tracks |
 | **Open Sound in EDGEwave…** (the folder button beside it) | A sound file from disk, as before |
 | The empty sound | One empty lane and a note on the clip saying what fills it: dropped files, Add Sound (+), Generate Sound, Speak Line. The track's controls, Render WAV and Add to Project are off until there is a track. Remove now takes the last track too |
-| Drop on the lanes | Each sound file becomes a new track at the start of the mix, the last one selected |
+| Drop on the lanes | Each sound file becomes a new track at the start of the mix, on top of the lanes in the order dropped, the top one selected (since 2026-12-05; before, at the bottom, the last one selected) |
 | Drop on the clip | The first file becomes the selected track's sound: its edits are cleared (their times were the old sound's), its level, pan, rate, start and effects kept. With no track, a new one. Any other files become new tracks |
 | Where the files go | A file from the desktop reaches the page as bytes only, so it is copied into `<name>.sounds/` beside the document (the same file dropped twice is one copy; another with its name gets a number). A file dragged from VS Code's Explorer is used where it is |
 | Which files | `.wav`, `.ogg`, `.mp3`, `.flac`, `.opus`, `.wem`; others are left out with a warning |

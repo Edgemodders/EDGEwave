@@ -165,6 +165,20 @@ export function nextTrackId(doc: SoundDoc): string {
   return `t${n}`;
 }
 
+/**
+ * Adds a track on top of the lanes (`at` 0), or below the ones just added on top (the owner, 2026-12-05: a new
+ * track used to go below the last one, out of view). Track 1 is the top one: the mix's own sound may be lower down.
+ */
+export function addTrack(doc: SoundDoc, track: Track, at = 0): void {
+  doc.tracks.splice(at, 0, track);
+}
+
+/** The track added first, by its id (t1, t2…): the sound the mix was made of, wherever it is in the lanes now. */
+export function oldestTrack(doc: SoundDoc): Track | undefined {
+  const n = (t: Track) => (/^t(\d+)$/.exec(t.id) ? Number(t.id.slice(1)) : Infinity);
+  return doc.tracks.reduce<Track | undefined>((a, t) => (!a || n(t) < n(a) ? t : a), undefined);
+}
+
 /** A document from its text, version 1 opened as one track; throws with a readable message when it is not one. */
 export function parseDoc(text: string): SoundDoc {
   let d: unknown;
@@ -230,10 +244,14 @@ export function sourceLabel(s: Source): string {
   }
 }
 
-/** A short name for a document: its first track's source, and how many more there are; with no track, its render's name. */
+/**
+ * A short name for a document: its oldest track's source (new tracks go on top, so not the first), and how many
+ * more there are; with no track, its render's name.
+ */
 export function docLabel(doc: SoundDoc): string {
-  if (!doc.tracks.length) return (doc.render.file.split(/[\\/]/).pop() ?? doc.render.file).replace(/\.wav$/i, "");
-  const first = sourceLabel(doc.tracks[0].source);
+  const oldest = oldestTrack(doc);
+  if (!oldest) return (doc.render.file.split(/[\\/]/).pop() ?? doc.render.file).replace(/\.wav$/i, "");
+  const first = sourceLabel(oldest.source);
   return doc.tracks.length > 1 ? `${first} + ${doc.tracks.length - 1} more` : first;
 }
 
