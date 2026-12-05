@@ -12,7 +12,7 @@
     {
       // REDcode's main branch beside EDGEwave, until a REDcode release has the API (0.9.0).
       // Build REDcode first: npm run build in ../REDcode/extensions/redcode.
-      "name": "Run EDGEwave with REDcode main",
+      "name": "Run EDGEwave with REDcode main only (installed EDGEquest)",
       "type": "extensionHost",
       "request": "launch",
       "args": [
