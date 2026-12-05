@@ -241,10 +241,11 @@ export async function intoGame(document: vscode.TextDocument, renderFor: RenderF
   await remember(document, doc, game);
   const redmodOff = game.route !== "override" && !vscode.workspace.getConfiguration("redcode").get<boolean>("pack.redmod", false);
   const note = redmodOff ? " REDmod custom sounds need REDcode to pack the mod as a REDmod (the redcode.pack.redmod setting)." : "";
-  // The game reads its sound at start (EDGEwave #4): an override's sound paks crash a running game when
-  // hot-deployed, and REDmod deploys custom sounds when the game starts. So install, then restart.
+  // The game reads its sound at start (EDGEwave #4), and REDmod deploys custom sounds when the game starts.
+  // Since REDcode 0.10.4 Pack and Play swaps a sound archive only through REDnode, which reloads the sound
+  // index (never Red Hot Tools' hot folder, which crashed the game); not yet tried with an EDGEwave override.
   const hear = game.route === "override"
-    ? " To hear it: Pack and Install, then restart the game. Not Pack and Play with REDcode 0.10.3: it puts a sound archive in Red Hot Tools' hot folder, which crashes the running game."
+    ? " To hear it: Pack and Install, then restart the game. With the game running under REDnode, Pack and Play can swap it in instead (REDnode reloads the game's sound index; a sound that just played may keep its old version until the game loads it again)."
     : " To hear it: Pack and Install, then restart the game; REDmod deploys custom sounds when the game starts.";
   const actions = redmodOff ? ["Pack and Install", "Pack", "Open Setting"] : ["Pack and Install", "Pack"];
   const pick = await vscode.window.showInformationMessage(`${done}${note}${hear}`, ...actions);
