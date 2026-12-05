@@ -83,7 +83,7 @@ Unverified: that a quest phase's `questAudioEventNodeType` or a scene's `scnAudi
 
 ## Speaking a line with timings
 
-Added 2026-11-20 for EDGEfab's Lip Sync tab ([#13](https://github.com/Edgemodders/EDGEwave/issues/13)), as agreed with the owner the same day. `src/speakLine.ts` (the core, which the MCP server runs too) and `src/speakLineHost.ts` (VS Code).
+Added 2026-11-20 for EDGEfab's Lip Sync tab ([#13](https://github.com/Edgemodders/EDGEwave/issues/13)), as agreed with the owner the same day. Hand test passed 2026-12-05, every step ([Tests](testing.html#speaking-a-line-with-timings)). `src/speakLine.ts` (the core, which the MCP server runs too) and `src/speakLineHost.ts` (VS Code).
 
 | In | |
 |---|---|
