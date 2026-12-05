@@ -7,6 +7,21 @@
       "script": "build",
       "problemMatcher": [],
       "presentation": { "reveal": "silent" }
+    },
+    {
+      // EDGEquest's checkout beside this one (its whole workspace: its packages, then the extension).
+      "label": "build edgequest",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/../EDGEquest" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      "label": "build edgewave and edgequest",
+      "dependsOn": ["build edgewave", "build edgequest"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
     }
   ]
 }
