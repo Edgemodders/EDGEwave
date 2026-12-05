@@ -117,7 +117,7 @@ export class LineSpeaker {
     const items = (async (): Promise<It[]> => {
       const head: It[] = [
         { label: `$(sparkle) Design a voice for ${who} from a description…`, detail: "Describe them (age, accent, how they sound); ElevenLabs makes new voices to hear, and you keep one. Nothing of the game's is sent.", design: true, alwaysShow: true },
-        { label: `$(person-add) Clone ${who}'s voice from their game lines…`, detail: "An instant clone in your ElevenLabs account, from about two minutes of their clean voice lines across quests. Sends the game's audio to ElevenLabs: EDGEwave asks first whether you have the right to.", clone: true, alwaysShow: true },
+        { label: `$(person-add) Clone ${who}'s voice from their game lines…`, detail: "An instant clone in your ElevenLabs account, from up to 18 of their clean voice lines across quests (about a minute and a half). Sends the game's audio to ElevenLabs: EDGEwave asks first whether you have the right to.", clone: true, alwaysShow: true },
         { label: "Your ElevenLabs voices", kind: vscode.QuickPickItemKind.Separator },
       ];
       try {
@@ -153,7 +153,8 @@ export class LineSpeaker {
   }
 
   /**
-   * A clone of a character's voice from their game lines: up to about two minutes of clean lines of 3 to 9 seconds,
+   * A clone of a character's voice from their game lines: up to 18 clean lines of 3 to 9 seconds, at most two minutes
+   * (about 95 s in practice, EDGEweb 2026-12-04),
    * one copy of each, taken in turn from each quest or scene (cloneCandidates), joined with short gaps; for V, the
    * lines of the gender picked. The rights question comes before anything is sent (VoiceTools.cloneGameLines). The
    * lines used go to EDGEwave's output. A clone is reused only for the same lines.
