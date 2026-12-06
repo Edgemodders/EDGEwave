@@ -86,10 +86,12 @@ export interface WemState {
   wwise?: string;
 }
 
-export function wemState(projectDir: string, record: VoiceRecord, wwise: Wwise | undefined): WemState {
+/** With ids, only those lines (the panel's, when it shows one scene of the quest). */
+export function wemState(projectDir: string, record: VoiceRecord, wwise: Wwise | undefined, ids?: string[]): WemState {
   let takes = 0;
-  for (const line of Object.values(record.lines)) for (const g of Genders) if (line[g] && fs.existsSync(path.join(projectDir, line[g]!))) takes++;
-  const stale = staleWems(projectDir, record).length;
+  for (const [id, line] of Object.entries(record.lines))
+    if (!ids || ids.includes(id)) for (const g of Genders) if (line[g] && fs.existsSync(path.join(projectDir, line[g]!))) takes++;
+  const stale = staleWems(projectDir, record, ids).length;
   const state: WemState = { made: record.archiveDir ? takes - stale : 0, takes, wwise: wwise?.version };
   if (!record.archiveDir) state.reason = "No archive folder for the .wem files yet: EDGEquest names it (mod\\<author>\\<quest>\\vo) when it opens Voice Lines or calls voice_lines.";
   else if (!wwise) state.reason = `Wwise ${WwiseVersion} was not found, so the lines have WAVs and play as subtitles only. Install it from the Audiokinetic Launcher, or set edgewave.wwise.path.`;

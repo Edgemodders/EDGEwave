@@ -31,7 +31,7 @@ interface State {
   focus: string[];
   busy?: { done: number; total: number; id: string };
   /** The .wem files for the game (src/voiceWem.ts). */
-  wem: { made: number; takes: number; reason?: string; wwise?: string; busy?: boolean; failed?: string; noWwise?: boolean };
+  wem: { made: number; takes: number; quest?: { made: number; takes: number }; reason?: string; wwise?: string; busy?: boolean; failed?: string; noWwise?: boolean };
   names: Record<string, string>;
   voices: Record<string, string | Partial<Record<Gender, string>>>;
   speakers: { speaker: string; both: boolean; isV: boolean }[];
@@ -127,7 +127,8 @@ function renderWem() {
       parts.push(" ", get, " ", again);
     }
   } else if (w.takes) {
-    parts.push(`.wem for the game: ${w.made} of ${w.takes} take${w.takes === 1 ? "" : "s"}${w.wwise ? `, Wwise ${w.wwise}` : ""}`);
+    const quest = w.quest ? ` here, ${w.quest.made} of ${w.quest.takes} in the quest` : "";
+    parts.push(`.wem for the game: ${w.made} of ${w.takes} take${w.takes === 1 ? "" : "s"}${quest}${w.wwise ? `, Wwise ${w.wwise}` : ""}`);
     if (w.failed) {
       const again = el("button", { textContent: "Try Again" });
       again.onclick = () => send({ type: "wem" });

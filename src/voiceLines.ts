@@ -183,13 +183,21 @@ export class VoiceLines {
     const wwise = theWwise();
     const stale = new Set(staleWems(p.o.projectDir, record).map((t) => `${t.id}:${t.gender}`));
     const hasWem = (id: string, g: Gender) => !!record.archiveDir && !!record.lines[id]?.[g] && !stale.has(`${id}:${g}`);
+    // The panel's lines (a scene, say) first; the .wem step works on the whole quest, so its count too when it differs.
+    const shown = wemState(p.o.projectDir, record, wwise, p.o.lines.map((l) => l.id));
+    const all = wemState(p.o.projectDir, record, wwise);
     p.send({
       type: "state",
       quest: p.o.quest,
       model: p.model,
       focus: p.o.focus ?? [],
       busy,
-      wem: { ...wemState(p.o.projectDir, record, wwise), ...p.wem, noWwise: !!record.archiveDir && !wwise },
+      wem: {
+        ...shown,
+        ...(all.takes !== shown.takes ? { quest: { made: all.made, takes: all.takes } } : {}),
+        ...p.wem,
+        noWwise: !!record.archiveDir && !wwise,
+      },
       names: this.names(),
       voices,
       speakers: [...speakers].map(([speaker, both]) => ({ speaker, both, isV: isV(speaker) })),

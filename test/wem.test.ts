@@ -252,6 +252,10 @@ test("makeWems: a project that lost its Vorbis conversion is made again; a PCM .
     fs.writeFileSync(vMale, pcmBytes);
     assert.deepEqual(staleWems(project, loadRecord(project, "eq_test")).map((t) => `${t.id}:${t.gender}`), [`${lineV.id}:male`]);
     assert.equal(wemState(project, loadRecord(project, "eq_test"), wwise).made, 2);
+    // Counted over some lines only (the panel showing one scene of the quest).
+    const only = (ids: string[]) => { const w = wemState(project, loadRecord(project, "eq_test"), wwise, ids); return `${w.made}/${w.takes}`; };
+    assert.equal(only([lineV.id]), "1/2");
+    assert.equal(only([lineJ.id]), "1/1");
     assert.equal((await makeWems({ projectDir: project, quest: "eq_test", wwise, exec: fakeWwise(calls), home })).converted, 1);
     assert.equal(wemFormat(fs.readFileSync(vMale)), 0xffff);
 
