@@ -631,12 +631,15 @@ const saveDoc = async () => {
   await sleep(1200);
   return JSON.parse(fs.readFileSync(docFile, "utf8")).tracks.map((t) => t.id);
 };
-// First sideways, with a little wobble: track 1's clip moves in time, the order stays.
+// First sideways, with a little wobble: a clip moves in time, the order stays. A drag moves a clip only
+// when it starts inside it, so take the first lane whose clip starts at 0 (new tracks go on top, and the
+// top one may start later); the double-click above shows every lane.
 const sideBefore = JSON.parse(fs.readFileSync(docFile, "utf8")).tracks;
+const side = sideBefore.findIndex((t) => t.offset === 0);
 await run(`
   const box = document.querySelector('.lanes'); box.scrollTop = 0;
   const c = document.getElementById('mix'), r = c.getBoundingClientRect();
-  const t1 = ${JSON.stringify(sideBefore[0].offset)}, x = r.left + 5, y = r.top + 19 + 18;
+  const x = r.left + 5, y = r.top + 19 + ${side} * 36 + 18;
   const ev = (type, cx, cy) => c.dispatchEvent(new PointerEvent(type, { clientX: cx, clientY: cy, pointerId: 9, button: 0, bubbles: true }));
   ev('pointerdown', x, y); ev('pointermove', x + 8, y + 3); ev('pointermove', x + 40, y + 6); ev('pointerup', x + 40, y + 6);`);
 await sleep(400);
@@ -644,8 +647,8 @@ await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "s", code: "KeyS", w
 await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "s", code: "KeyS", windowsVirtualKeyCode: 83, modifiers: 2 });
 await sleep(1200);
 const before0 = JSON.parse(fs.readFileSync(docFile, "utf8")).tracks;
-const sidewaysOk = before0.map((t) => t.id).join() === sideBefore.map((t) => t.id).join() && before0[0].offset > sideBefore[0].offset;
-log("sideways", JSON.stringify({ from: sideBefore[0].offset, to: before0[0].offset, sidewaysOk }));
+const sidewaysOk = side >= 0 && before0.map((t) => t.id).join() === sideBefore.map((t) => t.id).join() && before0[side].offset > sideBefore[side].offset;
+log("sideways", JSON.stringify({ lane: side, id: sideBefore[side]?.id, from: sideBefore[side]?.offset, to: before0[side]?.offset, sidewaysOk }));
 const order0 = before0.map((t) => t.id);
 await run(`
   const box = document.querySelector('.lanes'); box.scrollTop = 0;
