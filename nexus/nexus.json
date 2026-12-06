@@ -6,7 +6,7 @@
     "primary": true,
     "modManager": false,
     "archivePrevious": true,
-    "description": "EDGEwave {version}, the VS Code extension: not a game mod, so no Mod Manager Download. Needs REDcode. Extract, then in VS Code: Extensions view, ..., Install from VSIX. Or install it from the Marketplace or Open VSX, which add REDcode and update themselves."
+    "description": "EDGEwave {version}, the VS Code extension (not a game mod, so no Mod Manager Download). Needs REDcode. Extract, then in VS Code: Extensions, ..., Install from VSIX. Or get it from the Marketplace or Open VSX, which add REDcode and update it."
   },
   "files": {
     "voice": {
@@ -15,7 +15,7 @@
       "primary": false,
       "modManager": true,
       "archivePrevious": true,
-      "description": "EDGEwave Voice {version}, a REDnode package (a game mod): other REDnode mods speak lines of text on demand, through ElevenLabs with your own key. Needs REDnode 0.36 or later. Install with Vortex or EDGEdeck, or extract into the game folder; set up its voices in VS Code with EDGEwave: Voices for REDnode...",
+      "description": "EDGEwave Voice {version}, a REDnode game mod: other REDnode mods speak text through ElevenLabs with your own key. Needs REDnode 0.36+. Install with Vortex, EDGEdeck or by hand. Set up voices in VS Code: EDGEwave: Voices for REDnode...",
       "file": 8331141
     }
   },

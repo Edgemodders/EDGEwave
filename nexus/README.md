@@ -53,7 +53,9 @@ One main file: `EDGEwave-<version>-nexus.zip`, with:
 
 File description on Nexus:
 
-> EDGEwave &lt;version&gt;, the VS Code extension. Needs REDcode. Extract, then in VS Code: Extensions view, ..., Install from VSIX. Or install it from the Marketplace or Open VSX, which add REDcode and update themselves.
+> EDGEwave &lt;version&gt;, the VS Code extension (not a game mod, so no Mod Manager Download). Needs REDcode. Extract, then in VS Code: Extensions, ..., Install from VSIX. Or get it from the Marketplace or Open VSX, which add REDcode and update it.
+
+The release takes both files' descriptions from `nexus.json`. Nexus takes at most 255 characters with the version filled in, and EDGErepo's Nexus tool stops a release over that (EDGEwave #15): keep each under about 240.
 
 ## Updating the page
 
