@@ -26,6 +26,7 @@ How to keep it:
 - Speak Line in a line's voice, Re-Voice and its remix work on the game's own audio again, once you confirm you have the right to send it to ElevenLabs. On a game line the dialogs say so as they open, and before anything is sent EDGEwave asks once per line in each window. Cancel sends nothing. EDGEwave informs and does not restrict, so a modder who has that right can use it. Your own recordings are not asked about
 - A new track goes on top of the lanes, selected and in view: Add Sound, dropped files, Generate Sound, Speak Line, Re-Voice. The tab still names the mix's own sound, and a render with no rate chosen takes the highest rate among the tracks in the mix
 - Re-Voice and Speak Line in a line's voice have a Line menu naming the line whose audio is sent, with what each line is (the game's audio, a Speak Line or Re-Voice take). It starts on the selected track
+- The Project view's named sounds have **Reveal in File Explorer** on right-click, as its other rows do (Show the WAV, in VS Code's Explorer, stays)
 
 **Fixed**
 

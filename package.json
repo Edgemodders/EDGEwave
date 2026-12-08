@@ -706,11 +706,16 @@
         {
           "command": "edgewave.revealSound",
           "when": "view == edgewave.project && viewItem =~ /^edgewave\\.namedSound/",
-          "group": "edgewave@5"
+          "group": "edgewave@6"
         },
         {
           "command": "edgewave.reveal",
           "when": "view == edgewave.project && viewItem =~ /^edgewave\\.placedSound/",
+          "group": "edgewave@5"
+        },
+        {
+          "command": "edgewave.reveal",
+          "when": "view == edgewave.project && viewItem =~ /^edgewave\\.namedSound .*\\bplayable\\b/",
           "group": "edgewave@5"
         },
         {
