@@ -478,6 +478,7 @@ Built 2026-11-16 at the owner's go ([Desk, Project and Library](desk-library.htm
 14. **Take Off the Desk.** Right-click a Desk mix > **Take Off the Desk…**. Expect: a question; its folder in the Recycle Bin; if it was in the Library, the Library's copy stays.
 15. **Plain files.** Put a `.wav` in a Library folder. Expect: it shows there (a `.prop.asset` or other tool's item beside it does not); a click opens the Hear tab; ▶ plays; **Open on the Desk** makes a Desk mix with it as track 1.
 16. **Reveal in File Explorer** (added after round 1, the owner's note). EDGEwave's Library view: hover its title bar. Expect: the folder button's tooltip is **Reveal in File Explorer**, and it shows the Library's folder in File Explorer. Hover a folder such as Sounds > Doors. Expect: the same button, which shows that folder.
+17. **Reveal in File Explorer on a named sound** (added 2026-12-07, fbaa0fd, the EDGE tools' Project view convention; editor only, no credits; can run by script). Open a REDcode project with a named sound whose WAV is there (a copy of `EDGEquest_Q2`: `edgewave_test` in `source/resources/info.json`). In EDGEwave's Project view, Project sounds, right-click that row. Expect: **Reveal in File Explorer** above **Show the WAV**. Click it: File Explorer opens on `source\customSounds\<name>.wav`, selected. A named sound whose WAV is missing (rename the WAV, Refresh): no Reveal in File Explorer in its menu. The override and REDnode rows' menus are unchanged (Reveal in File Explorer, as before).
 
 ### Shared keys
 
