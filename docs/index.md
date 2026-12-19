@@ -17,7 +17,7 @@ EDGEwave is the sound studio of the EDGE platform: a VS Code extension where you
 
 ## Roadmap status
 
-As of 2026-11-07. Released: 0.2.0 (2026-11-07), with Game Assets, Create a Sound, a new sound for your project, voicing a quest with EDGEquest and EDGEwave Voice for REDnode; 0.1.0 (2026-10-20), with A1, A2, A3 and V1.
+As of 2026-12-18. Released: 0.4.0 (2026-12-18), with `.wem` files for a quest's voiced lines through your own Wwise and Pick a game sound to replace; 0.3.0 (2026-11-22), with the Desk, Project and Library views, Character Voices and lines with timings; 0.2.0 (2026-11-07), with Game Assets, Create a Sound, a new sound for your project, voicing a quest with EDGEquest and EDGEwave Voice for REDnode; 0.1.0 (2026-10-20), with A1, A2, A3 and V1.
 
 | Phase | Status |
 |---|---|
@@ -26,7 +26,7 @@ As of 2026-11-07. Released: 0.2.0 (2026-11-07), with Game Assets, Create a Sound
 | A2 Mix | Done 2026-10-20: tracks, effects and presets, Add Sound, a mixed render |
 | A3 Into the game | Done 2026-10-20: override a sound effect, or a REDmod custom sound for an event. Added 2026-10-21, hand test passed 2026-11-06: **As a REDnode sound** |
 | V1 Voice tools | Done 2026-10-20: Generate Sound, Speak Line and Re-Voice through ElevenLabs |
-| V2 Voice a quest | Steps 1 to 4 built 2026-10-24, hand test passed 2026-11-06: the Voice Lines panel, the API and the MCP server, and sound events for EDGEquest. Next: step 5, the `.wem` route |
+| V2 Voice a quest | Done 2026-12-05: the Voice Lines panel, the API and the MCP server, sound events for EDGEquest, and the `.wem` files for the game through the modder's Wwise |
 | A4 Index | Planned: the game's sound banks, the full search |
 | A5 Voices and objects | Planned: subtitles and scenes, TweakDB objects and radios |
 | Desk and Library | Built 2026-11-16, hand test passed the same day: the Desk (EDGEwave's scratch space), the Project view, and the EDGE Library's sounds ([Desk, Project and Library](desk-library.html)) |

@@ -423,7 +423,7 @@ export class SoundEditorProvider implements vscode.CustomTextEditorProvider {
     <ol id="masterEffects" class="effects"></ol>
     <h2>Render</h2>
     <div class="row"><span>File</span><span id="renderFile" class="mono"></span></div>
-    <div class="row"><span>Sample rate</span><select id="rate"><option value="">As the first track</option><option>48000</option><option>44100</option><option>32000</option><option>24000</option><option>22050</option><option>16000</option></select></div>
+    <div class="row"><span>Sample rate</span><select id="rate"><option value="">The highest in the mix</option><option>48000</option><option>44100</option><option>32000</option><option>24000</option><option>22050</option><option>16000</option></select></div>
     <div class="row"><span>Result</span><span id="renderInfo" class="mono"></span></div>
   </section>
 </div>

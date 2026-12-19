@@ -12,6 +12,10 @@ How to keep it:
 
 ## Unreleased
 
+**Fixed**
+
+- The Render pane's first Sample rate choice says what it does since 0.4.0, **The highest in the mix**. It still read As the first track
+
 ## 0.4.0 (2026-12-18)
 
 <!-- nexus

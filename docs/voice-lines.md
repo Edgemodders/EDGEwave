@@ -86,7 +86,7 @@ Built 2026-11-27 (step 5). After the takes, each one becomes a `.wem` for the ga
 | No Wwise, or no archive folder | The takes keep their WAVs and the lines play as subtitles only. The panel says why under its header, with **Where to get Wwise** (Audiokinetic's download page) and **Look Again** |
 | The panel | A line under the header, `.wem for the game: 3 of 3 takes, Wwise 2023.1.14.8770`, counting the panel's lines; when the quest has other takes (the panel opened on one scene), the quest's count too: `8 of 8 takes here, 16 of 16 in the quest` (added 2026-12-05; the `.wem` step works on the whole quest), and a `.wem` mark beside each take that has one (its game path on hover). A take Wwise refuses is named there, with **Try Again** |
 
-Checked 2026-11-27 with the real Wwise 2023.1.14.8770, by script ([Tests](testing.html#the-wem-step-with-the-real-wwise)): a 48 kHz and a 24 kHz take become Wwise Vorbis, mono, 48 kHz, in the archive folder with their game paths in `voice.json`; `voice_lines` over stdio does the same with nothing sent to ElevenLabs. **Not yet checked: that the game plays one**, which needs EDGEquest's voice-over map pointing at the paths in `wem`.
+Checked 2026-11-27 with the real Wwise 2023.1.14.8770, by script ([Tests](testing.html#the-wem-step-with-the-real-wwise)): a 48 kHz and a 24 kHz take become Wwise Vorbis, mono, 48 kHz, in the archive folder with their game paths in `voice.json`; `voice_lines` over stdio does the same with nothing sent to ElevenLabs. **The game plays one:** heard by the owner on 2026-12-05, in its voice with its subtitle, through the voice-over map EDGEquest's main writes (V2 step 17). EDGEquest 0.1.1, its latest release, does not write it yet.
 
 ## The `.wem` spike
 
