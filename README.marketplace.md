@@ -57,19 +57,19 @@ Drop sound files from the desktop or the Explorer on the editor, holding Shift: 
 
 What goes in is the mix of the checked tracks; what it replaces is the row you pick. So a generated sound can replace a game sound left out of the mix, or one you pick from the game's list. For the REDmod routes, turn on REDcode's `redcode.pack.redmod` setting, and start the game with REDcode's **Run Game** so REDmod deploys.
 
-Voice lines (`.wem`) cannot go into the game as voice lines yet: making a `.wem` needs Wwise. A REDmod custom sound can still play a mix for an event.
+A mix cannot replace one of the game's voice lines (`.wem`) yet, but a REDmod custom sound can play it for an event. A quest's own lines can go in: **Voice Lines**, opened from [EDGEquest](https://github.com/Edgemodders/EDGEquest), makes each take a `.wem` through your own Wwise 2023.1.14 (free). Playing them in the game also needs an EDGEquest release later than 0.1.1, which adds them to the game's voice-over ([how](https://edgemodders.github.io/EDGEwave/voice-lines.html#the-wem-step)).
 
 ## Voice tools (ElevenLabs)
 
 | Button | What it makes |
 |---|---|
 | **Generate Sound…** | A sound effect from a description, with a length, Loop, and how closely to follow the prompt. Takes are kept in the dialog until you add one |
-| **Speak Line…** | A line spoken in one of your ElevenLabs voices, or in the voice of the selected line (your own recording) |
-| **Re-Voice…** | The selected line's words, timing and delivery in another voice: describe the change (such as `female, calm`) or pick one of your voices |
+| **Speak Line…** | A line spoken in one of your ElevenLabs voices, or in the voice of a line in the mix, picked in its Line menu |
+| **Re-Voice…** | A line's words (picked in its Line menu), timing and delivery in another voice: describe the change (such as `female, calm`) or pick one of your voices |
 
 **EDGEwave Voice for REDnode** lets other REDnode mods speak lines of text on demand in a voice you set up; **EDGEwave: Voices for REDnode…** installs it in the game ([how](https://edgemodders.github.io/EDGEwave/rednode-voice.html)).
 
-Set your key with **EDGEwave: Set ElevenLabs API Key**, or in REDcode's **Keys** view: every EDGE tool shares it (with an older REDcode, EDGEwave keeps it in VS Code's secret storage). EDGEwave does not send the game's audio to ElevenLabs: Speak Line in a line's voice and Re-Voice take your own recordings and files. **EDGEwave: ElevenLabs Voices Made by EDGEwave…** lists the voices EDGEwave made in your account, for deletion.
+Set your key with **EDGEwave: Set ElevenLabs API Key**, or in REDcode's **Keys** view: every EDGE tool shares it (with an older REDcode, EDGEwave keeps it in VS Code's secret storage). Before Speak Line in a line's voice, Re-Voice or a character's voice clone sends any of the game's audio to ElevenLabs, EDGEwave asks you to confirm that you have the right to send it; Cancel sends nothing. **EDGEwave: ElevenLabs Voices Made by EDGEwave…** lists the voices EDGEwave made in your account, for deletion.
 
 **Translate** is planned.
 

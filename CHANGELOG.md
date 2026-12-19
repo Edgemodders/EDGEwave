@@ -12,6 +12,19 @@ How to keep it:
 
 ## Unreleased
 
+## 0.4.0 (2026-12-18)
+
+<!-- nexus
+New: Add to Project: Pick a game sound to replace, any sound effect from the game's list, for any mix
+Changed: New tracks go on top of the mix, selected and in view; the tab keeps the name of the mix's own sound
+Changed: A render with no rate chosen takes the highest sample rate in the mix
+Changed: REDnode packages that share a name show their id first in Add to Project
+Changed: After an override, the message names REDcode's Pack and Play, which swaps the sound in the running game
+Changed: The Project view's named sounds have Reveal in File Explorer too
+Needs: REDcode 0.10.3 or later
+Full changelog: https://github.com/Edgemodders/EDGEwave/blob/main/CHANGELOG.md
+-->
+
 **New**
 
 - Voice Lines makes each take a `.wem` for the game through your own Wwise 2023.1.14 (free, on your PC), in the mod's archive folder that EDGEquest names, with its game path in `voice.json` for EDGEquest's voice-over map. Made again when a take changes, a studio render included; without Wwise the panel says so and where to get it. The setting `edgewave.wwise.path` points at another Wwise, or `off`. With EDGEquest's voice-over map, the game plays the line in its voice with its subtitle (https://github.com/Edgemodders/EDGEwave/issues/5)
