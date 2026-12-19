@@ -22,6 +22,7 @@ import { VoiceLines } from "./voiceLines";
 import { voicesForRednode } from "./voicePackage/install";
 import { VoiceTools } from "./voiceTools";
 import { LineSpeaker } from "./speakLineHost";
+import { registerWiki } from "./wiki";
 
 export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
   const log = vscode.window.createOutputChannel("EDGEwave");
@@ -115,6 +116,7 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
     vscode.commands.registerCommand("edgewave.copyGameName", (n?: AssetNode) => assets.copyName(n)),
     vscode.commands.registerCommand("edgewave.connectAssistant", () => connectAssistant(context, (l) => log.appendLine(l))),
   );
+  registerWiki(context);
   registerDeskCommands(context, { desk, project, library, libraryTree, events, log: (l) => log.appendLine(l) });
   installServer(context.extensionPath, (l) => log.appendLine(l));
   context.subscriptions.push(...registerWithEditor(context, version, (l) => log.appendLine(l)));

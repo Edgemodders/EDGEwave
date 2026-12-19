@@ -103,6 +103,8 @@ test("findBridge: the setting (a file or its folder) first, else inside REDcode,
     fs.writeFileSync(f, "");
     return f;
   };
+  // Both names side by side, as no real folder has them: each platform takes its own (#18).
+  for (const dir of [["own"], ["ext", "edgemodders.redcode-cyberpunk-0.10.16", "bridge"], ["bin"]]) mk(...dir, "REDbridge");
   const own = mk("own", "REDbridge.exe");
   const older = mk("ext", "edgemodders.redcode-cyberpunk-0.10.9", "bridge", "REDbridge.exe");
   const newer = mk("ext", "edgemodders.redcode-cyberpunk-0.10.16", "bridge", "REDbridge.exe");
@@ -110,12 +112,17 @@ test("findBridge: the setting (a file or its folder) first, else inside REDcode,
   const onPath = mk("bin", "REDbridge.exe");
   const dirs = installedRedcodeDirs(path.join(root, "ext"));
   assert.deepEqual(dirs.map((d) => path.basename(d)), ["edgemodders.redcode-cyberpunk-0.10.16", "edgemodders.redcode-cyberpunk-0.10.9"]);
-  assert.equal(findBridge({ configured: own, redcodeDirs: dirs }), own);
-  assert.equal(findBridge({ configured: path.dirname(own), redcodeDirs: dirs }), own);
+  const platform = "win32" as const;
+  assert.equal(findBridge({ configured: own, redcodeDirs: dirs, platform }), own);
+  assert.equal(findBridge({ configured: path.dirname(own), redcodeDirs: dirs, platform }), own);
   // A setting that is not REDbridge is not passed over: REDcode would not start another either.
-  assert.equal(findBridge({ configured: path.join(root, "nothing"), redcodeDirs: dirs }), undefined);
-  assert.equal(findBridge({ redcodeDirs: dirs }), newer);
-  assert.equal(findBridge({ redcodeDirs: [], pathEnv: [path.join(root, "none"), path.dirname(onPath)].join(path.delimiter) }), onPath);
+  assert.equal(findBridge({ configured: path.join(root, "nothing"), redcodeDirs: dirs, platform }), undefined);
+  assert.equal(findBridge({ redcodeDirs: dirs, platform }), newer);
+  assert.equal(findBridge({ redcodeDirs: [], pathEnv: [path.join(root, "none"), path.dirname(onPath)].join(path.delimiter), platform }), onPath);
+  const linux = (f: string) => f.replace(/\.exe$/, "");
+  assert.equal(findBridge({ configured: path.dirname(own), platform: "linux" }), linux(own));
+  assert.equal(findBridge({ redcodeDirs: dirs, platform: "linux" }), linux(newer));
+  assert.equal(findBridge({ pathEnv: path.dirname(onPath), platform: "linux" }), linux(onPath));
   assert.notEqual(older, newer);
   assert.deepEqual(installedRedcodeDirs(path.join(root, "missing")), []);
 });

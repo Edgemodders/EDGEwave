@@ -12,6 +12,14 @@ How to keep it:
 
 ## Unreleased
 
+**New**
+
+- A book button on each EDGEwave view and on its editor tabs opens the wiki page on what you are looking at, in a tab beside your work. **EDGEwave: Open the Wiki** opens the front page (https://github.com/Edgemodders/EDGEwave/issues/16)
+
+**Other**
+
+- EDGEwave finds REDbridge under its Linux name too, for a Linux test of EDGEkit. Nothing is released for Linux yet (https://github.com/Edgemodders/EDGEwave/issues/18)
+
 **Fixed**
 
 - The Render pane's first Sample rate choice says what it does since 0.4.0, **The highest in the mix**. It still read As the first track

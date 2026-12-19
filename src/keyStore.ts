@@ -74,7 +74,7 @@ export class KeysBridge {
   private stderr: string[] = [];
 
   /**
-   * exe is REDbridge.exe; args go before --keys (a test runs a stand-in with node). dotnetRoot is REDcode's
+   * exe is REDbridge's file; args go before --keys (a test runs a stand-in with node). dotnetRoot is REDcode's
    * redcode.dotnetRoot setting, when the modder set one.
    */
   constructor(private readonly o: { exe: string; args?: string[]; dotnetRoot?: string; timeoutMs?: number }) {}
@@ -188,21 +188,25 @@ const isFile = (p: string) => {
   }
 };
 
+/** REDbridge's file name: REDbridge.exe on Windows, REDbridge in its Linux zip (EDGEwave #18). */
+export const bridgeFile = (platform: NodeJS.Platform = process.platform) => (platform === "win32" ? "REDbridge.exe" : "REDbridge");
+
 /**
- * REDbridge.exe, found as REDcode finds it: the redcode.bridgePath setting (the file, or a folder holding it);
+ * REDbridge, found as REDcode finds it: the redcode.bridgePath setting (the file, or a folder holding it);
  * else the one inside an installed REDcode (newest first), else one on the PATH. Undefined when none is there.
  */
-export function findBridge(o: { configured?: string; redcodeDirs?: string[]; pathEnv?: string }): string | undefined {
+export function findBridge(o: { configured?: string; redcodeDirs?: string[]; pathEnv?: string; platform?: NodeJS.Platform }): string | undefined {
+  const name = bridgeFile(o.platform);
   if (o.configured) {
-    const inFolder = path.join(o.configured, "REDbridge.exe");
+    const inFolder = path.join(o.configured, name);
     return isFile(o.configured) ? o.configured : isFile(inFolder) ? inFolder : undefined;
   }
   for (const dir of o.redcodeDirs ?? []) {
-    const bundled = path.join(dir, "bridge", "REDbridge.exe");
+    const bundled = path.join(dir, "bridge", name);
     if (isFile(bundled)) return bundled;
   }
   for (const dir of (o.pathEnv ?? "").split(path.delimiter)) {
-    const candidate = dir && path.join(dir, "REDbridge.exe");
+    const candidate = dir && path.join(dir, name);
     if (candidate && isFile(candidate)) return candidate;
   }
   return undefined;

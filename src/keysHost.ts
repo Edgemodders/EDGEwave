@@ -14,7 +14,7 @@ export async function keyStore(): Promise<KeysApi | undefined> {
   }
 }
 
-/** REDbridge.exe as REDcode finds it: redcode.bridgePath, else the one inside REDcode, else on the PATH. */
+/** REDbridge as REDcode finds it: redcode.bridgePath, else the one inside REDcode, else on the PATH. */
 export function bridgeExe(): string | undefined {
   const redcodeDir = vscode.extensions.getExtension(REDcodeId)?.extensionPath;
   return findBridge({

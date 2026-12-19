@@ -178,7 +178,7 @@ export class VoiceTools {
     const own = await this.context.secrets.get(KeySecret);
     if (!own) return;
     const exe = bridgeExe();
-    if (!exe) return this.log.appendLine("ElevenLabs: the key in EDGEwave's secret storage stays there: REDbridge.exe was not found");
+    if (!exe) return this.log.appendLine("ElevenLabs: the key in EDGEwave's secret storage stays there: REDbridge was not found");
     const bridge = new KeysBridge({ exe, dotnetRoot: vscode.workspace.getConfiguration("redcode").get<string>("dotnetRoot") || undefined });
     try {
       const info = await bridge.info(Service);

@@ -312,6 +312,42 @@
         "command": "edgewave.characterVoices",
         "title": "Character Voices…",
         "category": "EDGEwave"
+      },
+      {
+        "command": "edgewave.wiki",
+        "title": "Open the Wiki",
+        "category": "EDGEwave",
+        "icon": "$(book)"
+      },
+      {
+        "command": "edgewave.wiki.sounds",
+        "title": "Open the Desk in the Wiki",
+        "category": "EDGEwave",
+        "icon": "$(book)"
+      },
+      {
+        "command": "edgewave.wiki.project",
+        "title": "Open the Project View in the Wiki",
+        "category": "EDGEwave",
+        "icon": "$(book)"
+      },
+      {
+        "command": "edgewave.wiki.library",
+        "title": "Open the Library in the Wiki",
+        "category": "EDGEwave",
+        "icon": "$(book)"
+      },
+      {
+        "command": "edgewave.wiki.gameAssets",
+        "title": "Open Game Assets in the Wiki",
+        "category": "EDGEwave",
+        "icon": "$(book)"
+      },
+      {
+        "command": "edgewave.wiki.editor",
+        "title": "Open This Editor in the Wiki",
+        "category": "EDGEwave",
+        "icon": "$(book)"
       }
     ],
     "configuration": {
@@ -466,6 +502,26 @@
         {
           "command": "edgewave.library.openOnDesk",
           "when": "false"
+        },
+        {
+          "command": "edgewave.wiki.sounds",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.wiki.project",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.wiki.library",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.wiki.gameAssets",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.wiki.editor",
+          "when": "false"
         }
       ],
       "explorer/context": [
@@ -535,6 +591,26 @@
           "command": "edgewave.library.setRoot",
           "when": "view == edgewave.library",
           "group": "navigation@3"
+        },
+        {
+          "command": "edgewave.wiki.sounds",
+          "when": "view == edgewave.sounds",
+          "group": "navigation@9"
+        },
+        {
+          "command": "edgewave.wiki.project",
+          "when": "view == edgewave.project",
+          "group": "navigation@9"
+        },
+        {
+          "command": "edgewave.wiki.library",
+          "when": "view == edgewave.library",
+          "group": "navigation@9"
+        },
+        {
+          "command": "edgewave.wiki.gameAssets",
+          "when": "view == edgewave.gameAssets",
+          "group": "navigation@9"
         }
       ],
       "view/item/context": [
@@ -773,6 +849,13 @@
           "when": "view == edgewave.library && viewItem == edgewave.libFolder",
           "group": "edgewave@8"
         }
+      ],
+      "editor/title": [
+        {
+          "command": "edgewave.wiki.editor",
+          "when": "activeCustomEditorId =~ /^edgewave\\./ || activeWebviewPanelId =~ /edgewave\\./",
+          "group": "navigation@99"
+        }
       ]
     },
     "mcpServerDefinitionProviders": [
@@ -853,6 +936,7 @@
     "test": "node esbuild.mjs --tests && node --test \"dist-test/*.test.cjs\"",
     "smoke": "node tools/smoke/smoke.mjs",
     "smoke:reload": "node tools/smoke/reload.mjs",
+    "check:wiki": "node tools/wiki-check.mjs",
     "vscode:prepublish": "node esbuild.mjs --production",
     "package": "vsce package --no-dependencies --readme-path README.marketplace.md",
     "nexus-zip": "node tools/nexus-zip.mjs",

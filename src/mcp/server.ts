@@ -77,7 +77,7 @@ async function apiKey(): Promise<string> {
   if (env) return env;
   if (!keysBridge) {
     const exe = set(process.env.EDGEWAVE_REDBRIDGE) ?? findBridge({ configured: set(String(vscodeSetting("redcode.bridgePath") ?? "")), redcodeDirs: installedRedcodeDirs(), pathEnv: process.env.PATH });
-    if (!exe) throw new Error("No ElevenLabs API key: EDGEwave reads it from REDcode's Keys, through REDbridge, and REDbridge.exe is not installed (in VS Code: REDcode: Install REDbridge). Or set ELEVENLABS_API_KEY for this server.");
+    if (!exe) throw new Error("No ElevenLabs API key: EDGEwave reads it from REDcode's Keys, through REDbridge, and REDbridge is not installed (in VS Code: REDcode: Install REDbridge). Or set ELEVENLABS_API_KEY for this server.");
     keysBridge = new KeysBridge({ exe, dotnetRoot: set(String(vscodeSetting("redcode.dotnetRoot") ?? "")) });
   }
   const r = await keysBridge.get(Service, McpCaller);
