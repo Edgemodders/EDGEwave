@@ -14,11 +14,11 @@ The source of EDGEwave's Nexus Mods page lives here, so updates are edits in the
 | Mod name | EDGEwave |
 | Version | EDGEwave's version, from `package.json`; the release sets it |
 | Category | Modders Resources and Tutorials, as REDcode (check the list for Cyberpunk 2077 when creating the page) |
-| Brief overview | A sound studio for Cyberpunk 2077 modding in VS Code: open the game's sounds, edit, mix, add effects, make sounds and voices with ElevenLabs, and put them into your mod. Needs REDcode. A VS Code extension, not a game mod. (255 characters at most; this is 221) |
+| Brief overview | A sound studio for Cyberpunk 2077 modding in VS Code: open the game's sounds, edit and mix them, add effects, and put them into your mod. Needs REDcode. A VS Code extension, not a game mod. (255 characters at most; this is 189) |
 | Author | Edgemodders |
 | Language | English |
-| Primary image | `docs/assets/brand/social.png` (1280 x 640). The banner (`docs/assets/brand/banner.png`) is already at the top of the description |
-| Requirements | On Nexus: REDcode for Cyberpunk 2077 (mod 35356). Off-site: VS Code 1.90 or later (or VSCodium, or EDGEkit); optional, an ElevenLabs account for the voice tools |
+| Primary image | `nexus/images/primary.png` (1280 x 640): the owner's `docs/assets/brand/nexus.png` without re-voicing, made by `tools/brand/render.ps1`. The banner at the top of the description is `nexus/images/banner.png` |
+| Requirements | On Nexus: REDcode for Cyberpunk 2077 (mod 35356). Off-site: VS Code 1.90 or later (or VSCodium, or EDGEkit) |
 | Permissions | MIT: open source, free to modify and redistribute with the license notice |
 | Tags | Modders resource, utility, tools, audio |
 
@@ -37,7 +37,7 @@ The page is [35493](https://www.nexusmods.com/cyberpunk2077/mods/35493), first u
 | `npm run nexus:pull` | The live description into `description.bbcode`, the ids into `nexus.json`. Then `git diff nexus/` and merge. With `-- --ids-only`, the ids and the live description's hash, keeping the repo's description |
 | `node ../EDGErepo/tools/nexus/nexus.mjs check --version <v> --file voice=<v>` | What a release would do, and whether it may |
 
-Pulled 2026-10-27: the live page had the owner's six screenshots and the 0.1.0 text; the repo's text was merged with them (the screenshots stay on Nexus's own image host).
+Pictures: three of the owner's close-ups of 2026-10-21 stay on Nexus's own image host; the banner and the two whole windows are in `nexus/images/`, read from `main` on GitHub, so they must stay at their paths. Since 2026-12-18 the voice tools are off the page.
 
 ## The download
 
@@ -60,7 +60,7 @@ The release takes both files' descriptions from `nexus.json`. Nexus takes at mos
 ## Updating the page
 
 1. Edit `description.bbcode` here, commit, push.
-2. Check it: `node tools/check-bbcode.mjs nexus/description.bbcode`.
+2. Check it: `node tools/check-bbcode.mjs nexus/description.bbcode`, and that nothing names a paid service (the owner's rule, 2026-12-17: such a feature is left off the page whole): `node tools/nexus-words.mjs nexus/description.bbcode nexus/nexus.json`, and look at every picture.
 3. The next release pushes it (above). To push it sooner, paste it into the description on Nexus, then `npm run nexus:pull -- --ids-only` so the repo knows the live one.
 
 The optional file, **EDGEwave Voice for REDnode** (`edgewave-voice-<version>.zip`, from `tools/rednode-zip.mjs`): a game mod, so Mod Manager Download is on; it unzips into the game folder as `red4ext/plugins/REDnode/apps/edgewave-voice/`. Its version is its own, and the release uploads it only when that version is not on Nexus yet.

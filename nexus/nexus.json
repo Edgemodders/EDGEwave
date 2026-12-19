@@ -15,7 +15,7 @@
       "primary": false,
       "modManager": true,
       "archivePrevious": true,
-      "description": "EDGEwave Voice {version}, a REDnode game mod: other REDnode mods speak text through ElevenLabs with your own key. Needs REDnode 0.36+. Install with Vortex, EDGEdeck or by hand. Set up voices in VS Code: EDGEwave: Voices for REDnode...",
+      "description": "EDGEwave Voice {version}: a small game mod that some REDnode mods build on. Get it only when a mod you use asks for it; on its own it adds nothing. Needs REDnode 0.36+. What it does and needs: edgemodders.github.io/EDGEwave/rednode-voice.html",
       "file": 8331141
     }
   },

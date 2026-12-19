@@ -95,6 +95,11 @@ h1 span { color: var(--yellow); }
 </div>
 <script>
   if (location.search.includes("social")) document.body.classList.add("social");
+  // For Nexus Mods: no re-voicing, which needs a paid service (docs/release.md, step 6).
+  if (location.search.includes("nexus")) {
+    document.querySelector(".tag").textContent = "Edit and mix Cyberpunk 2077's sounds, add effects, and put them into your mod, inside the editor.";
+    document.querySelector(".panel .row b").textContent = "Edit, mix, effects";
+  }
   // A fixed waveform (same picture every render): a soft attack, a peak, a decay.
   const wave = document.getElementById("wave");
   const n = document.body.classList.contains("social") ? 96 : 64;

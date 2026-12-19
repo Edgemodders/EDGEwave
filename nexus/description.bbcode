@@ -1,8 +1,8 @@
-[center][img]https://raw.githubusercontent.com/Edgemodders/EDGEwave/main/docs/assets/brand/banner.png[/img][/center]
+[center][img]https://raw.githubusercontent.com/Edgemodders/EDGEwave/main/nexus/images/banner.png[/img][/center]
 
 [center][size=5][b][color=#fcee0a]A sound studio for Cyberpunk 2077 modding, in VS Code.[/color][/b][/size][/center]
 
-[center]Open any of the game's sounds, edit it, mix it with others, add effects, make new sounds and voices with AI, and put the result into your mod. All in the same window as your project, beside REDcode.[/center]
+[center]Open any of the game's sounds, edit it, mix it with others or with your own, add effects, and put the result into your mod. All in the same window as your project, beside REDcode.[/center]
 [center][/center]
 [center][size=3]One of the VS Code tools from the Edgemodders community. They all work together, with optional AI assistants.[/size][/center]
 [center][/center]
@@ -10,10 +10,10 @@
 [line]
 
 [quote][size=4][b][color=#fcee0a]STATUS: PREVIEW[/color][/b][/size]
-Tested by hand: editing and mixing; putting sounds into the game, in the game (an override, a REDmod replacement and a silence); and the AI voice tools against ElevenLabs. New in 0.2, also tested by hand: Game Assets, Create a Sound, a new sound for your project, voicing a quest with EDGEquest, and EDGEwave Voice for REDnode. New in 0.3, also tested by hand: the Desk, the Project view and the EDGE Library, Character Voices, lines spoken with timings for lip sync, and your ElevenLabs key shared through REDcode's Keys. New features land in small updates.
+Tested by hand: finding, editing and mixing sounds, the Desk, the Project view and the EDGE Library; and, heard in the game, an override, a REDmod replacement, a silence and a new sound for a quest. New in 0.4: [b]Pick a game sound to replace[/b] for any mix, and new tracks on top. New features land in small updates.
 [b]This is not a game mod.[/b] It is an extension for VS Code, so install it there (steps below), not with Vortex. It needs [url=https://www.nexusmods.com/cyberpunk2077/mods/35356]REDcode[/url]. The quickest way is straight from the [url=https://marketplace.visualstudio.com/items?itemName=Edgemodders.edgewave]VS Code Marketplace[/url] or [url=https://open-vsx.org/extension/edgemodders/edgewave]Open VSX[/url], which install REDcode with it; the file here is the same extension.[/quote]
 
-[img]https://staticdelivery.nexusmods.com/mods/3333/images/35493/35493-1792553706-2093095536.png[/img]
+[img]https://raw.githubusercontent.com/Edgemodders/EDGEwave/main/nexus/images/desk-project-library.png[/img]
 
 [size=5][b][color=#fcee0a]What EDGEwave is[/color][/b][/size]
 
@@ -26,11 +26,13 @@ Everything is read from your own copy of the game, through REDcode and REDbridge
 [size=4][b][color=#19f3ff]Open any game sound[/color][/b][/size]
 In REDcode's [b]Browse Game Sounds[/b], pick a sound effect and click [b]Open in EDGEwave[/b]. Voice lines and other game files open the same way, and so do sound files on disk: WAV, OGG, MP3, FLAC and Opus. Each sound gets a small document in your project that remembers the source and every change, so nothing is lost and the original is never touched.
 
+[img]https://raw.githubusercontent.com/Edgemodders/EDGEwave/main/nexus/images/open-in-edgewave.png[/img]
+
 [size=4][b][color=#19f3ff]The game's sounds, beside your work[/color][/b][/size]
 [b]Game Assets[/b], in EDGEwave's side bar, shows the game's sounds and nothing else: sound effects by event, voice lines by language, music and streamed sounds. Click one to hear it, or its [b]▶[/b] to play it at once; with the game running and [url=https://www.nexusmods.com/cyberpunk2077/mods/35419]REDnode[/url] 0.43 or later, right-click an event to play it in the game, with the game's own mix (music cues too). Add a sound to the one you have open, or copy its name for a quest or a script. [b]Filter[/b] finds a sound by words or [i]*[/i] patterns.
 
 [size=4][b][color=#19f3ff]Start from nothing, or from your own files[/color][/b][/size]
-[b]Create a Sound[/b] (the + in the Desk or the Project view) makes a new, empty sound. Fill it from the game, with AI, or by dropping sound files on it from your desktop or VS Code's Explorer, holding Shift: on the lanes each file becomes a track, on the clip it replaces the selected track's sound.
+[b]Create a Sound[/b] (the + in the Desk or the Project view) makes a new, empty sound. Fill it from the game, or by dropping sound files on it from your desktop or VS Code's Explorer, holding Shift: on the lanes each file becomes a track, on the clip it replaces the selected track's sound.
 
 [size=4][b][color=#19f3ff]Edit with a waveform[/color][/b][/size]
 Trim, cut, copy and paste, silence, fade in and out with a choice of curves, apply gain, normalize, make it stereo, set a loop. Select by dragging, zoom in, play the selection. Undo and redo work as in any file.
@@ -50,42 +52,25 @@ Trim, cut, copy and paste, silence, fade in and out with a choice of curves, app
 [*][b]Replace an event with REDmod[/b]: your sound plays wherever the game plays that event. REDcode packs it as a REDmod custom sound, and several mods can do this side by side.[/*]
 [*][b]Silence an event[/b] with REDmod.[/*]
 [*][b]Override one variation[/b] of a sound effect, imported into the game's sound files through REDcode. Only one mod can do this at a time.[/*]
+[*][b]Pick a game sound to replace[/b]: your mix holds only your own files? Find any of the game's sound effects in the list, then override it, or replace or silence its event.[/*]
 [*][b]In a REDnode package[/b], for its code to play.[/*]
 [/list]
-Voice lines cannot go back in as voice lines yet: that needs Wwise.
-
-[size=4][b][color=#19f3ff]Make sounds and voices with AI[/color][/b][/size]
-With your own [url=https://elevenlabs.io/]ElevenLabs[/url] account:
-[list]
-[*][b]Generate Sound[/b]: describe a sound, play the takes, change the description and try again, then add the one you like as a track.[/*]
-[*][b]Speak Line[/b]: type a line and hear it in one of your ElevenLabs voices, with previews, or in the voice of your own recording on the selected track.[/*]
-[*][b]Re-Voice[/b]: the same words, timing and delivery in another voice. Describe the change ([i]female[/i], [i]older and raspy[/i], [i]shouting, angry[/i]), play the previews and pick one, or choose one of your voices.[/*]
-[*][b]Character Voices[/b]: one voice per game character for every tool that speaks their lines. Pick one of your voices, or describe the character and ElevenLabs designs a few voices for you to hear and keep.[/*]
-[*]Other tools can have EDGEwave speak a line with the time of each letter, for lip sync (EDGEfab's Lip Sync).[/*]
-[/list]
-Your key is kept in [b]REDcode's Keys[/b] (REDcode 0.10.16 or later), shared by every EDGE tool: set it once, and each tool asks you once whether it may read it. Each use spends your ElevenLabs credits. EDGEwave never sends the game's own audio to ElevenLabs: clones and re-voicing take only your own recordings, since a game line's voice belongs to a real voice actor.
-
-[img]https://staticdelivery.nexusmods.com/mods/3333/images/35493/35493-1792553995-1822266874.png[/img]
-[img]https://staticdelivery.nexusmods.com/mods/3333/images/35493/35493-1792554022-49562882.png[/img]
-
-[size=4][b][color=#19f3ff]Voices on demand in the game: EDGEwave Voice for REDnode[/color][/b][/size]
-An optional file here, and a game mod: a [url=https://www.nexusmods.com/cyberpunk2077/mods/35419]REDnode[/url] package that other REDnode mods call to speak lines of text as they need them, such as an AI companion's replies, in the voices you set up with EDGEwave. Through ElevenLabs with your own key; a line spoken before plays again at once, without spending credits. [b]EDGEwave: Voices for REDnode…[/b] in VS Code installs it and names your voices. Needs REDnode 0.36 or later.
+A mix cannot take the place of one of the game's voice lines yet.
 
 [size=4][b][color=#19f3ff]Your sounds: the Desk, the Project and the Library[/color][/b][/size]
 The [b]Desk[/b] is EDGEwave's own scratch space: sounds you are working on, kept across restarts, with no project needed. The [b]Project[/b] view lists the project's mixes and the sounds it puts into the game, each with a [b]▶[/b]. The [b]Library[/b] view shows the [url=https://edgemodders.ai/wiki/library.html]EDGE Library[/url], shared by every EDGE tool: add a sound from the Desk once, and copy it into any project. Unsaved changes survive a reload of the VS Code window.
 
 [size=4][b][color=#19f3ff]Coming next[/color][/b][/size]
-Planned: voice lines back into the game as voice lines (a [i].wem[/i] made with your own Wwise); a searchable index of every sound in the game, built from your own copy, with the events and banks that play it; [b]Translate[/b], the same line spoken in another language; and more of your sounds playing in the running game through REDnode.
+Planned: a searchable index of every sound in the game, built from your own copy, with the events and banks that play it; and more of your sounds playing in the running game through REDnode.
 
 [size=5][b][color=#fcee0a]Requirements[/color][/b][/size]
 
 [list]
 [*]Windows 10 or 11, 64-bit.[/*]
 [*][url=https://code.visualstudio.com/]VS Code[/url] 1.90 or later, [url=https://vscodium.com/]VSCodium[/url], or EDGEkit.[/*]
-[*][url=https://www.nexusmods.com/cyberpunk2077/mods/35356]REDcode[/url] 0.10.3 or later, which reads the game's sounds for EDGEwave; 0.10.16 or later to share your ElevenLabs key through its Keys. The stores install it with EDGEwave.[/*]
+[*][url=https://www.nexusmods.com/cyberpunk2077/mods/35356]REDcode[/url] 0.10.3 or later, which reads the game's sounds for EDGEwave. The stores install it with EDGEwave.[/*]
 [*]Cyberpunk 2077 on PC: the Steam, GOG or Epic install.[/*]
-[*]Optional: an [url=https://elevenlabs.io/]ElevenLabs[/url] account and API key, for Generate Sound, Speak Line, Re-Voice and EDGEwave Voice. ElevenLabs charges for its credits.[/*]
-[*]For EDGEwave Voice only: [url=https://www.nexusmods.com/cyberpunk2077/mods/35419]REDnode[/url] 0.36 or later in the game.[/*]
+[*]Optional: [url=https://www.nexusmods.com/cyberpunk2077/mods/35419]REDnode[/url] 0.43 or later in the game, to play an event in the running game from VS Code.[/*]
 [/list]
 [size=5][b][color=#fcee0a]Install[/color][/b][/size]
 
@@ -100,7 +85,7 @@ Planned: voice lines back into the game as voice lines (a [i].wem[/i] made with 
 [/list]
 Do not install the main file with Vortex: it is not a game mod, and Vortex would put it in the game folder.
 
-[b]EDGEwave Voice[/b] (the optional file) is a game mod: install it with Vortex or EDGEdeck, or extract it into the game folder. Or let EDGEwave install it: [b]EDGEwave: Voices for REDnode…[/b] in VS Code.
+[b]The optional file, EDGEwave Voice,[/b] is a small game mod that some REDnode mods build on. EDGEwave does not need it, and on its own it adds nothing to your game: get it only when a mod you use asks for it. [url=https://edgemodders.github.io/EDGEwave/rednode-voice.html]What it does and what it needs[/url] is on EDGEwave's docs. Install it with Vortex or EDGEdeck, or extract it into the game folder.
 
 [size=5][b][color=#fcee0a]The EDGE platform[/color][/b][/size]
 
@@ -109,7 +94,7 @@ EDGEwave is one of the EDGE tools. Each works on its own and together:
 [list]
 [*][b][url=https://www.nexusmods.com/cyberpunk2077/mods/35356]REDcode[/url][/b]: the modding workspace in VS Code. It finds and plays the game's sounds, and packs what EDGEwave makes into your mod.[/*]
 [*][b][url=https://github.com/Edgemodders/EDGEdeck]EDGEdeck[/url][/b]: a simple mod manager in VS Code, for installs you can undo.[/*]
-[*][b][url=https://github.com/Edgemodders/REDnode]REDnode[/url][/b]: mods in JavaScript, web pages over the game, and REDagent, an AI assistant in the game.[/*]
+[*][b][url=https://github.com/Edgemodders/REDnode]REDnode[/url][/b]: mods in JavaScript, and web pages over the game.[/*]
 [*][b][url=https://github.com/Edgemodders/REDbridge]REDbridge[/url][/b]: runs WolvenKit's libraries for REDcode and the other tools.[/*]
 [*][b][url=https://github.com/Edgemodders/EDGEkit]EDGEkit[/url][/b]: one editor with every EDGE tool built in.[/*]
 [/list]
@@ -118,14 +103,11 @@ EDGEwave is one of the EDGE tools. Each works on its own and together:
 [b]Does it change the game's files?[/b]
 No. Your edits live in your project. Only REDcode's Pack and Install put your mod into the game, and only your mod's files.
 
-[b]Do I need ElevenLabs?[/b]
-No. Editing, mixing, effects and Add to Project work without it. Only Generate Sound, Speak Line and Re-Voice use it, with your own account.
-
 [b]Can I change a voice line in the game?[/b]
-You can edit, mix and re-voice one in EDGEwave and render it as a WAV. Putting it back into the game as a voice line needs a Wwise file, which no open tool makes yet.
+You can open, edit and mix one, and render it as a WAV. It cannot go back into the game in place of the original yet. It can play as a new sound for your project, or in place of a sound event.
 
 [b]Is it free?[/b]
-Yes, and open source under the MIT license. The code is on [url=https://github.com/Edgemodders/EDGEwave]GitHub[/url]. ElevenLabs is a paid service of its own.
+Yes, and open source under the MIT license. The code is on [url=https://github.com/Edgemodders/EDGEwave]GitHub[/url].
 
 [line]
 
@@ -144,7 +126,6 @@ Yes, and open source under the MIT license. The code is on [url=https://github.c
 [list]
 [*][b]WolvenKit[/b] and its team and contributors (GPL-3.0): the game's sound files are read and written through their libraries, in REDbridge, and REDmod custom sounds follow their Sound Modding tool.[/*]
 [*][b]REDcode[/b]: finding, decoding and packing the game's sounds.[/*]
-[*][b]ElevenLabs[/b]: the AI sound and voice service behind the voice tools.[/*]
 [*]The Cyberpunk 2077 modding community and its wiki, whose research on the game's sounds this builds on.[/*]
 [/list]
-[size=2]EDGEwave is not affiliated with CD PROJEKT RED, the WolvenKit team, ElevenLabs, Audiokinetic or Microsoft. Cyberpunk 2077 and REDengine are trademarks of CD PROJEKT. Wwise is a trademark of Audiokinetic. Visual Studio Code is a trademark of Microsoft.[/size]
+[size=2]EDGEwave is not affiliated with CD PROJEKT RED, the WolvenKit team or Microsoft. Cyberpunk 2077 and REDengine are trademarks of CD PROJEKT. Visual Studio Code is a trademark of Microsoft.[/size]

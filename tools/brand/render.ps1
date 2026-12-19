@@ -7,6 +7,7 @@
 #   docs/assets/brand/banner.png   2560 x 640  (1280 x 320 at 2x), README header
 #   docs/assets/brand/social.png   1280 x 640, upload in Settings > General > Social preview
 #   docs/assets/brand/badges/*.svg
+#   nexus/images/banner.png, primary.png  the Nexus page's, without re-voicing (nexus.html)
 #   docs/assets/brand/icon.png           256 x 256, app and site icon
 
 $ErrorActionPreference = 'Stop'
@@ -42,6 +43,14 @@ function Render($query, $file, $width, $height, $scale) {
 
 Render 'banner' 'banner.png' 1280 320 2
 Render 'social' 'social.png' 1280 640 1
+
+# The Nexus page's two: the banner, and the owner's thumbnail with new texts over it (nexus.html).
+New-Item -ItemType Directory -Force (Join-Path $repo 'nexus\images') | Out-Null
+Render 'banner&nexus' '..\..\..\nexus\images\banner.png' 1280 320 2
+Render 'social&nexus' '..\..\..\tools\brand\social.tmp.png' 1280 640 2
+$url = 'file:///' + ((Join-Path $PSScriptRoot 'nexus.html') -replace '\\', '/')
+Render '' '..\..\..\nexus\images\primary.png' 1280 640 1
+Remove-Item (Join-Path $PSScriptRoot 'social.tmp.png')
 
 # Square icon, 256 x 256 with transparent cut corners.
 $iconUrl = 'file:///' + ((Join-Path $PSScriptRoot 'icon.html') -replace '\\', '/')
