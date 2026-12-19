@@ -10,9 +10,11 @@ import { redcode } from "./redcode";
 import type { CustomSoundResult } from "./customSound";
 import type { PlayResult, SoundEvents } from "./soundEvents";
 import { checkLines, type VoiceLine, type VoiceRecord, type Voices } from "./voice";
-import type { VoiceLines } from "./voiceLines";
+import { wwiseSetting, type VoiceLines } from "./voiceLines";
+import { makeTakeWem } from "./voiceWem";
 import type { LineSpeaker, SpeakLineRequest } from "./speakLineHost";
 import type { SpokenLine } from "./speakLine";
+import type { TakeWem } from "./voiceWem";
 
 export interface EDGEwaveApi {
   readonly apiVersion: 1;
@@ -41,6 +43,13 @@ export interface EDGEwaveApi {
    * character's voice (picked or cloned once) are EDGEwave's; any failure is a reason in plain words.
    */
   speakLine(o: SpeakLineRequest): Promise<SpokenLine | { reason: string }>;
+  /**
+   * One take as a .wem for the game (EDGEwave #17, REDcode's made lines), through the modder's own Wwise as Voice
+   * Lines makes a quest's: free, nothing sent. take is the .wav or the .timings.json speakLine gave; the file goes
+   * to gamePath under the project's source/archive, replacing one there. Without Wwise, the reason in plain words.
+   * Since EDGEwave 0.5.0: check that it is a function.
+   */
+  wemOf(o: { take: string; gamePath: string; project?: string; by?: string }): Promise<TakeWem | { reason: string }>;
 }
 
 /** The project's folder: given, REDcode's open project, or the workspace folder that has source/. */
@@ -53,7 +62,7 @@ async function projectDir(given?: string): Promise<string> {
   throw new Error("EDGEwave: no project. Open the WolvenKit project in REDcode, or pass its folder as project.");
 }
 
-export function makeApi(version: string, voiceLines: VoiceLines, events: SoundEvents, speaker: LineSpeaker): EDGEwaveApi {
+export function makeApi(version: string, voiceLines: VoiceLines, events: SoundEvents, speaker: LineSpeaker, log: (l: string) => void): EDGEwaveApi {
   return {
     apiVersion: 1,
     version,
@@ -70,5 +79,16 @@ export function makeApi(version: string, voiceLines: VoiceLines, events: SoundEv
     stopSound: () => events.stop(),
     customSound: (o) => events.custom(o),
     speakLine: (o) => speaker.speak(o),
+    async wemOf(o) {
+      try {
+        const r = await makeTakeWem({ take: o?.take, gamePath: o?.gamePath, projectDir: await projectDir(o?.project), configured: wwiseSetting(), log });
+        log(`${o.by ?? "Another tool"}: ${r.gamePath} made from ${o.take}`);
+        return r;
+      } catch (e) {
+        const reason = (e as Error).message;
+        log(`${o?.by ?? "Another tool"}: no .wem: ${reason}`);
+        return { reason };
+      }
+    },
   };
 }

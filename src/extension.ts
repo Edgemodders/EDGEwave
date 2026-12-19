@@ -129,7 +129,7 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
       }
     }),
   );
-  return makeApi(version, voiceLines, events, speaker);
+  return makeApi(version, voiceLines, events, speaker, (l) => log.appendLine(l));
 }
 
 /** Voice Lines on a quest voiced before: its lines as voice.json has them (EDGEquest opens it with the story's). */

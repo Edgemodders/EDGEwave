@@ -24,7 +24,7 @@ import { DefaultBaseUrl, ElevenLabs } from "../elevenlabs";
 import { indexFile, searchEvents, type EventIndex } from "../events";
 import { checkLines, lineStatus, type Voices } from "../voice";
 import { DefaultModel, loadRecord, saveRecord, voiceBatch } from "../voiceBatch";
-import { makeWems, staleWems, wemState } from "../voiceWem";
+import { makeTakeWem, makeWems, staleWems, wemState } from "../voiceWem";
 import { findWwise } from "../wwise";
 import { characterVoice, speakLine } from "../speakLine";
 import { findBridge, installedRedcodeDirs, KeysBridge, McpCaller, Service } from "../keyStore";
@@ -269,6 +269,29 @@ server.registerTool(
     try {
       const r = makeCustomSound({ projectDir: project, wav, name, kind });
       return text({ ...r, note: customSoundNote(kind, vscodeSetting("redcode.pack.redmod") === true) });
+    } catch (e) {
+      return failure(e);
+    }
+  },
+);
+
+server.registerTool(
+  "voice_take_wem",
+  {
+    description:
+      "Makes one voice_speak_line take a .wem, the format of the game's dialogue, through the modder's own Wwise 2023.1.14 (free, on the PC; nothing is sent and no credits are spent). " +
+      "The file goes to gamePath under the project's source/archive, replacing one there, so packing puts it in the mod. Gives back file, gamePath and Wwise's version. " +
+      "The game plays it only once a voice-over map names it for a line's id. For a quest's lines use voice_lines, which makes theirs by itself.",
+    inputSchema: {
+      project: z.string().describe("The WolvenKit project's folder"),
+      take: z.string().describe("The take's .wav or .timings.json, as voice_speak_line gave it"),
+      gamePath: z.string().describe("Where the .wem goes in the game's files, such as mod\\me\\lines\\judy_hello_f_00000000000004d2.wem"),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+  },
+  async ({ project, take, gamePath }) => {
+    try {
+      return text(await makeTakeWem({ take, gamePath, projectDir: project, configured: wwisePath(), log }));
     } catch (e) {
       return failure(e);
     }

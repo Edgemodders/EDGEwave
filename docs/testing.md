@@ -2,7 +2,7 @@
 
 Every test run on EDGEwave so far: how to run it again, what to expect, and what it showed. Each phase ends with a hand test by the owner ([design, "Phases"](design.html#phases)); new tests are added here when they are first run.
 
-Last updated 2026-12-05.
+Last updated 2026-12-18.
 
 ## At a glance
 
@@ -27,6 +27,7 @@ Last updated 2026-12-05.
 | [V2 Voice a quest hand test](#v2-voice-a-quest) | By hand, with EDGEquest and an ElevenLabs key (spends credits) | V2 | 2026-12-05 | **Pass, every step**: step 17, a voiced line heard in the game with its subtitle (the owner, 2026-12-05, round 5, EDGEquest's test 10). Before: steps 1 to 13 (2026-11-06); steps 14 to 16, the .wem step, ran by script 2026-11-27 (EDGEweb): 14 as expected, two findings in 15 and 16 fixed 2026-11-28; their retest (2026-11-28) as expected, but the `.wem` made were PCM (the scratch Wwise project had lost its factory conversions), fixed the same day, and 15's retest with such a project as expected (round 4); 17 in the game waits for EDGEquest's voice-over map |
 | [Sounds view: Project and Recent hand test](#sounds-view-project-and-recent) | By hand, F5 | A1 | 2026-11-06 | Pass, with step 8; the outside mix is a known gap, fixed in the Project view (2026-11-16) |
 | [Speaking a line with timings hand test](#speaking-a-line-with-timings) | By hand, F5, with an ElevenLabs key (spends credits) | #13 | 2026-12-05 | **Pass** (round 9, the owner: step 3's sound and mouth, and the halves of steps 7 and 8 that send the game's audio). Before: steps 1, 1b, 2, 4, 5 and 6 pass (2 with a clone, before 2026-11-21's no-game-audio rule); step 7 passed 2026-11-22 as a refusal, rewritten 2026-11-29 for the confirm question (the owner: inform, do not restrict); its parts that send nothing ran by script 2026-11-30 (EDGEweb), as expected; the terms link and **I have the right to send it** are for the owner; step 3 ran by script 2026-11-27 (EDGEweb), every part as expected, its order corrected in the step; what is heard waits for the owner; step 8 (the clone from game lines behind the rights question, added 2026-12-04) not run. The real check of ElevenLabs' timings passed 2026-11-20 by script ([API](api.html#speaking-a-line-with-timings)) |
+| [The wiki from each view hand test](#the-wiki-from-each-view) | By hand, F5, no game | #16 | | Not run. Built 2026-12-18; the smoke test presses two of the buttons |
 | [Desk, Project and Library hand test](#desk-project-and-library) | By hand, F5 | Desk and Library | 2026-12-07 | Pass: round 1, steps 1 to 15, with four findings fixed during it; round 2 (2026-11-22), step 16; round 3 (2026-12-07, by script), step 17 |
 | [Shared keys hand test](#shared-keys) | By hand, F5 with REDcode main and REDbridge 0.18.0, an ElevenLabs key | #12, #14 | 2026-11-22 | Pass: steps 1 to 5 (round 1, 2026-11-21) and step 6, Don't Allow (round 2, 2026-11-22) |
 
@@ -185,6 +186,10 @@ Since 2026-11-28 the test also removes the project's `Conversion Settings\Factor
 Last result (2026-12-08, EDGEweb, a scratch clone of main a9f7510, a 0.4.0 pre-check): **pass**, 97 of 97, none skipped; "real Wwise 2023.1.14.8770: 3 .wem in 2407 ms, project made the first time". The MCP part was not run again.
 
 Before (2026-11-28): **pass**, 94 of 94, the project made again after its factory work unit went, the new `.wem` Vorbis. Before (2026-11-27): **pass**, both, with Wwise 2023.1.14.8770: three `.wem` in 0.73 s, the Wwise project made in the same run. Found on the way and fixed: Wwise makes no project whose `.wproj` is not named after its folder (exit 1, no output). Not yet heard in the game.
+
+### One take as a .wem
+
+[#17](https://github.com/Edgemodders/EDGEwave/issues/17), built 2026-12-18. Unit tests (`test/wem.test.ts`): two calls at once with a stand-in WwiseConsole, paths that would leave `source/archive` refused, the reasons; with `EDGEWAVE_REAL_WWISE=1`, the real Wwise too (100 of 100, 2026-12-18). By script the same day, `voice_take_wem` over stdio with the real Wwise 2023.1.14.8770: a 24 kHz tone became Wwise Vorbis, mono, 48 kHz, at its game path. **Not run:** a real `speakLine` take made this way and said in the game, which needs REDcode's made lines to call it (REDcode #51).
 
 ### MCP server over stdio
 
@@ -484,6 +489,23 @@ Built 2026-11-16 at the owner's go ([Desk, Project and Library](desk-library.htm
 15. **Plain files.** Put a `.wav` in a Library folder. Expect: it shows there (a `.prop.asset` or other tool's item beside it does not); a click opens the Hear tab; ▶ plays; **Open on the Desk** makes a Desk mix with it as track 1.
 16. **Reveal in File Explorer** (added after round 1, the owner's note). EDGEwave's Library view: hover its title bar. Expect: the folder button's tooltip is **Reveal in File Explorer**, and it shows the Library's folder in File Explorer. Hover a folder such as Sounds > Doors. Expect: the same button, which shows that folder.
 17. **Reveal in File Explorer on a named sound** (added 2026-12-07, fbaa0fd, the EDGE tools' Project view convention; editor only, no credits; can run by script). Open a REDcode project with a named sound whose WAV is there (a copy of `EDGEquest_Q2`: `edgewave_test` in `source/resources/info.json`). In EDGEwave's Project view, Project sounds, right-click that row. Expect: **Reveal in File Explorer** above **Show the WAV**. Click it: File Explorer opens on `source\customSounds\<name>.wav`, selected. A named sound whose WAV is missing (rename the WAV, Refresh): no Reveal in File Explorer in its menu. The override and REDnode rows' menus are unchanged (Reveal in File Explorer, as before).
+
+### The wiki from each view
+
+[#16](https://github.com/Edgemodders/EDGEwave/issues/16), built 2026-12-18 as REDcode and EDGEhack have it. A book button on each view's title bar and on EDGEwave's editor tabs opens the wiki page on it, in VS Code's Simple Browser. The map is `src/wikiPages.ts`; `npm run check:wiki` looks for every page and heading on the live wiki (8 of 8, 2026-12-18), and `test/wikiPages.test.ts` checks that each view has its button. In the F5 host, any project, no game and no ElevenLabs key:
+
+| # | Do | Should see |
+|---|---|---|
+| 1 | Open EDGEwave's side bar and point at the **Desk** view's title bar | A book at the right end of its buttons, its tooltip "Open the Desk in the Wiki" |
+| 2 | Click it | A tab beside your files with the wiki's "Find and play sounds" page, at The Desk |
+| 3 | The same on **Project**, **Library** and **Game Assets** | The same page, at The Project view, The Library view and Browse Game Assets |
+| 4 | Open any mix, and click the book at the right end of its tab bar | The wiki's "Edit and mix" page |
+| 5 | In Game Assets, click a sound effect; on its Hear tab, click the book | "Find and play sounds", at The Hear tab |
+| 6 | With a quest voiced before: **EDGEwave: Voice Lines…**, then the book on its tab | "Voices for quests and mods", at The Voice Lines panel |
+| 7 | Command palette: type `EDGEwave: Open the Wiki` | One entry, which opens EDGEwave's front page. The views' own wiki commands are not listed |
+| 8 | Open another file, such as a `.md` | No EDGEwave book on its tab |
+
+Seen in EDGEhack's test, not faults: each press opens another tab, and VS Code shows a view's buttons only while the pointer is over the view.
 
 ### Shared keys
 

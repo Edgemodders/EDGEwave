@@ -838,6 +838,27 @@ for (let i = 0; i < 20; i++) {
   await sleep(500);
 }
 log("project and desk views", JSON.stringify({ projectRows, deskRows }));
+
+// The book buttons (#16): one on each view's title bar and one on an EDGEwave editor tab, each opening VS Code's
+// Simple Browser (which page, and that it is on the wiki: test/wikiPages.test.ts and npm run check:wiki).
+const tabNames = () => evalIn(bench, "[...document.querySelectorAll('.tabs-container .tab')].map((t) => t.textContent.trim())");
+const bookOn = (scope, label, click) => evalIn(bench, `(() => { const el = ${scope}; const b = el?.querySelector('.action-label[aria-label^=' + JSON.stringify(${JSON.stringify(label)}) + ']'); if (b && ${!!click}) b.click(); return !!b; })()`);
+// The tab takes the wiki page's own title once it has loaded (the network is needed).
+const wikiTab = async (title) => { for (let i = 0; i < 60; i++) { if ((await tabNames()).some((t) => t.startsWith(title))) return true; await sleep(250); } return false; };
+const books = {};
+for (const [title, label] of [["Desk", "Open the Desk in the Wiki"], ["Project", "Open the Project View in the Wiki"], ["Library", "Open the Library in the Wiki"], ["Game Assets", "Open Game Assets in the Wiki"]]) books[title] = await bookOn(paneSel(title), label, false);
+const tabsBeforeBook = await tabNames();
+books.editor = await bookOn("document.querySelector('.editor-group-container.active .editor-actions')", "Open This Editor in the Wiki", true);
+books.editorOpens = books.editor && (await wikiTab("Edit and mix sounds"));
+if (books.editorOpens) await command("View: Close Editor");
+await sleep(500);
+books.viewClicked = await bookOn(paneSel("Project"), "Open the Project View in the Wiki", true);
+books.viewOpens = await wikiTab("Find and play sounds");
+if (books.viewOpens) await command("View: Close Editor");
+await sleep(500);
+const tabsAfterBook = await tabNames();
+log("wiki buttons", JSON.stringify({ books, tabsBeforeBook, tabsAfterBook }));
+if (!Object.values(books).every(Boolean) || tabsAfterBook.join() !== tabsBeforeBook.join()) finish(false, "a book button is missing, or did not open the wiki");
 const viewOk = projectRows[0]?.startsWith("Mixes") && projectRows[1]?.startsWith("42") && projectRows.some((r) => r.startsWith("Project sounds"))
   && deskRows[0]?.startsWith("On the Desk") && deskRows.findIndex((r) => r.startsWith("Recent")) > 0 && deskRows[deskRows.findIndex((r) => r.startsWith("Recent")) + 1]?.startsWith("42");
 if (!viewOk) finish(false, "the Project view does not list 42 under Mixes, or the Desk under Recent");

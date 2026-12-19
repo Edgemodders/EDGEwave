@@ -21,6 +21,7 @@ if (api?.apiVersion === 1) { ... }
 | `soundEvents({ query?, music?, quest?, limit?, project? })` | The project's own named sounds, then the game's sound events, matching a query. See [Sound events](#sound-events) |
 | `playEvent({ name, project?, show?, inGame? })` | Plays an event's sound effect recordings in EDGEwave's **Hear** panel: `{ ok: true, where: "archive", variations }`; a project sound plays its WAV (`where: "project"`). A music cue, or an event with no recordings, plays in the running game through REDnode (`where: "game"`, `playingId`), or gives `{ ok: false, reason }` when the game is not running with REDnode 0.43 or later. `inGame: true` plays any event in the game, a project's own after Pack and Install too; see [In the running game](#in-the-running-game). With `show: false` ([#8](https://github.com/Edgemodders/EDGEwave/issues/8), added 2026-10-26), see [Playing with no tab](#playing-with-no-tab) |
 | `stopSound()` | Stops the sound `playEvent` is playing with `show: false`, and the one it started in the game, if any. Also the command **EDGEwave: Stop Sound** |
+| `wemOf({ take, gamePath, project?, by? })` | One `speakLine` take as a `.wem` for the game, through the modder's own Wwise ([#17](https://github.com/Edgemodders/EDGEwave/issues/17), after 0.4.0: check `typeof api.wemOf`). See [One take as a .wem](#one-take-as-a-wem) |
 | `customSound({ project?, wav, name, kind? })` | A sound as a new event a quest can post: `{ event, file, type, note }`, or `{ reason }`. See [A new event](#a-new-event) |
 | `speakLine({ text, character?, gender?, voice?, delivery?, model?, take?, outDir?, project?, by? })` | One line spoken through ElevenLabs with when each character is spoken, for lip sync ([#13](https://github.com/Edgemodders/EDGEwave/issues/13), EDGEfab's Lip Sync, added 2026-11-20). See [Speaking a line with timings](#speaking-a-line-with-timings) |
 
@@ -141,6 +142,19 @@ Every model gave timings, the cloned voice too, at 48 kHz on the owner's plan. T
 
 Not built yet ([#13](https://github.com/Edgemodders/EDGEwave/issues/13), later): timings for a line re-voiced or recorded (forced alignment), and speaking from a package outside VS Code.
 
+## One take as a .wem
+
+Built 2026-12-18 for REDcode's made lines ([#17](https://github.com/Edgemodders/EDGEwave/issues/17), [REDcode #51](https://github.com/Edgemodders/REDcode/issues/51)): `wemOf`, and `voice_take_wem` in the MCP server. `makeTakeWem` in `src/voiceWem.ts`, the same Wwise, conversion and checks as [a quest's lines](voice-lines.html#the-wem-step). Free, on the PC, nothing sent.
+
+| In | |
+|---|---|
+| `take` | The take's `.wav` or its `.timings.json`, as `speakLine` gave them |
+| `gamePath` | Where the `.wem` goes in the game's files, such as `mod\me\lines\judy_hello_f_00000000000004d2.wem`. The caller picks it. It must end in `.wem` and stay inside the archive |
+| `project` | The project's folder; REDcode's open project without it |
+| `by` | The calling tool's name, for EDGEwave's log |
+
+Out: `{ file, gamePath, wwise }`, the file under `source\archive`, or `{ reason }` in plain words: no Wwise 2023.1.14, no such take, a path that is not a `.wem`'s, or what Wwise said. It always makes the file again, replacing one at that path (under a second on the dev PC). EDGEwave keeps no record of it: the caller owns the line's id, subtitle and voice-over map entry, and the game plays the file only through that map.
+
 ## The MCP server
 
 `edgewave-mcp` ships inside the extension. On start EDGEwave copies it to `%LOCALAPPDATA%\EDGEwave\mcp\edgewave-mcp.cjs`, a path that stays the same across updates. VS Code 1.101 and later see it through their own MCP support. **EDGEwave: Connect an Assistant (MCP)…** registers it with Claude Code (`claude mcp add --scope user edgewave`), or copies the command or a JSON entry for other clients. No client holds the ElevenLabs key: the server reads it from REDcode's Keys itself (below). With an older REDcode, which has no Keys, Connect asks before it gives the client the key, which the client keeps in plain text, and VS Code's own registration passes the key from secret storage, as in 0.2.0.
@@ -152,6 +166,7 @@ Not built yet ([#13](https://github.com/Edgemodders/EDGEwave/issues/13), later):
 | `voice_voices` | No | `{ search? }`: the ElevenLabs account's voices, with labels and a preview URL |
 | `sound_events` | No | `{ query?, music?, quest?, limit?, project? }`: as `soundEvents`, from the index EDGEwave built; with `project`, its own sounds first. Before VS Code has built the index, it says so |
 | `sound_custom` | Yes | `{ project, wav, name, kind? }`: as `customSound` |
+| `voice_take_wem` | Yes | `{ project, take, gamePath }`: as `wemOf`, above. No ElevenLabs key needed |
 | `voice_speak_line` | Yes | `{ text, character?, gender?, voice?, delivery?, model?, take?, outDir? }`: as `speakLine`. The character's voice must be in the character voices list (set in VS Code); else it says so. No one-time question: assistants may voice lines (the owner, 2026-10-23). Spends credits for a new take |
 
 It needs no VS Code to run. Settings (`edgewave.voiceLines.model`, `edgewave.elevenlabs.sampleRate`, `edgewave.elevenlabs.baseUrl`, `redcode.pack.redmod`) come from VS Code's user settings file. Logs go to stderr.

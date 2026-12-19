@@ -146,3 +146,41 @@ export async function makeWems(o: WemOptions): Promise<WemResult> {
   }
   return { ...wemState(o.projectDir, record, wwise), converted, failed, record };
 }
+
+/** One take made a .wem (EDGEwave #17). */
+export interface TakeWem {
+  /** The .wem, a full path under the project's source/archive. */
+  file: string;
+  gamePath: string;
+  /** The Wwise used, such as 2023.1.14.8770. */
+  wwise?: string;
+}
+
+/** A .wem's game path as given, checked: relative, inside the archive, ending .wem; with backslashes, as the game has them. */
+export function checkWemPath(gamePath: unknown): string {
+  if (typeof gamePath !== "string" || !gamePath.trim()) throw new Error("Say where the .wem goes: gamePath, a game path ending in .wem.");
+  const parts = gamePath.trim().split(/[\\/]+/);
+  // Windows' own rules for names, so a path cannot leave source/archive or name a drive.
+  if (parts.some((p) => !p || p === "." || p === ".." || /[<>:"|?*\u0000-\u001f]/.test(p))) throw new Error(`${gamePath} is not a game path: give one such as mod\\me\\lines\\judy_hello_f_00000000000004d2.wem.`);
+  if (!/.\.wem$/i.test(parts[parts.length - 1])) throw new Error(`${gamePath} does not end in .wem, the format of the game's voice lines.`);
+  return parts.join("\\");
+}
+
+/**
+ * One speakLine take as a .wem at a game path the caller picks, through the modder's Wwise as a quest's takes
+ * (EDGEwave #17, REDcode's made lines). Throws the reason in plain words when it cannot be made.
+ */
+export async function makeTakeWem(o: { take: string; gamePath: string; projectDir: string; configured?: string; wwise?: Wwise; exec?: Run; home?: string; log?: (s: string) => void }): Promise<TakeWem> {
+  if (typeof o.take !== "string" || !o.take) throw new Error("Say which take: the .wav or .timings.json speakLine gave.");
+  const wav = o.take.replace(/\.timings\.json$/i, ".wav");
+  if (!/\.wav$/i.test(wav)) throw new Error(`${o.take} is not a take: give the .wav or .timings.json speakLine gave.`);
+  if (!fs.existsSync(wav)) throw new Error(`The take is not there: ${wav}`);
+  const gamePath = checkWemPath(o.gamePath);
+  if (!fs.existsSync(o.projectDir)) throw new Error(`The project's folder is not there: ${o.projectDir}`);
+  const wwise = o.wwise ?? findWwise({ configured: o.configured });
+  if (!wwise) throw new Error(`Wwise ${WwiseVersion} was not found, so the line has its WAV only. Install it from the Audiokinetic Launcher, or set edgewave.wwise.path.`);
+  const file = wemFile(o.projectDir, gamePath);
+  const r = await convert(wwise, [{ wav, out: file }], { exec: o.exec, home: o.home, log: o.log });
+  if (!r.made.length) throw new Error(r.failed[0]?.message ?? "Wwise made no .wem.");
+  return { file, gamePath, wwise: wwise.version };
+}

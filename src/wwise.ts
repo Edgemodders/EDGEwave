@@ -221,7 +221,16 @@ export interface ConvertResult {
  * Makes a .wem for each WAV, in one WwiseConsole run. A WAV EDGEwave cannot read, or Wwise refuses, is in
  * failed with the reason; the others are made.
  */
-export async function convert(w: Wwise, items: ConvertItem[], o: { exec?: Run; home?: string; log?: (s: string) => void } = {}): Promise<ConvertResult> {
+export function convert(w: Wwise, items: ConvertItem[], o: { exec?: Run; home?: string; log?: (s: string) => void } = {}): Promise<ConvertResult> {
+  // One at a time: two runs at once would make Wwise's one project together (wemOf can be called while a quest's run goes).
+  const mine = lastRun.then(() => convertNow(w, items, o));
+  lastRun = mine.catch(() => undefined);
+  return mine;
+}
+
+let lastRun: Promise<unknown> = Promise.resolve();
+
+async function convertNow(w: Wwise, items: ConvertItem[], o: { exec?: Run; home?: string; log?: (s: string) => void }): Promise<ConvertResult> {
   const exec = o.exec ?? run;
   const home = o.home ?? edgewaveHome();
   const result: ConvertResult = { made: [], failed: [] };

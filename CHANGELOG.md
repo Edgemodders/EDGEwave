@@ -15,6 +15,7 @@ How to keep it:
 **New**
 
 - A book button on each EDGEwave view and on its editor tabs opens the wiki page on what you are looking at, in a tab beside your work. **EDGEwave: Open the Wiki** opens the front page (https://github.com/Edgemodders/EDGEwave/issues/16)
+- Other EDGE tools and assistants can have EDGEwave make one spoken line a `.wem` for the game, through your own Wwise (`wemOf` in the API, `voice_take_wem` for assistants), for REDcode's made lines (https://github.com/Edgemodders/EDGEwave/issues/17)
 
 **Other**
 

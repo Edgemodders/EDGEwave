@@ -13,7 +13,7 @@ import { resample, toMono } from "../src/audio/resample";
 import { frames } from "../src/audio/edits";
 import { newRecord, type VoiceLine } from "../src/voice";
 import { keepTake, loadRecord, restorePrevious, saveRecord } from "../src/voiceBatch";
-import { makeWems, staleWems, wemFile, wemState } from "../src/voiceWem";
+import { makeTakeWem, makeWems, staleWems, wemFile, wemState } from "../src/voiceWem";
 import { asVoiceWav, consoleIn, findWwise, hasConversion, problems, sourcesList, versionOf, wemFormat, type Run } from "../src/wwise";
 
 function scratch(): { dir: string; done: () => void } {
@@ -221,6 +221,37 @@ test("makeWems: every take to a .wem under the archive folder, recorded; nothing
   }
 });
 
+test("makeTakeWem (#17): one speakLine take to the caller's game path, calls at once in turn; a reason in plain words", async () => {
+  const s = scratch();
+  try {
+    const project = path.join(s.dir, "proj");
+    fs.mkdirSync(project);
+    const home = path.join(s.dir, "home");
+    const wav = path.join(s.dir, "lines", "judy", "hello-0123456789-1.wav");
+    fs.mkdirSync(path.dirname(wav), { recursive: true });
+    fs.writeFileSync(wav, encodeWav(tone(24000, 0.2)));
+    fs.writeFileSync(wav.replace(/\.wav$/, ".timings.json"), "{}");
+    const calls: string[][] = [];
+    const o = { projectDir: project, home, wwise: { exe: "WwiseConsole.exe", version: "2023.1.14.8770" }, exec: fakeWwise(calls) };
+    const [a, b] = await Promise.all([
+      makeTakeWem({ ...o, take: wav, gamePath: "mod/me/lines/judy_hello_f_00000000000004d2.wem" }),
+      makeTakeWem({ ...o, take: wav.replace(/\.wav$/, ".timings.json"), gamePath: "mod\\me\\lines\\judy_hello_m_00000000000004d2.wem" }),
+    ]);
+    assert.deepEqual(a, { file: path.join(project, "source", "archive", "mod", "me", "lines", "judy_hello_f_00000000000004d2.wem"), gamePath: "mod\\me\\lines\\judy_hello_f_00000000000004d2.wem", wwise: "2023.1.14.8770" });
+    assert.equal(wemFormat(fs.readFileSync(a.file)), 0xffff);
+    assert.equal(audioOf(fs.readFileSync(b.file)).sampleRate, 48000);
+    assert.equal(calls.filter((c) => c[0] === "create-new-project").length, 1, "Wwise's project is made once for two calls at once");
+
+    // Never outside source/archive, and only a .wem.
+    for (const bad of ["..\\..\\x.wem", "C:\\x.wem", "\\x.wem", "mod\\me\\x.wav", "mod\\.wem", "mod\\a:b.wem", "", "mod\\me\\"]) await assert.rejects(makeTakeWem({ ...o, take: wav, gamePath: bad }), /game path|does not end in \.wem/, bad);
+    await assert.rejects(makeTakeWem({ ...o, take: path.join(s.dir, "none.wav"), gamePath: "mod\\x.wem" }), /The take is not there/);
+    await assert.rejects(makeTakeWem({ ...o, take: path.join(s.dir, "x.mp3"), gamePath: "mod\\x.wem" }), /is not a take/);
+    await assert.rejects(makeTakeWem({ ...o, wwise: undefined, configured: "off", take: wav, gamePath: "mod\\x.wem" }), /Wwise 2023\.1\.14 was not found/);
+  } finally {
+    s.done();
+  }
+});
+
 test("makeWems: a project that lost its Vorbis conversion is made again; a PCM .wem is never kept, and one on disk is made again (EDGEweb's run, 2026-11-28)", async () => {
   const s = scratch();
   try {
@@ -330,6 +361,9 @@ test("the real Wwise 2023.1.14: a 24 kHz and a 48 kHz take become Wwise Vorbis, 
         assert.equal(b.readUInt16LE(22), 1, "mono");
         assert.equal(b.readUInt32LE(24), 48000, "48 kHz");
       }
+    // One take on its own (#17), while the project is there.
+    const one = await makeTakeWem({ take: path.join(project, r.record.lines[lineJ.id].female!), gamePath: "mod\\me\\lines\\judy_hello_f_00000000000004d2.wem", projectDir: project, wwise, home: path.join(s.dir, "home") });
+    assert.equal(wemFormat(fs.readFileSync(one.file)), 0xffff);
     console.log(`real Wwise ${wwise.version}: 3 .wem in ${Date.now() - started} ms, project made the first time`);
 
     // The project loses its factory conversions (EDGEweb's run, 2026-11-28): made again, still Vorbis.
