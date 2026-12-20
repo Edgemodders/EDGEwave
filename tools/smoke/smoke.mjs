@@ -848,22 +848,30 @@ log("project and desk views", JSON.stringify({ projectRows, deskRows }));
 // Simple Browser (which page, and that it is on the wiki: test/wikiPages.test.ts and npm run check:wiki).
 const tabNames = () => evalIn(bench, "[...document.querySelectorAll('.tabs-container .tab')].map((t) => t.textContent.trim())");
 const bookOn = (scope, label, click) => evalIn(bench, `(() => { const el = ${scope}; const b = el?.querySelector('.action-label[aria-label^=' + JSON.stringify(${JSON.stringify(label)}) + ']'); if (b && ${!!click}) b.click(); return !!b; })()`);
-// The tab has the wiki page's own title once it has loaded (the network is needed), or its address, as VS Code's
-// own browser tab shows it (seen 2026-12-19).
-const wikiTab = async (title, file) => { for (let i = 0; i < 60; i++) { if ((await tabNames()).some((t) => t.startsWith(title) || (t.includes("edgemodders.ai") && t.includes(file)))) return true; await sleep(250); } return false; };
+// Opened: VS Code's own browser tab is a page of its own in this window's DevTools list, with its address (VS Code
+// 1.151, whose tab says only edgemodders.ai); the older Simple Browser names its tab after the page (the network is needed).
+let wikiSeen = [];
+const wikiTab = async (title, address) => {
+  for (let i = 0; i < 60; i++) {
+    wikiSeen = (await (await fetch(`http://127.0.0.1:${devPort()}/json`)).json()).map((t) => t.url).filter((u) => u.includes("edgemodders.ai"));
+    if (wikiSeen.some((u) => u.endsWith(address)) || (await tabNames()).some((t) => t.startsWith(title))) return true;
+    await sleep(250);
+  }
+  return false;
+};
 const books = {};
 for (const [title, label] of [["Desk", "Open the Desk in the Wiki"], ["Project", "Open the Project View in the Wiki"], ["Library", "Open the Library in the Wiki"], ["Game Assets", "Open Game Assets in the Wiki"]]) books[title] = await bookOn(paneSel(title), label, false);
 const tabsBeforeBook = await tabNames();
 books.editor = await bookOn("document.querySelector('.editor-group-container.active .editor-actions')", "Open This Editor in the Wiki", true);
-books.editorOpens = books.editor && (await wikiTab("Edit and mix sounds", "editing.html"));
+books.editorOpens = books.editor && (await wikiTab("Edit and mix sounds", "/wiki/edgewave/editing.html"));
 if (books.editorOpens) await command("View: Close Editor");
 await sleep(500);
 books.viewClicked = await bookOn(paneSel("Project"), "Open the Project View in the Wiki", true);
-books.viewOpens = await wikiTab("Find and play sounds", "finding.html");
+books.viewOpens = await wikiTab("Find and play sounds", "/wiki/edgewave/finding.html#the-project-view");
 if (books.viewOpens) await command("View: Close Editor");
 await sleep(500);
 const tabsAfterBook = await tabNames();
-log("wiki buttons", JSON.stringify({ books, tabsBeforeBook, tabsAfterBook }));
+log("wiki buttons", JSON.stringify({ books, wikiSeen, tabsBeforeBook, tabsAfterBook }));
 if (!Object.values(books).every(Boolean) || tabsAfterBook.join() !== tabsBeforeBook.join()) finish(false, "a book button is missing, or did not open the wiki");
 const viewOk = projectRows[0]?.startsWith("Mixes") && projectRows[1]?.startsWith("42") && projectRows.some((r) => r.startsWith("Project sounds"))
   && deskRows[0]?.startsWith("On the Desk") && deskRows.findIndex((r) => r.startsWith("Recent")) > 0 && deskRows[deskRows.findIndex((r) => r.startsWith("Recent")) + 1]?.startsWith("42");
