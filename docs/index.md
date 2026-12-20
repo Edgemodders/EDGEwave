@@ -17,7 +17,7 @@ EDGEwave is the sound studio of the EDGE platform: a VS Code extension where you
 
 ## Roadmap status
 
-As of 2026-12-18. Released: 0.4.0 (2026-12-18), with `.wem` files for a quest's voiced lines through your own Wwise and Pick a game sound to replace; 0.3.0 (2026-11-22), with the Desk, Project and Library views, Character Voices and lines with timings; 0.2.0 (2026-11-07), with Game Assets, Create a Sound, a new sound for your project, voicing a quest with EDGEquest and EDGEwave Voice for REDnode; 0.1.0 (2026-10-20), with A1, A2, A3 and V1.
+As of 2026-12-20. Released: 0.5.0 (2026-12-20), with the wiki from each view; 0.4.0 (2026-12-18), with `.wem` files for a quest's voiced lines through your own Wwise and Pick a game sound to replace; 0.3.0 (2026-11-22), with the Desk, Project and Library views, Character Voices and lines with timings; 0.2.0 (2026-11-07), with Game Assets, Create a Sound, a new sound for your project, voicing a quest with EDGEquest and EDGEwave Voice for REDnode; 0.1.0 (2026-10-20), with A1, A2, A3 and V1.
 
 | Phase | Status |
 |---|---|
