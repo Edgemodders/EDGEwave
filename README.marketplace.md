@@ -26,7 +26,7 @@ EDGEwave builds on [REDcode for Cyberpunk 2077](https://marketplace.visualstudio
 4. Edit and mix. **Render WAV** writes the mix as a WAV file.
 5. **Add to Project…** puts the mix into the project, then **Pack** (REDcode's) builds the mod.
 
-The **EDGEwave** icon in the activity bar lists your sound documents: the project's, and the ones you opened lately.
+The **EDGEwave** icon in the activity bar lists your sound documents: the project's, and the ones you opened lately. The book button on each view, and on the editor's tab, opens the [wiki](https://edgemodders.ai/wiki/edgewave/) at the right page.
 
 ## The editor
 

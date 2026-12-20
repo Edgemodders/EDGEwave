@@ -12,6 +12,22 @@ How to keep it:
 
 ## Unreleased
 
+## 0.5.0 (2026-12-20)
+
+<!-- nexus
+New: A book button on every view and on the editor's tab opens its wiki page beside your work
+New: Add to Project: Pick a game sound to replace, any sound effect from the game's list, for any mix
+Changed: New tracks go on top of the mix, selected and in view; the tab keeps the name of the mix's own sound
+Changed: A render with no rate chosen takes the highest sample rate in the mix, and its menu now says so
+Changed: REDnode packages that share a name show their id first in Add to Project
+Changed: After an override, the message names REDcode's Pack and Play, which swaps the sound in the running game
+Changed: The Project view's named sounds have Reveal in File Explorer too
+Changed: Buttons turn yellow when you point at them, and flash on each click
+Fixed: The Hear tab's Play button no longer looks as if it is playing after the sound has ended
+Needs: REDcode 0.10.3 or later
+Full changelog: https://github.com/Edgemodders/EDGEwave/blob/main/CHANGELOG.md
+-->
+
 **New**
 
 - A book button on each EDGEwave view and on its editor tabs opens the wiki page on what you are looking at, in a tab beside your work. **EDGEwave: Open the Wiki** opens the front page (https://github.com/Edgemodders/EDGEwave/issues/16)
