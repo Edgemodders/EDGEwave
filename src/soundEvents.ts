@@ -310,22 +310,25 @@ export class SoundEvents {
     const p = this.preview;
     p.title = `Hear: ${title}`;
     const nonce = Math.random().toString(36).slice(2);
+    const buttons = p.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "media", "buttons.css"));
     p.webview.html = `<!doctype html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline' ${p.webview.cspSource}; script-src 'nonce-${nonce}';">
 <style>body{font-family:var(--vscode-font-family);color:var(--vscode-foreground);padding:12px}h2{font-size:1.1em;word-break:break-all}
-.m{color:var(--vscode-descriptionForeground)}button{background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:0;padding:4px 10px;margin:2px;cursor:pointer}
-button.on{outline:1px solid var(--vscode-focusBorder)}</style></head><body>
+.m{color:var(--vscode-descriptionForeground)}button{background:var(--vscode-button-background);color:var(--vscode-button-foreground);border:1px solid transparent;padding:3px 9px;margin:2px;cursor:pointer}</style>
+<link rel="stylesheet" href="${buttons}"></head><body>
 <h2>${esc(title)}</h2>
 ${notes.map((n) => `<p class="m">${esc(n)}</p>`).join("")}
 <div id="b"></div>
 <script nonce="${nonce}">
 const clips = ${JSON.stringify(clips.map((c) => ({ label: c.label, mime: c.mime, b64: Buffer.from(c.data).toString("base64") })))};
 const audio = new Audio(); const b = document.getElementById("b");
+// Every click shows at once (media/buttons.css).
+document.addEventListener("click", (e) => { const x = e.target.closest("button"); if (!x || x.disabled) return; x.classList.add("hit"); setTimeout(() => x.classList.remove("hit"), 100); });
 const play = (i) => { const c = clips[i]; const bytes = Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0));
   audio.src = URL.createObjectURL(new Blob([bytes], { type: c.mime })); audio.play().catch(() => {});
   [...b.children].forEach((x, j) => x.classList.toggle("on", j === i)); };
-clips.forEach((c, i) => { const x = document.createElement("button"); x.textContent = clips.length === 1 ? "Play" : "Play " + c.label; x.onclick = () => play(i); b.append(x); });
-if (clips.length > 1) { const r = document.createElement("button"); r.textContent = "Play a random one"; r.onclick = () => play(Math.floor(Math.random() * clips.length)); b.append(r); }
+clips.forEach((c, i) => { const x = document.createElement("button"); x.className = "main"; x.textContent = clips.length === 1 ? "Play" : "Play " + c.label; x.onclick = () => play(i); b.append(x); });
+if (clips.length > 1) { const r = document.createElement("button"); r.className = "main"; r.textContent = "Play a random one"; r.onclick = () => play(Math.floor(Math.random() * clips.length)); b.append(r); }
 play(Math.floor(Math.random() * clips.length));
 </script></body></html>`;
   }

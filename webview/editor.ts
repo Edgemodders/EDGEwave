@@ -12,6 +12,7 @@ import { audible, Effects, mixEnd, onMix, Presets, presetEffects, tail, type Par
 import { encodeWav } from "../src/audio/wav";
 import { docLabel, sourceKey, sourceLabel, type Curve, type Edit, type Effect, type EffectType, type SoundDoc, type Track } from "../src/doc";
 import { buildMix } from "./graph";
+import { showHits } from "./hit";
 import { keyChanged, keySet, setupVoiceTools, voiceToolResult } from "./voice";
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): ViewState | undefined; setState(s: ViewState): void };
@@ -26,6 +27,7 @@ const vscode = acquireVsCodeApi();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const send = (m: unknown) => vscode.postMessage(m);
 const round = (t: number) => Math.round(t * 1e6) / 1e6;
+showHits();
 
 // ---- state ------------------------------------------------------------------------------------
 

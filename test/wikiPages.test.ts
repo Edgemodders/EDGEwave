@@ -31,5 +31,9 @@ test("every EDGEwave view has its book button, kept out of the palette", () => {
     assert.deepEqual(menus["view/title"].filter((m) => m.command === command), [{ command, when: `view == ${id}`, group: "navigation@9" }]);
     assert.equal(menus.commandPalette.find((m) => m.command === command)?.when, "false", command);
   }
+  // Connect an Assistant is in the root view's ... menu, as in every EDGE tool with an MCP server.
+  const connect = menus["view/title"].filter((m) => m.command === "edgewave.connectAssistant");
+  assert.equal(connect.length, 1);
+  assert.ok(connect[0].when === `view == ${ids[0]}` && !connect[0].group?.startsWith("navigation"));
   assert.equal(menus["editor/title"].filter((m) => m.command === "edgewave.wiki.editor").length, 1);
 });

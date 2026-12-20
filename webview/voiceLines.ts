@@ -3,10 +3,12 @@
 // A recording is decoded here and sent as a 48 kHz mono WAV, as ElevenLabs' takes are.
 
 import { encodeWav } from "../src/audio/wav";
+import { showHits } from "./hit";
 import { keyFix } from "./keyFix";
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void };
 const vscode = acquireVsCodeApi();
+showHits();
 const send = (m: unknown) => vscode.postMessage(m);
 
 type Gender = "female" | "male";
@@ -96,8 +98,15 @@ $("generate").onclick = () => {
 $("cancel").onclick = () => send({ type: "cancel" });
 ($("model") as HTMLSelectElement).onchange = (e) => send({ type: "model", id: (e.target as HTMLSelectElement).value });
 
+let renderLater = false;
 function render() {
   if (!state) return;
+  // The answer to a click can come before its button's 0.1 s flash is over: redraw after it (media/buttons.css).
+  if (document.querySelector("button.hit")) {
+    if (!renderLater) setTimeout(() => { renderLater = false; render(); }, 110);
+    renderLater = true;
+    return;
+  }
   const s = state;
   $("title").textContent = `Voice Lines: ${s.quest}`;
   const made = s.lines.filter((l) => l.status === "made").length;

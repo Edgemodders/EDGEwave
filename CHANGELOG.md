@@ -17,6 +17,11 @@ How to keep it:
 - A book button on each EDGEwave view and on its editor tabs opens the wiki page on what you are looking at, in a tab beside your work. **EDGEwave: Open the Wiki** opens the front page (https://github.com/Edgemodders/EDGEwave/issues/16)
 - Other EDGE tools and assistants can have EDGEwave make one spoken line a `.wem` for the game, through your own Wwise (`wemOf` in the API, `voice_take_wem` for assistants), for REDcode's made lines (https://github.com/Edgemodders/EDGEwave/issues/17)
 
+**Changed**
+
+- **Connect an Assistant (MCP)...** is in the Desk view's **...** menu too, as in the other EDGE tools
+- Buttons in the sound editor, Voice Lines and the Hear tab answer as in the other EDGE tools: yellow when you point at one, and a short flash on every click
+
 **Other**
 
 - EDGEwave finds REDbridge under its Linux name too, for a Linux test of EDGEkit. Nothing is released for Linux yet (https://github.com/Edgemodders/EDGEwave/issues/18)

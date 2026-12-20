@@ -333,12 +333,14 @@ export class SoundEditorProvider implements vscode.CustomTextEditorProvider {
   private html(webview: vscode.Webview, dist: vscode.Uri, media: vscode.Uri): string {
     const nonce = Array.from({ length: 24 }, () => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 62)]).join("");
     const css = webview.asWebviewUri(vscode.Uri.joinPath(media, "editor.css"));
+    const buttons = webview.asWebviewUri(vscode.Uri.joinPath(media, "buttons.css"));
     const js = webview.asWebviewUri(vscode.Uri.joinPath(dist, "editor.js"));
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="${css}">
+<link rel="stylesheet" href="${buttons}">
 </head><body>
 <header>
   <span class="name" id="title">Loading…</span><span class="meta" id="meta"></span><span class="spacer"></span>

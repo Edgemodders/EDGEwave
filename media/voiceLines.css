@@ -24,10 +24,8 @@ header .meta { color: var(--dim); font-size: 12px; }
 .label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-right: 8px; }
 
 button { background: transparent; color: var(--vscode-foreground); border: 1px solid var(--line); padding: 2px 9px; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-button:disabled { opacity: .4; cursor: default; }
+/* How buttons answer (pointed at, pressed, on, disabled) is in buttons.css, EDGEfx's, loaded after this file. */
 button.primary { border-color: var(--accent); color: var(--accent); }
-button.primary:hover:not(:disabled) { background: var(--accent); color: var(--vscode-editor-background); }
 button[hidden] { display: none; }
 button.icon { width: 26px; padding: 2px 0; text-align: center; }
 select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--line)); font: inherit; padding: 1px 4px; max-width: 280px; }

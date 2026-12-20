@@ -64,7 +64,7 @@
       },
       {
         "command": "edgewave.connectAssistant",
-        "title": "Connect an Assistant (MCP)…",
+        "title": "Connect an Assistant (MCP)...",
         "category": "EDGEwave"
       },
       {
@@ -532,6 +532,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "edgewave.connectAssistant",
+          "when": "view == edgewave.sounds",
+          "group": "z_assistant@1"
+        },
         {
           "command": "edgewave.gameAssets.filter",
           "when": "view == edgewave.gameAssets",

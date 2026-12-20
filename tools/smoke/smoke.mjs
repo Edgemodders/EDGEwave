@@ -182,6 +182,10 @@ for (let i = 0; i < 30; i++) { if (await run("return document.getElementById('no
 const loaded = await run("return [document.getElementById('note').hidden, document.getElementById('title').textContent, document.getElementById('meta').textContent, document.getElementById('time').textContent]");
 log("loaded", JSON.stringify(loaded));
 if (!loaded[0]) finish(false, "the sound did not load: " + (await run("return document.getElementById('note').textContent")));
+// A button answers a click, a script's too, for 0.1 s (media/buttons.css, webview/hit.ts).
+const hit = await run("const b = document.getElementById('zoomFit'); const look = () => [b.classList.contains('hit'), getComputedStyle(b).borderTopColor]; const before = look(); b.click(); const during = look(); await new Promise((r) => setTimeout(r, 250)); return { before, during, after: look() }");
+log("button flash", JSON.stringify(hit));
+if (hit.before[0] || !hit.during[0] || hit.during[1] === hit.before[1] || hit.after[0] || hit.after[1] !== hit.before[1]) finish(false, "a button does not answer a click");
 
 // The page fits the editor at 150% scaling: the waveform keeps its height and Render stays in view.
 const h1 = await run("return document.getElementById('canvas').clientHeight");
@@ -800,6 +804,7 @@ const vlOk = picked.join() === "v_smoke,v_smoke,v_smoke" && vmeta.includes("2 vo
   && record.archiveDir === "mod/smoke/smoke_quest/vo" && record.voices.V?.female === "v_smoke" && record.voices.Judy === "v_smoke"
   && tts.length === 3 && tts.every((b) => b.model_id === "eleven_v3") && tts.some((b) => b.text === "[softly] You... came back.")
   && takeWav?.readUInt32LE(24) === 24000 && closed && JSON.parse(fs.readFileSync(path.join(T, "voiceLines.json"), "utf8")).lines["42"];
+if (!vlOk) log("voice lines checks", JSON.stringify({ vflash, closed: !!closed, vmadeWith, tts: tts.length }));
 if (!vlOk) finish(false, "Voice Lines did not voice the quest's lines as expected");
 // Each take's timings beside it (#13).
 const takeTimings = jLine && path.join(T, "proj", jLine.female.replace(/\.wav$/, ".timings.json"));
@@ -843,17 +848,18 @@ log("project and desk views", JSON.stringify({ projectRows, deskRows }));
 // Simple Browser (which page, and that it is on the wiki: test/wikiPages.test.ts and npm run check:wiki).
 const tabNames = () => evalIn(bench, "[...document.querySelectorAll('.tabs-container .tab')].map((t) => t.textContent.trim())");
 const bookOn = (scope, label, click) => evalIn(bench, `(() => { const el = ${scope}; const b = el?.querySelector('.action-label[aria-label^=' + JSON.stringify(${JSON.stringify(label)}) + ']'); if (b && ${!!click}) b.click(); return !!b; })()`);
-// The tab takes the wiki page's own title once it has loaded (the network is needed).
-const wikiTab = async (title) => { for (let i = 0; i < 60; i++) { if ((await tabNames()).some((t) => t.startsWith(title))) return true; await sleep(250); } return false; };
+// The tab has the wiki page's own title once it has loaded (the network is needed), or its address, as VS Code's
+// own browser tab shows it (seen 2026-12-19).
+const wikiTab = async (title, file) => { for (let i = 0; i < 60; i++) { if ((await tabNames()).some((t) => t.startsWith(title) || (t.includes("edgemodders.ai") && t.includes(file)))) return true; await sleep(250); } return false; };
 const books = {};
 for (const [title, label] of [["Desk", "Open the Desk in the Wiki"], ["Project", "Open the Project View in the Wiki"], ["Library", "Open the Library in the Wiki"], ["Game Assets", "Open Game Assets in the Wiki"]]) books[title] = await bookOn(paneSel(title), label, false);
 const tabsBeforeBook = await tabNames();
 books.editor = await bookOn("document.querySelector('.editor-group-container.active .editor-actions')", "Open This Editor in the Wiki", true);
-books.editorOpens = books.editor && (await wikiTab("Edit and mix sounds"));
+books.editorOpens = books.editor && (await wikiTab("Edit and mix sounds", "editing.html"));
 if (books.editorOpens) await command("View: Close Editor");
 await sleep(500);
 books.viewClicked = await bookOn(paneSel("Project"), "Open the Project View in the Wiki", true);
-books.viewOpens = await wikiTab("Find and play sounds");
+books.viewOpens = await wikiTab("Find and play sounds", "finding.html");
 if (books.viewOpens) await command("View: Close Editor");
 await sleep(500);
 const tabsAfterBook = await tabNames();

@@ -157,7 +157,7 @@ Out: `{ file, gamePath, wwise }`, the file under `source\archive`, or `{ reason 
 
 ## The MCP server
 
-`edgewave-mcp` ships inside the extension. On start EDGEwave copies it to `%LOCALAPPDATA%\EDGEwave\mcp\edgewave-mcp.cjs`, a path that stays the same across updates. VS Code 1.101 and later see it through their own MCP support. **EDGEwave: Connect an Assistant (MCP)…** registers it with Claude Code (`claude mcp add --scope user edgewave`), or copies the command or a JSON entry for other clients. No client holds the ElevenLabs key: the server reads it from REDcode's Keys itself (below). With an older REDcode, which has no Keys, Connect asks before it gives the client the key, which the client keeps in plain text, and VS Code's own registration passes the key from secret storage, as in 0.2.0.
+`edgewave-mcp` ships inside the extension. On start EDGEwave copies it to `%LOCALAPPDATA%\EDGEwave\mcp\edgewave-mcp.cjs`, a path that stays the same across updates. VS Code 1.101 and later see it through their own MCP support. **EDGEwave: Connect an Assistant (MCP)...** (also in the Desk view's **...** menu) registers it with Claude Code (`claude mcp add --scope user edgewave`), or copies the command or a JSON entry for other clients. No client holds the ElevenLabs key: the server reads it from REDcode's Keys itself (below). With an older REDcode, which has no Keys, Connect asks before it gives the client the key, which the client keeps in plain text, and VS Code's own registration passes the key from secret storage, as in 0.2.0.
 
 | Tool | Writes | |
 |---|---|---|
