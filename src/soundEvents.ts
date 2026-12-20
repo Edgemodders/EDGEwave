@@ -322,6 +322,8 @@ ${notes.map((n) => `<p class="m">${esc(n)}</p>`).join("")}
 <script nonce="${nonce}">
 const clips = ${JSON.stringify(clips.map((c) => ({ label: c.label, mime: c.mime, b64: Buffer.from(c.data).toString("base64") })))};
 const audio = new Audio(); const b = document.getElementById("b");
+// Only what plays is marked: the mark goes when it ends.
+audio.onended = () => [...b.children].forEach((x) => x.classList.remove("on"));
 // Every click shows at once (media/buttons.css).
 document.addEventListener("click", (e) => { const x = e.target.closest("button"); if (!x || x.disabled) return; x.classList.add("hit"); setTimeout(() => x.classList.remove("hit"), 100); });
 const play = (i) => { const c = clips[i]; const bytes = Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0));

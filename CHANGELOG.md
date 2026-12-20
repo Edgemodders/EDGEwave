@@ -29,6 +29,7 @@ How to keep it:
 **Fixed**
 
 - The Render pane's first Sample rate choice says what it does since 0.4.0, **The highest in the mix**. It still read As the first track
+- The Hear tab's Play button no longer looks as if it is playing after the sound has ended
 
 ## 0.4.0 (2026-12-18)
 
