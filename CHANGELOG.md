@@ -19,6 +19,7 @@ How to keep it:
 
 **Changed**
 
+- Connect an Assistant: when Claude Code isn't installed, the message also offers **Show Log**, as in the other EDGE tools
 - Game Assets' filter is **Filter...** now, as in every EDGE tool, and its matching voice lines keep their folders (game, language, vo folder). What is on shows in the view's header, such as `search: katana · filter: equip`, and an empty list says whether the search or the filter emptied it
 
 ## 0.5.0 (2026-12-20)

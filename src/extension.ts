@@ -120,7 +120,7 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
     vscode.commands.registerCommand("edgewave.openGameSound", (n?: AssetNode) => assets.open(n)),
     vscode.commands.registerCommand("edgewave.addGameSound", (n?: AssetNode) => assets.addToOpen(n)),
     vscode.commands.registerCommand("edgewave.copyGameName", (n?: AssetNode) => assets.copyName(n)),
-    vscode.commands.registerCommand("edgewave.connectAssistant", () => connectAssistant(context, (l) => log.appendLine(l))),
+    vscode.commands.registerCommand("edgewave.connectAssistant", () => connectAssistant(context, (l) => log.appendLine(l), () => log.show(true))),
   );
   registerWiki(context);
   registerDeskCommands(context, { desk, project, library, libraryTree, events, log: (l) => log.appendLine(l) });

@@ -99,7 +99,7 @@ function runner(): Promise<{ command: string; env: Record<string, string> }> {
 }
 
 /** "Connect an Assistant (MCP)...". */
-export async function connectAssistant(context: vscode.ExtensionContext, log: Log): Promise<void> {
+export async function connectAssistant(context: vscode.ExtensionContext, log: Log, showLog: () => void = () => undefined): Promise<void> {
   installServer(context.extensionPath, log);
   const file = serverFile();
   if (!fs.existsSync(file)) {
@@ -164,7 +164,7 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
   const added = await shell(command(Object.entries(env).map(([k, v]) => `-e ${k}=${v}`)));
   if (added.ok) {
     log(`MCP: ${added.out}`);
-    void vscode.window.showInformationMessage(`EDGEwave is connected to Claude Code${store ? ", reading your ElevenLabs key from REDcode's Keys" : ""}. Start a new Claude Code session and ask it to find a sound event, or to voice a quest's lines.`);
+    void vscode.window.showInformationMessage(`EDGEwave is connected to Claude Code${store ? ", reading your ElevenLabs key from REDcode's Keys" : ""}. Start a new Claude Code session in your project's folder and ask it to find a sound event, or to voice a quest's lines.`);
     return;
   }
   log(`MCP: claude mcp add failed: ${added.out}`);
@@ -172,6 +172,8 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
   const choice = await vscode.window.showWarningMessage(
     notFound ? "EDGEwave: Claude Code's claude command isn't on the PATH. Copy the command and run it where Claude Code works?" : `EDGEwave: Claude Code didn't take the server: ${added.out.split(/\r?\n/)[0]}`,
     "Copy the Command",
+    "Show Log",
   );
   if (choice === "Copy the Command") await vscode.env.clipboard.writeText(masked);
+  else if (choice === "Show Log") showLog();
 }
