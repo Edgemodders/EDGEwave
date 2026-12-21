@@ -14,7 +14,7 @@ How to keep it:
 
 **New**
 
-- Every EDGEwave view has **Filter...** (the funnel) on its title bar: the Desk, the Project view and the Library now too. It narrows what the view shows to the rows whose name or path has every word you type, keeps the folders on the way, and stays on until **Clear the Filter**
+- Every EDGEwave view has **Filter...** (the funnel) on its title bar: the Desk, the Project view and the Library now too. It narrows what the view shows to the rows whose name or path has every word you type, keeps the folders on the way, and stays on until **Clear the Filter**, after which the folders you had open are open again
 - Game Assets has **Search...** (the magnifier): loose words, any of which may match, in a sound effect's name or its tags (such as Melee or Katana) and in file names. The sound effects that match come best first, in one list. The hits stay in the view until **Clear the Search**, and Filter narrows them
 
 **Changed**
