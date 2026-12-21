@@ -188,7 +188,15 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       case "root": {
         if (q.active) {
           const r = await this.results();
-          if (n.root === "sfx") return this.sfxLevel(r.events, "") ?? [{ kind: "note", id: "none:sfx", text: q.emptyNote(r.before.events, "sound effect") ?? "No sound effect" }];
+          if (n.root === "sfx") {
+            if (!r.events.length) return [{ kind: "note", id: "none:sfx", text: q.emptyNote(r.before.events, "sound effect") ?? "No sound effect" }];
+            // A search's hits come best first, in one list: grouping them by name would hide the order.
+            if (q.search) {
+              const best = r.events.slice(0, Most).map((event): AssetNode => ({ kind: "event", event }));
+              return r.events.length > Most ? [...best, { kind: "note", id: "more:sfx", text: `The best ${Most} of ${r.events.length.toLocaleString("en-US")} hits: a filter, or another word, narrows them` }] : best;
+            }
+            return this.sfxLevel(r.events, "") ?? [];
+          }
           if (r.short) return [{ kind: "note", id: `short:${n.root}`, text: "Type at least two letters to look through the files" }];
           // With a filter alone, the files counted before it come from a search for its own words, but the full lists
           // are never empty: so the filter is what emptied them.

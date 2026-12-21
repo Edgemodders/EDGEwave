@@ -323,12 +323,15 @@ ${notes.map((n) => `<p class="m">${esc(n)}</p>`).join("")}
 const clips = ${JSON.stringify(clips.map((c) => ({ label: c.label, mime: c.mime, b64: Buffer.from(c.data).toString("base64") })))};
 const audio = new Audio(); const b = document.getElementById("b");
 // Only what plays is marked: the mark goes when it ends.
-audio.onended = () => [...b.children].forEach((x) => x.classList.remove("on"));
+const mark = (i) => [...b.children].forEach((x, j) => x.classList.toggle("on", j === i));
+let asked = -1;
+// Marked only while it really plays: a window that blocks the first play leaves nothing marked.
+audio.onplaying = () => mark(asked);
+audio.onpause = audio.onended = audio.onerror = () => mark(-1);
 // Every click shows at once (media/buttons.css).
 document.addEventListener("click", (e) => { const x = e.target.closest("button"); if (!x || x.disabled) return; x.classList.add("hit"); setTimeout(() => x.classList.remove("hit"), 100); });
 const play = (i) => { const c = clips[i]; const bytes = Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0));
-  audio.src = URL.createObjectURL(new Blob([bytes], { type: c.mime })); audio.play().catch(() => {});
-  [...b.children].forEach((x, j) => x.classList.toggle("on", j === i)); };
+  asked = i; audio.src = URL.createObjectURL(new Blob([bytes], { type: c.mime })); audio.play().catch(() => mark(-1)); };
 clips.forEach((c, i) => { const x = document.createElement("button"); x.className = "main"; x.textContent = clips.length === 1 ? "Play" : "Play " + c.label; x.onclick = () => play(i); b.append(x); });
 if (clips.length > 1) { const r = document.createElement("button"); r.className = "main"; r.textContent = "Play a random one"; r.onclick = () => play(Math.floor(Math.random() * clips.length)); b.append(r); }
 play(Math.floor(Math.random() * clips.length));

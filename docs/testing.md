@@ -498,13 +498,15 @@ Built 2026-12-20, as every EDGE tool's views do it (the owner's rule of 2026-12-
 | # | Do | Should see |
 |---|---|---|
 | 1 | Point at **Game Assets**' title bar | A magnifier, **Search...**, and a funnel, **Filter...**, before Refresh. No Clear yet |
-| 2 | **Search...**, type `katana` | The header says `search: katana`. Sound effects lists the katana events, those tagged Katana too; Voice lines and Music hold the files named with katana, in their folders, or say "No ... matches the search “katana”". A second button, **Clear the Search** |
+| 2 | **Search...**, type `katana` | The header says `search: katana`. Sound effects lists the katana events, those tagged Katana too, in one list, the best first (with more than 400, the best 400 and a note); Voice lines and Music hold the files named with katana, in their folders, or say "No ... matches the search “katana”". A second button, **Clear the Search** |
 | 3 | **Filter...**, type `equip` | The header says `search: katana · filter: equip`. Only the hits with equip in their name stay; a group with none says "The filter “equip” hides all N of the search's hits". **Clear the Filter** beside it |
 | 4 | **Clear the Search** | The header says `filter: equip`: every sound with equip in its name, from the whole game |
 | 5 | **Clear the Filter** | No header text; the view as it was, folded |
-| 6 | **Filter...** with `judy q307` | Voice lines: Base game > en-us > vo (and its other folders) with only Judy's q307 lines, folded open |
+| 6 | **Filter...** with `judy q307` | Voice lines with only Judy's q307 lines, in their folders (game, language, vo folder), folded open: q307 is under Phantom Liberty |
 | 7 | On the **Desk**, **Project** and **Library**, **Filter...** with part of a mix's or sound's name | Only those rows, in their groups or folders, and `filter: ...` in the header; a word nothing has: "The filter “...” hides every ... here". **Clear the Filter** brings all back |
 | 8 | Command palette: `EDGEwave: Filter` | Nothing: the views' buttons are not palette commands |
+
+**Result (2026-12-21, EDGEweb's script, main c63cba5, a scratch build with EDGEkit's REDcode 0.10.13):** 23 things as expected in all four views. Not as expected: with Search katana melee, the hits came grouped by name, so the best ones were not first (fixed: the hits are one list, best first); step 6's words named Base game, but q307's lines are in Phantom Liberty (the step corrected, not the view). Seen: at the side bar's first width, with the pointer on the view, the header's state is cut short by its buttons. The Hear tab: on main the playing mark shows; in a window that had not played yet, a take was marked as playing although the window kept its sound from playing (fixed: the mark comes only once it plays).
 
 ### The wiki from each view
 

@@ -260,7 +260,8 @@ export class ProjectView implements vscode.TreeDataProvider<Node> {
     }
     if (n.kind === "note") {
       const item = new vscode.TreeItem(n.text, vscode.TreeItemCollapsibleState.None);
-      item.id = `note:${n.group}`;
+      item.id = `note:${n.group}:${this.query.stamp}`;
+      item.iconPath = new vscode.ThemeIcon(n.text.startsWith("The filter") ? "filter" : "info");
       return item;
     }
     if (n.kind === "mix") return mixItem(n);
