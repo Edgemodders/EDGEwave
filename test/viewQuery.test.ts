@@ -1,0 +1,67 @@
+// Search and Filter in the side bar views (the EDGE tools' rule of 2026-12-20): Search takes loose words in names and
+// tags, Filter the exact words typed; the Library's Filter keeps the folders on the way to a match; every view has a
+// Filter and its Clear, Game Assets a Search too, with the rule's words, out of the palette.
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { test } from "node:test";
+import { compileFilter, compileSearch } from "../src/assetTree";
+import { libraryMatches } from "../src/library";
+
+test("Search: any word, a part of the name or of a tag; the score counts the words found", () => {
+  const s = compileSearch("  Katana, equip melee ")!;
+  assert.deepEqual(s.words, ["katana", "equip", "melee"]);
+  assert.equal(s.score("w_melee_katana_equip", []), 3);
+  assert.equal(s.score("w_melee_katana_unequip", []), 3, "a part of a word counts: unequip has equip");
+  assert.equal(s.score("w_gun_shot", ["Melee"]), 1, "a tag counts");
+  assert.equal(s.score("amb_rain", ["Weather"]), 0);
+  assert.equal(compileSearch("   "), undefined);
+});
+
+test("Filter: every word typed, in any order, in the name or path; it never matches what Search would", () => {
+  const f = compileFilter("q307 judy")!;
+  assert.ok(f.test("base\\localization\\en-us\\vo\\judy_q307_f_2e6b759be83bc000.wem"));
+  assert.ok(!f.test("base\\localization\\en-us\\vo\\judy_q306_f_1.wem"));
+  assert.ok(!compileFilter("melee")!.test("w_gun_shot"), "a tag is not in the name: Filter does not see it");
+});
+
+test("libraryMatches: a folder holds a matching sound at any depth, by its title or file name after its folders", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ew-libq-"));
+  try {
+    const item = (rel: string, title: string) => {
+      const dir = path.join(root, ...rel.split("/"), `${title}.sound.asset`);
+      fs.mkdirSync(path.join(dir, "source", "raw"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "asset.json"), JSON.stringify({ format: 1, id: title, name: title, kind: "sound", main: `source/raw/${title}.edgewave`, render: `source/raw/${title}.wav`, version: 1 }));
+    };
+    item("Sounds/Doors", "Front door");
+    fs.mkdirSync(path.join(root, "Voice"), { recursive: true });
+    fs.writeFileSync(path.join(root, "Voice", "hello.wav"), "");
+    const has = (rel: string, words: string) => libraryMatches(root, rel, (r) => compileFilter(words)!.test(r));
+    assert.equal(has("Sounds", "front"), true);
+    assert.equal(has("Sounds", "doors front"), true, "a folder's name is part of the path");
+    assert.equal(has("Sounds", "hello"), false);
+    assert.equal(has("Voice", "hello"), true, "a plain sound file counts too");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("every view has Filter... and its Clear, Game Assets Search... too, on the title bar and not in the palette", () => {
+  const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")) as { contributes: { commands: { command: string; title: string; icon?: string }[]; menus: Record<string, { command: string; when?: string; group?: string }[]> } };
+  const { commands, menus } = pkg.contributes;
+  const want: [string, string, string][] = [];
+  for (const [key, view] of [["desk", "edgewave.sounds"], ["project", "edgewave.project"], ["library", "edgewave.library"], ["gameAssets", "edgewave.gameAssets"]]) {
+    want.push([`edgewave.${key}.filter`, "Filter...", `view == ${view}`], [`edgewave.${key}.clearFilter`, "Clear the Filter", `view == ${view} && edgewave.${key}Filtered`]);
+  }
+  want.push(["edgewave.gameAssets.search", "Search...", "view == edgewave.gameAssets"], ["edgewave.gameAssets.clearSearch", "Clear the Search", "view == edgewave.gameAssets && edgewave.gameAssetsSearched"]);
+  for (const [command, title, when] of want) {
+    assert.equal(commands.find((c) => c.command === command)?.title, title, command);
+    const place = menus["view/title"].filter((m) => m.command === command);
+    assert.equal(place.length, 1, command);
+    assert.equal(place[0].when, when, command);
+    assert.match(place[0].group ?? "", /^navigation@/, command);
+    assert.equal(menus.commandPalette.find((m) => m.command === command)?.when, "false", command);
+  }
+  assert.ok(!commands.some((c) => /^Find\b/.test(c.title) || c.title === "Filter the Game's Sounds"), "no third verb, no old title");
+});

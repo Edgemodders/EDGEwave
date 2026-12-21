@@ -6,8 +6,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { libraryConfigFile, libraryFolder, libraryRoot, librarySoundAt, recordedLibraryRoot, type LibrarySound } from "./library";
+import { libraryConfigFile, libraryFolder, libraryMatches, libraryRoot, librarySoundAt, recordedLibraryRoot, type LibrarySound } from "./library";
 import { debounced } from "./mixRow";
+import { ViewQuery } from "./viewQuery";
 
 export type LibraryNode =
   | { kind: "folder"; rel: string; name: string }
@@ -26,6 +27,8 @@ export const librarySoundOf = (n: unknown): LibrarySound | undefined => {
 export class LibraryView implements vscode.TreeDataProvider<LibraryNode> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
+  /** Filter (the EDGE tools' rule): the sounds whose name or folder path has every word typed, in their folders. */
+  readonly query = new ViewQuery("library", "the Library", () => this.changed.fire());
   private watch?: vscode.Disposable;
   private watching?: string;
 
@@ -62,12 +65,18 @@ export class LibraryView implements vscode.TreeDataProvider<LibraryNode> {
     }
     if (node && node.kind !== "folder") return [];
     const here = libraryFolder(root, node?.kind === "folder" ? node.rel : "");
+    const f = this.query.filter;
+    const relOf = (name: string) => (here.rel ? `${here.rel}/${name}` : name);
+    // With a filter, a folder shows when a sound under it matches, a sound when its path does.
+    const keep = (rel: string) => !f || f.test(rel);
+    const folders = f ? here.folders.filter((x) => libraryMatches(root, x.rel, (rel) => f.test(rel))) : here.folders;
     const out: LibraryNode[] = [
-      ...here.folders.map((f) => ({ kind: "folder" as const, rel: f.rel, name: f.name })),
-      ...here.sounds.map((sound) => ({ kind: "sound" as const, sound })),
-      ...here.files.map((f) => ({ kind: "file" as const, file: f.file, name: f.name })),
+      ...folders.map((x) => ({ kind: "folder" as const, rel: x.rel, name: x.name })),
+      ...here.sounds.filter((s) => keep(relOf(s.title))).map((sound) => ({ kind: "sound" as const, sound })),
+      ...here.files.filter((x) => keep(relOf(x.name))).map((x) => ({ kind: "file" as const, file: x.file, name: x.name })),
     ];
-    if (!node && !out.length) out.push({ kind: "line", label: "No sounds yet", detail: "Add to Library from the Desk", icon: "info", tooltip: root });
+    if (!node && f && !out.length) out.push({ kind: "line", label: this.query.emptyNote(1, "sound")!, icon: "filter", tooltip: root });
+    else if (!node && !out.length) out.push({ kind: "line", label: "No sounds yet", detail: "Add to Library from the Desk", icon: "info", tooltip: root });
     return out;
   }
 
@@ -88,8 +97,8 @@ export class LibraryView implements vscode.TreeDataProvider<LibraryNode> {
       return t;
     }
     if (node.kind === "folder") {
-      const t = new vscode.TreeItem(node.name, vscode.TreeItemCollapsibleState.Collapsed);
-      t.id = `folder:${node.rel}`;
+      const t = new vscode.TreeItem(node.name, this.query.filter ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+      t.id = `folder:${node.rel}:${this.query.stamp}`;
       t.iconPath = vscode.ThemeIcon.Folder;
       t.contextValue = "edgewave.libFolder";
       return t;

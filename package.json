@@ -153,18 +153,6 @@
         "icon": "$(game)"
       },
       {
-        "command": "edgewave.gameAssets.filter",
-        "title": "Filter the Game's Sounds",
-        "category": "EDGEwave",
-        "icon": "$(filter)"
-      },
-      {
-        "command": "edgewave.gameAssets.clearFilter",
-        "title": "Clear the Filter",
-        "category": "EDGEwave",
-        "icon": "$(clear-all)"
-      },
-      {
         "command": "edgewave.gameAssets.refresh",
         "title": "Refresh Game Assets",
         "category": "EDGEwave",
@@ -348,6 +336,66 @@
         "title": "Open This Editor in the Wiki",
         "category": "EDGEwave",
         "icon": "$(book)"
+      },
+      {
+        "command": "edgewave.gameAssets.search",
+        "title": "Search...",
+        "category": "EDGEwave",
+        "icon": "$(search)"
+      },
+      {
+        "command": "edgewave.gameAssets.clearSearch",
+        "title": "Clear the Search",
+        "category": "EDGEwave",
+        "icon": "$(search-stop)"
+      },
+      {
+        "command": "edgewave.desk.filter",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgewave.desk.clearFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "edgewave.project.filter",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgewave.project.clearFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "edgewave.library.filter",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgewave.library.clearFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "edgewave.gameAssets.filter",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgewave.gameAssets.clearFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
       }
     ],
     "configuration": {
@@ -425,10 +473,6 @@
         },
         {
           "command": "edgewave.revealSound",
-          "when": "false"
-        },
-        {
-          "command": "edgewave.gameAssets.clearFilter",
           "when": "false"
         },
         {
@@ -522,6 +566,46 @@
         {
           "command": "edgewave.wiki.editor",
           "when": "false"
+        },
+        {
+          "command": "edgewave.gameAssets.search",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.gameAssets.clearSearch",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.desk.filter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.desk.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.project.filter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.project.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.library.filter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.library.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.gameAssets.filter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.gameAssets.clearFilter",
+          "when": "false"
         }
       ],
       "explorer/context": [
@@ -533,69 +617,109 @@
       ],
       "view/title": [
         {
+          "command": "edgewave.desk.filter",
+          "when": "view == edgewave.sounds",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.desk.clearFilter",
+          "when": "view == edgewave.sounds && edgewave.deskFiltered",
+          "group": "navigation@3"
+        },
+        {
+          "command": "edgewave.project.filter",
+          "when": "view == edgewave.project",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.project.clearFilter",
+          "when": "view == edgewave.project && edgewave.projectFiltered",
+          "group": "navigation@3"
+        },
+        {
+          "command": "edgewave.library.filter",
+          "when": "view == edgewave.library",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.library.clearFilter",
+          "when": "view == edgewave.library && edgewave.libraryFiltered",
+          "group": "navigation@3"
+        },
+        {
+          "command": "edgewave.gameAssets.search",
+          "when": "view == edgewave.gameAssets",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgewave.gameAssets.clearSearch",
+          "when": "view == edgewave.gameAssets && edgewave.gameAssetsSearched",
+          "group": "navigation@1"
+        },
+        {
+          "command": "edgewave.gameAssets.filter",
+          "when": "view == edgewave.gameAssets",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.gameAssets.clearFilter",
+          "when": "view == edgewave.gameAssets && edgewave.gameAssetsFiltered",
+          "group": "navigation@3"
+        },
+        {
           "command": "edgewave.connectAssistant",
           "when": "view == edgewave.sounds",
           "group": "z_assistant@1"
         },
         {
-          "command": "edgewave.gameAssets.filter",
-          "when": "view == edgewave.gameAssets",
-          "group": "navigation@1"
-        },
-        {
-          "command": "edgewave.gameAssets.clearFilter",
-          "when": "view == edgewave.gameAssets && edgewave.gameAssetsFiltered",
-          "group": "navigation@2"
-        },
-        {
           "command": "edgewave.gameAssets.refresh",
           "when": "view == edgewave.gameAssets",
-          "group": "navigation@3"
+          "group": "navigation@7"
         },
         {
           "command": "edgewave.newDeskSound",
           "when": "view == edgewave.sounds",
-          "group": "navigation@1"
+          "group": "navigation@5"
         },
         {
           "command": "edgewave.open",
           "when": "view == edgewave.sounds",
-          "group": "navigation@2"
+          "group": "navigation@6"
         },
         {
           "command": "edgewave.refreshSounds",
           "when": "view == edgewave.sounds",
-          "group": "navigation@3"
+          "group": "navigation@7"
         },
         {
           "command": "edgewave.newSound",
           "when": "view == edgewave.project",
-          "group": "navigation@1"
+          "group": "navigation@5"
         },
         {
           "command": "edgewave.refreshFromLibrary",
           "when": "view == edgewave.project",
-          "group": "navigation@2"
+          "group": "navigation@6"
         },
         {
           "command": "edgewave.refreshSounds",
           "when": "view == edgewave.project",
-          "group": "navigation@3"
+          "group": "navigation@7"
         },
         {
           "command": "edgewave.library.open",
           "when": "view == edgewave.library && edgewave.hasLibrary",
-          "group": "navigation@1"
+          "group": "navigation@5"
         },
         {
           "command": "edgewave.library.refresh",
           "when": "view == edgewave.library",
-          "group": "navigation@2"
+          "group": "navigation@6"
         },
         {
           "command": "edgewave.library.setRoot",
           "when": "view == edgewave.library",
-          "group": "navigation@3"
+          "group": "navigation@7"
         },
         {
           "command": "edgewave.wiki.sounds",

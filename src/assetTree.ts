@@ -29,6 +29,30 @@ export function compileFilter(pattern: string): AssetFilter | undefined {
   return { pattern: pattern.trim(), test: (p) => tests.every((t) => t(norm(p))), seed };
 }
 
+/**
+ * A view's Search (the EDGE tools' rule of 2026-12-20: Search decides what is in the view, Filter narrows it): loose
+ * words, any of which may match, each a part of a name or of one of its tags (katana, equip, melee). A row's score is
+ * how many of the words it has; hits come best first.
+ */
+export interface ViewSearch {
+  text: string;
+  words: string[];
+  score(name: string, tags?: readonly string[]): number;
+}
+
+export function compileSearch(text: string): ViewSearch | undefined {
+  const words = [...new Set(text.trim().toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  if (!words.length) return undefined;
+  return {
+    text: text.trim(),
+    words,
+    score: (name, tags = []) => {
+      const hay = [name.toLowerCase(), ...tags.map((t) => t.toLowerCase())];
+      return words.filter((w) => hay.some((h) => h.includes(w))).length;
+    },
+  };
+}
+
 /** A name's parts for grouping: split at _, without a voice line's trailing gender and id (_f_ + 16 hex). */
 export function nameParts(name: string): string[] {
   const base = name.replace(/\.[^.\\/]+$/, "").split(/[\\/]/).pop() ?? name;

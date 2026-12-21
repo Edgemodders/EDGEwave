@@ -7,6 +7,7 @@ import * as fs from "node:fs";
 import * as vscode from "vscode";
 import { deskDir, deskVersion, isInside, listDesk, type SoundItem } from "./desk";
 import { debounced, folderOf, mixItem, readMix, same, type MixRow } from "./mixRow";
+import { ViewQuery } from "./viewQuery";
 
 const RecentState = "edgewave.recentSounds";
 const MaxRecent = 20;
@@ -24,6 +25,8 @@ export const isDeskRow = (n: unknown): n is DeskRow => !!n && typeof n === "obje
 export class DeskView implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
+  /** Filter (the EDGE tools' rule): the mixes whose name or path has every word typed. */
+  readonly query = new ViewQuery("desk", "the Desk and Recent", () => this.changed.fire());
 
   constructor(private readonly context: vscode.ExtensionContext) {
     // The Desk's folder is EDGEwave's own: made here so it can be watched.
@@ -98,15 +101,19 @@ export class DeskView implements vscode.TreeDataProvider<Node> {
     if (!node) {
       const recent = await this.recentRows();
       // Nothing in either: no groups, so the welcome text shows.
-      if (!listDesk().length && !recent.length) return [];
+      if (!listDesk().length && !recent.length && !this.query.active) return [];
       return [
         { kind: "group", group: "desk" },
         { kind: "group", group: "recent" },
       ];
     }
     if (node.kind !== "group") return [];
-    const items: Node[] = node.group === "desk" ? this.deskRows() : await this.recentRows();
+    const all: (MixRow | DeskRow)[] = node.group === "desk" ? this.deskRows() : await this.recentRows();
+    const f = this.query.filter;
+    const items = f ? all.filter((r) => f.test(`${r.name}\\${r.uri.fsPath}`)) : all;
     if (items.length) return items;
+    const hidden = all.length ? this.query.emptyNote(all.length, "mix") : undefined;
+    if (hidden) return [{ kind: "note", group: node.group, text: hidden }];
     return [{ kind: "note", group: node.group, text: node.group === "desk" ? "Empty: + makes a sound here; a game sound opened with no project lands here" : "None yet: sounds you open show here" }];
   }
 
@@ -124,7 +131,7 @@ export class DeskView implements vscode.TreeDataProvider<Node> {
     }
     if (n.kind === "note") {
       const item = new vscode.TreeItem(n.text, vscode.TreeItemCollapsibleState.None);
-      item.id = `note:${n.group}`;
+      item.id = `note:${n.group}:${this.query.stamp}`;
       return item;
     }
     const item = mixItem(n);

@@ -19,6 +19,7 @@ import { redcode, type ProjectRef } from "./redcode";
 import { RedmodTypes } from "./redmod";
 import { AppsDir, Manifest } from "./rednode";
 import { readIndex } from "./soundEvents";
+import { ViewQuery } from "./viewQuery";
 
 /** A named sound in the project, by its event name. */
 export interface NamedItem extends ProjectSound {
@@ -103,6 +104,8 @@ export function packageSounds(resources: string): { id: string; dir: string; sou
 export class ProjectView implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
+  /** Filter (the EDGE tools' rule): the mixes and sounds whose name or path has every word typed. */
+  readonly query = new ViewQuery("project", "the project's mixes and sounds", () => this.changed.fire());
   private project: ProjectRef | undefined;
   /** REDcode's sound effects by hash, for override WAVs' event names; undefined until read, or without REDcode. */
   private sfx?: Promise<Map<number, string | null> | undefined>;
@@ -219,10 +222,18 @@ export class ProjectView implements vscode.TreeDataProvider<Node> {
     if (node.kind !== "group") return [];
     if (node.group === "sounds") {
       const s = await this.sounds();
+      const f = this.query.filter;
+      if (typeof s !== "string" && f) {
+        const kept = s.filter((x) => f.test(x.kind === "named" ? `${x.name}\\${x.file ?? ""}` : `${x.label}\\${x.file}`));
+        return kept.length ? kept : [{ kind: "note", group: "sounds", text: s.length ? this.query.emptyNote(s.length, "sound")! : "None yet: Add to Project in a mix puts it here" }];
+      }
       if (typeof s !== "string" && s.length) return s;
       return [{ kind: "note", group: "sounds", text: typeof s === "string" ? s : "None yet: Add to Project in a mix puts it here" }];
     }
-    const mixes = await this.mixes();
+    const all = await this.mixes();
+    const f = this.query.filter;
+    const mixes = f ? all.filter((r) => f.test(`${r.name}\\${r.uri.fsPath}`)) : all;
+    if (f && all.length && !mixes.length) return [{ kind: "note", group: "mixes", text: this.query.emptyNote(all.length, "mix")! }];
     return mixes.length ? mixes : [{ kind: "note", group: "mixes", text: "No mixes in the open folder: + makes one" }];
   }
 

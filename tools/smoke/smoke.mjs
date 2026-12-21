@@ -1042,12 +1042,33 @@ for (let i = 0; i < 20 && !hearTab; i++) {
   hearTab = (await evalIn(bench, "[...document.querySelectorAll('.tab .label-name')].map((e) => e.textContent).find((t) => t.startsWith('Hear: ')) ?? ''"));
   if (!hearTab) await sleep(500);
 }
-await command("EDGEwave: Filter the Game's Sounds");
-await sleep(800);
-await cdp("Input.insertText", { text: "judy" });
-await sleep(300);
-await key("Enter", "Enter", 13);
-await sleep(2000);
+// Search and Filter (the EDGE tools' rule): Search decides what the view shows, Filter narrows it; both in the header,
+// each with its own Clear. Pressed on Game Assets' title bar, as a modder does.
+const assetsHeader = () => evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; return p?.querySelector('.pane-header .description')?.textContent.trim() ?? ""; })()`);
+const assetsAction = async (label, text) => {
+  const ok = await evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; p?.querySelector('.pane-header')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); const b = p?.querySelector('.pane-header .action-label[aria-label=' + JSON.stringify(${JSON.stringify(label)}) + ']'); if (b) b.click(); return !!b; })()`);
+  if (ok && text !== undefined) { await sleep(800); await cdp("Input.insertText", { text }); await sleep(300); await key("Enter", "Enter", 13); }
+  await sleep(2000);
+  return ok;
+};
+const sf = {};
+sf.search = await assetsAction("Search...", "smoke");
+sf.searchRows = await assetRows();
+sf.searchHeader = await assetsHeader();
+sf.filter = await assetsAction("Filter...", "second");
+sf.bothRows = await assetRows();
+sf.bothHeader = await assetsHeader();
+sf.clearSearch = await assetsAction("Clear the Search");
+sf.filterHeader = await assetsHeader();
+sf.clearFilter = await assetsAction("Clear the Filter");
+sf.clearHeader = await assetsHeader();
+log("search and filter", JSON.stringify(sf));
+const sfOk = sf.search && sf.filter && sf.clearSearch && sf.clearFilter
+  && sf.searchRows.some((r) => r.startsWith("smoke_event")) && sf.searchRows.some((r) => r.startsWith("smoke_second")) && sf.searchHeader === "search: smoke"
+  && sf.bothRows.some((r) => r.startsWith("smoke_second")) && !sf.bothRows.some((r) => r.startsWith("smoke_event")) && sf.bothHeader === "search: smoke · filter: second"
+  && sf.filterHeader === "filter: second" && sf.clearHeader === "";
+if (!sfOk) finish(false, "Game Assets' Search and Filter did not decide and narrow the view as the rule says");
+await assetsAction("Filter...", "judy");
 const rowsFiltered = await assetRows();
 const added = await clickAsset("judy_smoke_f_000000000000002a.wem", ".action-label[aria-label='Add to the Open Sound'], .action-label[title='Add to the Open Sound']");
 await sleep(1200);

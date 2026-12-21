@@ -159,6 +159,17 @@ export function libraryFolder(root: string, rel = ""): LibraryFolder {
   return out;
 }
 
+/**
+ * Whether a Library folder holds, at any depth, a sound (an item's title or a plain file's name, after its folder
+ * path, with /) that the test takes: the Library view's Filter keeps the folders on the way to a match.
+ */
+export function libraryMatches(root: string, rel: string, test: (rel: string) => boolean, depth = 0): boolean {
+  const f = libraryFolder(root, rel);
+  const at = (name: string) => (f.rel ? `${f.rel}/${name}` : name);
+  if (f.sounds.some((s) => test(at(s.title))) || f.files.some((x) => test(at(x.name)))) return true;
+  return depth < 16 && f.folders.some((x) => libraryMatches(root, x.rel, test, depth + 1));
+}
+
 /** Every sound item in the Library. */
 export function librarySounds(root: string, cap = 5000): LibrarySound[] {
   const out: LibrarySound[] = [];

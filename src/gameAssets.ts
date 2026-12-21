@@ -6,15 +6,18 @@
 //                  vo_rewinded, for the languages installed; big folders grouped by name parts (judy, judy_q307)
 //   Music and streamed sounds  base\sound\soundbanks\media: Wwise's streamed .wem files, named by number
 // A click plays the sound in the Hear panel; inline, Open in EDGEwave, Add to the Open Sound, Copy Name.
-// Filter takes words and wildcards (src/assetTree.ts) and searches all three. Folders come from REDcode's
-// REDbridge (archive.tree, archive.search), one level per request.
+// Filter and Search, as every EDGE tool's views have them (src/viewQuery.ts): Search finds by loose words, in an
+// event's name or its tags and in file names, and decides what the view shows; Filter narrows that to the exact words
+// or * pattern typed, keeping the tree. Folders come from REDcode's REDbridge (archive.tree, archive.search), one level
+// per request; with a filter or a search, the voice lines' folders are those holding a hit.
 
 import * as vscode from "vscode";
-import { compileFilter, formatSize, groupByParts, isAudioFile, isVoiceFolder, type AssetFilter } from "./assetTree";
+import { formatSize, groupByParts, isAudioFile, isVoiceFolder } from "./assetTree";
 import { looksLikeVoice, type Source } from "./doc";
 import type { SoundEditorProvider } from "./editor";
 import { redcode, type GameFileInfo, type SoundEventInfo, type SoundRef } from "./redcode";
 import { eventNotes, type SoundEvents } from "./soundEvents";
+import { ViewQuery } from "./viewQuery";
 
 /** A sound effect event, named from the game's list when REDcode's index has no name. */
 interface SfxEvent {
@@ -26,6 +29,17 @@ interface SfxEvent {
 }
 
 type Root = "sfx" | "voice" | "media";
+
+/** What the view shows with a search or a filter on: each list after the filter, and how many the search gave before it. */
+interface Found {
+  events: SfxEvent[];
+  voice: GameFileInfo[];
+  media: GameFileInfo[];
+  capped: boolean;
+  /** Too few letters to look through the files. */
+  short: boolean;
+  before: { events: number; voice: number; media: number };
+}
 
 export type AssetNode =
   | { kind: "root"; root: Root }
@@ -40,7 +54,7 @@ export type AssetNode =
   | { kind: "note"; id: string; text: string };
 
 const MediaFolder = "base\\sound\\soundbanks\\media";
-/** The most files the filter's search returns: the bridge's own limit. */
+/** The most files one of the bridge's searches returns: its own limit. */
 const SearchCap = 5000;
 const Most = 400;
 
@@ -52,8 +66,11 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
   readonly onDidChangeTreeData = this.changed.event;
   private sfxEvents?: Promise<SfxEvent[]>;
   private readonly folders = new Map<string, Promise<GameFileInfo[]>>();
-  private filter?: AssetFilter;
-  private found?: Promise<{ events: SfxEvent[]; voice: GameFileInfo[]; media: GameFileInfo[]; capped: boolean }>;
+  readonly query = new ViewQuery("gameAssets", "the game's sounds", () => {
+    this.found = undefined;
+    this.changed.fire(undefined);
+  });
+  private found?: Promise<Found>;
 
   constructor(
     private readonly events: SoundEvents,
@@ -68,15 +85,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
   }
 
   get pattern(): string | undefined {
-    return this.filter?.pattern;
-  }
-
-  /** Sets the filter (undefined or empty clears it). */
-  setFilter(pattern: string | undefined): void {
-    this.filter = pattern ? compileFilter(pattern) : undefined;
-    this.found = undefined;
-    void vscode.commands.executeCommand("setContext", "edgewave.gameAssetsFiltered", !!this.filter);
-    this.changed.fire(undefined);
+    return this.query.filter?.pattern;
   }
 
   private async bridge() {
@@ -117,23 +126,43 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
     return p;
   }
 
-  /** What the filter finds: sound effect events by name or hash, .wem files through the bridge's search. */
-  private search(f: AssetFilter) {
+  /**
+   * What the view shows with a search or a filter on. Events: the search's hits (by name, tags or hash), best first,
+   * or all; then the filter's exact words. Files: what the bridge's search finds for each searched word (or the
+   * filter's longest fragment), then the filter's exact words.
+   */
+  private results(): Promise<Found> {
     this.found ??= (async () => {
-      const events = (await this.sfx().catch(() => [])).filter((e) => f.test(e.name) || f.seed === String(e.hash) || e.sounds.some((s) => String(s) === f.seed));
-      let voice: GameFileInfo[] = [];
-      let media: GameFileInfo[] = [];
+      const { search, filter } = this.query;
+      const all = await this.sfx().catch(() => []);
+      const scored = search ? all.map((e) => ({ e, n: search.score(e.name, e.tags) + (search.words.includes(String(e.hash)) || e.sounds.some((x) => search.words.includes(String(x))) ? 1 : 0) })).filter((x) => x.n > 0) : [];
+      const base = search ? scored.sort((a, b) => b.n - a.n || a.e.name.localeCompare(b.e.name)).map((x) => x.e) : all;
+      const events = filter ? base.filter((e) => filter.test(e.name) || filter.seed === String(e.hash) || e.sounds.some((x) => String(x) === filter.seed)) : base;
+      const seeds = search ? search.words.filter((w) => w.length >= 2).slice(0, 4) : filter && filter.seed.length >= 2 ? [filter.seed] : [];
+      let files: GameFileInfo[] = [];
       let capped = false;
-      if (f.seed.length >= 2) {
-        const r = await (await this.bridge()).search(f.seed, SearchCap);
-        capped = r.total > r.items.length;
-        const audio = r.items.filter((x) => isAudioFile(x.name) && f.test(x.name));
-        media = audio.filter((x) => x.name.toLowerCase().startsWith(MediaFolder));
-        voice = audio.filter((x) => !x.name.toLowerCase().startsWith(MediaFolder));
+      if (seeds.length) {
+        const b = await this.bridge();
+        const seen = new Set<string>();
+        for (const seed of seeds) {
+          const r = await b.search(seed, SearchCap);
+          capped ||= r.total > r.items.length;
+          for (const x of r.items) if (isAudioFile(x.name) && !seen.has(x.name.toLowerCase())) (seen.add(x.name.toLowerCase()), files.push(x));
+        }
       }
-      return { events, voice, media, capped };
+      // Voice lines are under a localization folder; every other .wem (the soundbanks' media, Phantom Liberty's too) goes with the music.
+      const isMedia = (x: GameFileInfo) => !/^(base|ep1)\\localization\\/i.test(x.name);
+      const before = { events: base.length, voice: files.filter((x) => !isMedia(x)).length, media: files.filter(isMedia).length };
+      if (filter) files = files.filter((x) => filter.test(x.name));
+      return { events, voice: files.filter((x) => !isMedia(x)), media: files.filter(isMedia), capped, short: !seeds.length, before };
     })();
     return this.found;
+  }
+
+  /** The hit files under a folder of the voice lines (base\localization, a language, or a vo folder). */
+  private async voiceHits(folder: string): Promise<GameFileInfo[]> {
+    const p = folder.toLowerCase() + "\\";
+    return (await this.results()).voice.filter((x) => x.name.toLowerCase().startsWith(p));
   }
 
   async getChildren(n?: AssetNode): Promise<AssetNode[]> {
@@ -146,17 +175,21 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
 
   private async children(n?: AssetNode): Promise<AssetNode[]> {
     if (!n) return (["sfx", "voice", "media"] as Root[]).map((root) => ({ kind: "root", root }));
-    const f = this.filter;
+    const q = this.query;
     switch (n.kind) {
       case "root": {
-        if (f) {
-          const r = await this.search(f);
-          if (n.root === "sfx") return this.sfxLevel(r.events, "") ?? [{ kind: "note", id: "none:sfx", text: "No sound effect event matches" }];
-          const list = n.root === "voice" ? r.voice : r.media;
-          if (f.seed.length < 2) return [{ kind: "note", id: `short:${n.root}`, text: "Type at least two letters to search the files" }];
-          const out = this.fileLevel(list, `filter:${n.root}`, "", true);
-          if (r.capped) out.push({ kind: "note", id: `capped:${n.root}`, text: `The search stopped at ${SearchCap} files: narrow the filter to see the rest` });
-          return out.length ? out : [{ kind: "note", id: `none:${n.root}`, text: "No file matches" }];
+        if (q.active) {
+          const r = await this.results();
+          if (n.root === "sfx") return this.sfxLevel(r.events, "") ?? [{ kind: "note", id: "none:sfx", text: q.emptyNote(r.before.events, "sound effect") ?? "No sound effect" }];
+          if (r.short) return [{ kind: "note", id: `short:${n.root}`, text: "Type at least two letters to look through the files" }];
+          const capped: AssetNode[] = r.capped ? [{ kind: "note", id: `capped:${n.root}`, text: `A search stopped at ${SearchCap.toLocaleString("en-US")} files: add a word to see the rest` }] : [];
+          if (n.root === "media") {
+            const out = this.fileLevel(r.media, "found:media", "", true);
+            return out.length ? [...out, ...capped] : [{ kind: "note", id: "none:media", text: q.emptyNote(r.before.media, "music or streamed sound") ?? "None" }, ...capped];
+          }
+          const roots = (["base\\localization", "ep1\\localization"] as const).filter((p) => r.voice.some((x) => x.name.toLowerCase().startsWith(p)));
+          if (!roots.length) return [{ kind: "note", id: "none:voice", text: q.emptyNote(r.before.voice, "voice line") ?? "None" }, ...capped];
+          return [...roots.map((p): AssetNode => ({ kind: "voiceRoot", path: p, label: p.startsWith("ep1") ? "Phantom Liberty" : "Base game" })), ...capped];
         }
         if (n.root === "sfx") return this.sfxLevel(await this.sfx(), "") ?? [];
         if (n.root === "media") return this.fileLevel(await this.files(MediaFolder), MediaFolder, "");
@@ -166,10 +199,16 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         ];
       }
       case "sfxGroup":
-        return this.sfxLevel(f ? (await this.search(f)).events : await this.sfx(), n.prefix) ?? [];
+        return this.sfxLevel(q.active ? (await this.results()).events : await this.sfx(), n.prefix) ?? [];
       case "event":
         return n.event.sounds.map((soundHash, index) => ({ kind: "variation", event: n.event, soundHash, index }));
       case "voiceRoot": {
+        if (q.active) {
+          // The languages holding a hit, then their vo folders: the tree the view has without a query, narrowed.
+          const hits = await this.voiceHits(n.path);
+          const langs = [...new Set(hits.map((x) => x.name.split("\\")[2]))].sort();
+          return langs.map((name): AssetNode => ({ kind: "language", path: `${n.path}\\${name}`, name, files: hits.filter((x) => x.name.split("\\")[2] === name).length }));
+        }
         const b = await this.bridge();
         const langs = (await b.tree(n.path)).folders;
         // Only the languages with voice lines installed (their vo folders).
@@ -183,13 +222,20 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         return out.length ? out : [{ kind: "note", id: `novoice:${n.path}`, text: "No voice lines installed here" }];
       }
       case "language":
+        if (q.active) {
+          const hits = await this.voiceHits(n.path);
+          const vo = [...new Set(hits.map((x) => x.name.split("\\")[3]))].sort();
+          return vo.map((name): AssetNode => ({ kind: "folder", path: `${n.path}\\${name}`, name, files: hits.filter((x) => x.name.split("\\")[3] === name).length }));
+        }
         return (await (await this.bridge()).tree(n.path)).folders.filter((x) => isVoiceFolder(x.name)).map((x) => ({ kind: "folder", path: x.path, name: x.name, files: x.files }));
       case "folder":
+        if (q.active) return this.fileLevel((await this.voiceHits(n.path)).filter((x) => x.name.split("\\").length === n.path.split("\\").length + 1), `found:${n.path}`, "");
         return this.fileLevel(await this.files(n.path), n.path, "");
       case "fileGroup": {
-        if (n.folder.startsWith("filter:")) {
-          const r = await this.search(f!);
-          return this.fileLevel(n.folder === "filter:media" ? r.media : r.voice, n.folder, n.prefix, true);
+        if (n.folder.startsWith("found:")) {
+          const where = n.folder.slice("found:".length);
+          const list = where === "media" ? (await this.results()).media : (await this.voiceHits(where)).filter((x) => x.name.split("\\").length === where.split("\\").length + 1);
+          return this.fileLevel(list, n.folder, n.prefix, where === "media");
         }
         return this.fileLevel(await this.files(n.folder), n.folder, n.prefix);
       }
@@ -214,26 +260,25 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
 
   getTreeItem(n: AssetNode): vscode.TreeItem {
     const C = vscode.TreeItemCollapsibleState;
-    const open = this.filter ? C.Expanded : C.Collapsed;
+    const open = this.query.active ? C.Expanded : C.Collapsed;
     switch (n.kind) {
       case "root": {
         const label = { sfx: "Sound effects", voice: "Voice lines", media: "Music and streamed sounds" }[n.root];
-        const item = new vscode.TreeItem(label, this.filter ? C.Expanded : C.Collapsed);
-        item.id = `root:${n.root}:${this.filter?.pattern ?? ""}`;
+        const item = new vscode.TreeItem(label, this.query.active ? C.Expanded : C.Collapsed);
+        item.id = `root:${n.root}:${this.query.stamp}`;
         item.iconPath = new vscode.ThemeIcon({ sfx: "symbol-event", voice: "comment", media: "music" }[n.root]);
         item.tooltip = {
           sfx: "The game's sound effects by event (REDcode's sound index): each event's variations. A quest, scene or script plays an event by its name",
           voice: "Spoken lines (.wem), by language, for the languages installed. The game names them <speaker>_<quest>_f_<id> (m for male V)",
           media: "Wwise's streamed sounds (.wem in base\\sound\\soundbanks\\media), mostly music and long sounds, named by number",
         }[n.root];
-        if (this.filter) item.description = `filter: ${this.filter.pattern}`;
         return item;
       }
       case "sfxGroup":
       case "fileGroup": {
         // The shared start of the names inside, in full; the count after it, which the view cuts first when narrow.
         const item = new vscode.TreeItem(n.prefix, open);
-        item.id = `${n.kind}:${n.kind === "fileGroup" ? n.folder : ""}:${n.prefix}:${this.filter?.pattern ?? ""}`;
+        item.id = `${n.kind}:${n.kind === "fileGroup" ? n.folder : ""}:${n.prefix}:${this.query.stamp}`;
         item.description = `${n.count.toLocaleString("en-US")} ${n.kind === "sfxGroup" ? "events" : "files"}`;
         item.tooltip = `${n.count.toLocaleString("en-US")} ${n.kind === "sfxGroup" ? "events" : "files"} whose names start with ${n.prefix}_`;
         item.iconPath = new vscode.ThemeIcon("folder");
@@ -242,7 +287,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       case "event": {
         const e = n.event;
         const item = new vscode.TreeItem(e.name, e.sounds.length > 1 ? C.Collapsed : C.None);
-        item.id = `event:${e.hash}:${this.filter?.pattern ?? ""}`;
+        item.id = `event:${e.hash}:${this.query.stamp}`;
         item.description = `${e.sounds.length} variation${e.sounds.length === 1 ? "" : "s"}${e.named ? "" : " · no name"}`;
         item.tooltip = `${e.name}\nevent ${e.hash}${e.tags.length ? `\n${e.tags.join(", ")}` : ""}\nClick to hear it`;
         item.iconPath = new vscode.ThemeIcon("symbol-event");
@@ -252,7 +297,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       }
       case "variation": {
         const item = new vscode.TreeItem(`Variation ${n.index + 1}`, C.None);
-        item.id = `variation:${n.event.hash}:${n.soundHash}:${this.filter?.pattern ?? ""}`;
+        item.id = `variation:${n.event.hash}:${n.soundHash}:${this.query.stamp}`;
         item.description = String(n.soundHash);
         item.tooltip = `Sound ${n.soundHash} of ${n.event.name}\nClick to hear it`;
         item.iconPath = new vscode.ThemeIcon("pulse");
@@ -261,21 +306,21 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         return item;
       }
       case "voiceRoot": {
-        const item = new vscode.TreeItem(n.label, C.Collapsed);
-        item.id = `voiceRoot:${n.path}`;
+        const item = new vscode.TreeItem(n.label, this.query.active ? C.Expanded : C.Collapsed);
+        item.id = `voiceRoot:${n.path}:${this.query.stamp}`;
         item.iconPath = new vscode.ThemeIcon("folder");
         return item;
       }
       case "language": {
-        const item = new vscode.TreeItem(n.name, C.Collapsed);
-        item.id = `language:${n.path}`;
+        const item = new vscode.TreeItem(n.name, this.query.active ? C.Expanded : C.Collapsed);
+        item.id = `language:${n.path}:${this.query.stamp}`;
         item.description = `${n.files.toLocaleString("en-US")} lines`;
         item.iconPath = new vscode.ThemeIcon("globe");
         return item;
       }
       case "folder": {
-        const item = new vscode.TreeItem(n.name, C.Collapsed);
-        item.id = `folder:${n.path}`;
+        const item = new vscode.TreeItem(n.name, this.query.active ? C.Expanded : C.Collapsed);
+        item.id = `folder:${n.path}:${this.query.stamp}`;
         item.description = n.files.toLocaleString("en-US");
         item.tooltip = n.path;
         item.iconPath = new vscode.ThemeIcon("folder");
@@ -283,7 +328,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       }
       case "file": {
         const item = new vscode.TreeItem(baseName(n.file.name), C.None);
-        item.id = `file:${n.file.name}:${this.filter?.pattern ?? ""}`;
+        item.id = `file:${n.file.name}:${this.query.stamp}`;
         item.description = n.inFilter ? `${formatSize(n.file.size)} · ${folderOf(n.file.name)}` : formatSize(n.file.size);
         item.tooltip = `${n.file.name}\n${formatSize(n.file.size)} in ${n.file.archive}\nClick to hear it`;
         item.iconPath = new vscode.ThemeIcon(looksLikeVoice(n.file.name) ? "comment" : "pulse");
@@ -391,12 +436,11 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
     vscode.window.setStatusBarMessage(`EDGEwave: copied ${text}`, 3000);
   }
 
-  async askFilter(): Promise<void> {
-    const v = await vscode.window.showInputBox({
-      title: "Filter the game's sounds",
-      prompt: "Words that must all be in the name (judy q307), or a pattern with * and ? (*_q307_f_*)",
-      value: this.filter?.pattern ?? "",
-    });
-    if (v !== undefined) this.setFilter(v.trim() || undefined);
+  askFilter(): Promise<void> {
+    return this.query.askFilter();
+  }
+
+  askSearch(): Promise<void> {
+    return this.query.askSearch("Finds by loose words, any of which may match: in a sound effect's name or its tags (katana, melee, door), and in file names (judy, q307). Filter then narrows the hits");
   }
 }
