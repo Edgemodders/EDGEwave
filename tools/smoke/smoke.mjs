@@ -98,6 +98,11 @@ const rednodeServer = http.createServer((req, res) => {
 await new Promise((r) => rednodeServer.listen(0, "127.0.0.1", r));
 fs.writeFileSync(path.join(T, "rednode-editor.json"), JSON.stringify({ port: rednodeServer.address().port, token: "smoke-run", pid: process.pid, version: "0.43.0" }));
 fs.mkdirSync(path.join(UD, "User"), { recursive: true });
+// The REDnode HUD theme for the pictures (the owner's rule, 2026-12-20: every picture of the editor wears it). Loaded
+// from REDcode's checkout beside this repo, else the copy in the modder's own VS Code: nothing is downloaded.
+const hud = [path.join(repo, "..", "REDcode", "extensions", "rednode-hud-theme"),
+  ...(() => { try { const d = path.join(os.homedir(), ".vscode", "extensions"); return fs.readdirSync(d).filter((n) => n.startsWith("edgemodders.rednode-hud-theme-")).sort().reverse().map((n) => path.join(d, n)); } catch { return []; } })(),
+].find((d) => fs.existsSync(path.join(d, "package.json")));
 // Custom dialogs, so the clone consent's modal is in the page and can be clicked. No chat panel or AI
 // features: newer VS Code opens Copilot Chat beside the editor, and its input took the keys meant for quick picks.
 fs.writeFileSync(path.join(UD, "User", "settings.json"), JSON.stringify({
@@ -105,7 +110,9 @@ fs.writeFileSync(path.join(UD, "User", "settings.json"), JSON.stringify({
   "window.dialogStyle": "custom",
   "chat.disableAIFeatures": true,
   "workbench.secondarySideBar.defaultVisibility": "hidden",
+  ...(hud ? { "workbench.colorTheme": "REDnode HUD" } : {}),
 }));
+log("theme", hud ?? "none found: the pictures are in VS Code's default theme");
 
 // An EDGE Library of the smoke's own (through EDGE_LIBRARY_CONFIG, never the modder's), holding one sound,
 // Doors/Door.sound.asset, as Add to Library writes it, beside another tool's item EDGEwave does not show.
@@ -124,7 +131,7 @@ const exe = await downloadAndUnzipVSCode({ version: "stable", cachePath: path.jo
 // EDGEwave's own folder (the event index, the MCP server, the Desk) in the smoke folder, never the modder's.
 const env = { ...process.env, VSCODE_PORTABLE: P, EDGEWAVE_HOME: path.join(T, "home"), EDGEWAVE_REDNODE_EDITOR: path.join(T, "rednode-editor.json"), EDGE_LIBRARY_CONFIG: path.join(T, "edge-library.json") }; delete env.ELECTRON_RUN_AS_NODE;
 const code = spawn(exe, ["--new-window", "--user-data-dir", UD, "--extensions-dir", path.join(T, "ex"), "--disable-extensions",
-  "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), "--remote-debugging-port=0", "--force-device-scale-factor=1.5",
+  "--extensionDevelopmentPath", repo, "--extensionDevelopmentPath", path.join(T, "stub"), ...(hud ? ["--extensionDevelopmentPath", hud] : []), "--remote-debugging-port=0", "--force-device-scale-factor=1.5",
   "--skip-welcome", "--skip-release-notes", "--disable-workspace-trust", path.join(T, "proj")], { env, stdio: "ignore" });
 const finish = (ok, msg) => { log(ok ? "PASS" : "FAIL", msg); code.kill(); process.exit(ok ? 0 : 1); };
 setTimeout(() => finish(false, "timed out"), 240000 * slow);
