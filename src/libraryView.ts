@@ -75,7 +75,8 @@ export class LibraryView implements vscode.TreeDataProvider<LibraryNode> {
       ...here.sounds.filter((s) => keep(relOf(s.title))).map((sound) => ({ kind: "sound" as const, sound })),
       ...here.files.filter((x) => keep(relOf(x.name))).map((x) => ({ kind: "file" as const, file: x.file, name: x.name })),
     ];
-    if (!node && f && !out.length) out.push({ kind: "line", label: this.query.emptyNote(1, "sound")!, icon: "filter", tooltip: root });
+    const hidden = !node && f && !out.length && libraryMatches(root, "", () => true) ? this.query.emptyNote(1, "sound") : undefined;
+    if (hidden) out.push({ kind: "line", label: hidden, icon: "filter", tooltip: root });
     else if (!node && !out.length) out.push({ kind: "line", label: "No sounds yet", detail: "Add to Library from the Desk", icon: "info", tooltip: root });
     return out;
   }

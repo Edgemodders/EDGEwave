@@ -224,7 +224,10 @@ export class ProjectView implements vscode.TreeDataProvider<Node> {
       const s = await this.sounds();
       const f = this.query.filter;
       if (typeof s !== "string" && f) {
-        const kept = s.filter((x) => f.test(x.kind === "named" ? `${x.name}\\${x.file ?? ""}` : `${x.label}\\${x.file}`));
+        // By name, and by its file's path in the project.
+        const dir = this.where()?.dir ?? "";
+        const rel = (file: string | undefined) => (file ? path.relative(dir, path.isAbsolute(file) ? file : path.join(dir, file)) : "");
+        const kept = s.filter((x) => f.test(x.kind === "named" ? `${x.name}\\${rel(x.file)}` : `${x.label}\\${rel(x.file)}`));
         return kept.length ? kept : [{ kind: "note", group: "sounds", text: s.length ? this.query.emptyNote(s.length, "sound")! : "None yet: Add to Project in a mix puts it here" }];
       }
       if (typeof s !== "string" && s.length) return s;
@@ -232,7 +235,8 @@ export class ProjectView implements vscode.TreeDataProvider<Node> {
     }
     const all = await this.mixes();
     const f = this.query.filter;
-    const mixes = f ? all.filter((r) => f.test(`${r.name}\\${r.uri.fsPath}`)) : all;
+    // By name, and by its path in the open folder.
+    const mixes = f ? all.filter((r) => f.test(`${r.name}\\${vscode.workspace.asRelativePath(r.uri, false)}`)) : all;
     if (f && all.length && !mixes.length) return [{ kind: "note", group: "mixes", text: this.query.emptyNote(all.length, "mix")! }];
     return mixes.length ? mixes : [{ kind: "note", group: "mixes", text: "No mixes in the open folder: + makes one" }];
   }

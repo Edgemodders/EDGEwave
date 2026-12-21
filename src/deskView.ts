@@ -4,6 +4,7 @@
 // With neither, the view shows its welcome text (package.json).
 
 import * as fs from "node:fs";
+import * as path from "node:path";
 import * as vscode from "vscode";
 import { deskDir, deskVersion, isInside, listDesk, type SoundItem } from "./desk";
 import { debounced, folderOf, mixItem, readMix, same, type MixRow } from "./mixRow";
@@ -110,7 +111,9 @@ export class DeskView implements vscode.TreeDataProvider<Node> {
     if (node.kind !== "group") return [];
     const all: (MixRow | DeskRow)[] = node.group === "desk" ? this.deskRows() : await this.recentRows();
     const f = this.query.filter;
-    const items = f ? all.filter((r) => f.test(`${r.name}\\${r.uri.fsPath}`)) : all;
+    // A Desk mix by its name; a Recent one by its name and its folder's name.
+    const text = (r: MixRow | DeskRow) => (isDeskRow(r) ? r.name : `${r.name}\\${path.basename(path.dirname(r.uri.fsPath))}`);
+    const items = f ? all.filter((r) => f.test(text(r))) : all;
     if (items.length) return items;
     const hidden = all.length ? this.query.emptyNote(all.length, "mix") : undefined;
     if (hidden) return [{ kind: "note", group: node.group, text: hidden }];

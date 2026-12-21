@@ -296,6 +296,12 @@ export function registerDeskCommands(context: vscode.ExtensionContext, o: { desk
     if (!root) return void vscode.window.showInformationMessage("EDGEwave: no EDGE Library is set, or its folder is missing (the Library view's Set the Library Folder).");
     const found = soundById(root, item.asset!.id) ?? librarySounds(root).find((s) => s.rel === linked.path);
     if (!found) return void vscode.window.showInformationMessage(`EDGEwave: ${item.title}'s Library copy is gone from ${linked.path}. Add to Library puts it there again.`);
+    // A filter that hides it would leave nothing to select: it goes, and the status bar says so.
+    const f = library.query.filter;
+    if (f && !f.test(`${found.rel.split("/").slice(0, -1).join("/")}/${found.title}`.replace(/^\//, ""))) {
+      library.query.setFilter(undefined);
+      vscode.window.setStatusBarMessage(`EDGEwave: the Library's filter “${f.pattern}” hid ${found.title}, so it was cleared`, 5000);
+    }
     await vscode.commands.executeCommand("edgewave.library.focus");
     await libraryTree.reveal({ kind: "sound", sound: found }, { select: true, focus: true, expand: true });
   });

@@ -138,7 +138,8 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       const scored = search ? all.map((e) => ({ e, n: search.score(e.name, e.tags) + (search.words.includes(String(e.hash)) || e.sounds.some((x) => search.words.includes(String(x))) ? 1 : 0) })).filter((x) => x.n > 0) : [];
       const base = search ? scored.sort((a, b) => b.n - a.n || a.e.name.localeCompare(b.e.name)).map((x) => x.e) : all;
       const events = filter ? base.filter((e) => filter.test(e.name) || filter.seed === String(e.hash) || e.sounds.some((x) => String(x) === filter.seed)) : base;
-      const seeds = search ? search.words.filter((w) => w.length >= 2).slice(0, 4) : filter && filter.seed.length >= 2 ? [filter.seed] : [];
+      const words = search ? search.words.filter((w) => w.length >= 2) : [];
+      const seeds = [...new Set([...words, ...(filter && filter.seed.length >= 2 ? [filter.seed] : [])])];
       let files: GameFileInfo[] = [];
       let capped = false;
       if (seeds.length) {
@@ -147,14 +148,21 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         for (const seed of seeds) {
           const r = await b.search(seed, SearchCap);
           capped ||= r.total > r.items.length;
-          for (const x of r.items) if (isAudioFile(x.name) && !seen.has(x.name.toLowerCase())) (seen.add(x.name.toLowerCase()), files.push(x));
+          for (const x of r.items) {
+            const name = x.name.toLowerCase();
+            if (!isAudioFile(x.name) || seen.has(name) || (search && !words.some((w) => name.includes(w)))) continue;
+            seen.add(name);
+            files.push(x);
+          }
         }
       }
-      // Voice lines are under a localization folder; every other .wem (the soundbanks' media, Phantom Liberty's too) goes with the music.
-      const isMedia = (x: GameFileInfo) => !/^(base|ep1)\\localization\\/i.test(x.name);
-      const before = { events: base.length, voice: files.filter((x) => !isMedia(x)).length, media: files.filter(isMedia).length };
+      // The places the view has without a query, so a query only narrows it: voice lines under a localization folder,
+      // music and streamed sounds in the media folder itself. Any other .wem is not in the view.
+      const isVoice = (x: GameFileInfo) => /^(base|ep1)\\localization\\/i.test(x.name);
+      const isMedia = (x: GameFileInfo) => x.name.toLowerCase().startsWith(MediaFolder + "\\") && !x.name.slice(MediaFolder.length + 1).includes("\\");
+      const before = { events: base.length, voice: files.filter(isVoice).length, media: files.filter(isMedia).length };
       if (filter) files = files.filter((x) => filter.test(x.name));
-      return { events, voice: files.filter((x) => !isMedia(x)), media: files.filter(isMedia), capped, short: !seeds.length, before };
+      return { events, voice: files.filter(isVoice), media: files.filter(isMedia), capped, short: !seeds.length, before };
     })();
     return this.found;
   }
@@ -182,13 +190,16 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
           const r = await this.results();
           if (n.root === "sfx") return this.sfxLevel(r.events, "") ?? [{ kind: "note", id: "none:sfx", text: q.emptyNote(r.before.events, "sound effect") ?? "No sound effect" }];
           if (r.short) return [{ kind: "note", id: `short:${n.root}`, text: "Type at least two letters to look through the files" }];
-          const capped: AssetNode[] = r.capped ? [{ kind: "note", id: `capped:${n.root}`, text: `A search stopped at ${SearchCap.toLocaleString("en-US")} files: add a word to see the rest` }] : [];
+          // With a filter alone, the files counted before it come from a search for its own words, but the full lists
+          // are never empty: so the filter is what emptied them.
+          const filesBefore = (n: number) => (q.search ? n : 1);
+          const capped: AssetNode[] = r.capped ? [{ kind: "note", id: `capped:${n.root}`, text: `A search stopped at ${SearchCap.toLocaleString("en-US")} files: a longer word, or a filter, shows the rest` }] : [];
           if (n.root === "media") {
             const out = this.fileLevel(r.media, "found:media", "", true);
-            return out.length ? [...out, ...capped] : [{ kind: "note", id: "none:media", text: q.emptyNote(r.before.media, "music or streamed sound") ?? "None" }, ...capped];
+            return out.length ? [...out, ...capped] : [{ kind: "note", id: "none:media", text: q.emptyNote(filesBefore(r.before.media), "music or streamed sound") ?? "None" }, ...capped];
           }
           const roots = (["base\\localization", "ep1\\localization"] as const).filter((p) => r.voice.some((x) => x.name.toLowerCase().startsWith(p)));
-          if (!roots.length) return [{ kind: "note", id: "none:voice", text: q.emptyNote(r.before.voice, "voice line") ?? "None" }, ...capped];
+          if (!roots.length) return [{ kind: "note", id: "none:voice", text: q.emptyNote(filesBefore(r.before.voice), "voice line") ?? "None" }, ...capped];
           return [...roots.map((p): AssetNode => ({ kind: "voiceRoot", path: p, label: p.startsWith("ep1") ? "Phantom Liberty" : "Base game" })), ...capped];
         }
         if (n.root === "sfx") return this.sfxLevel(await this.sfx(), "") ?? [];

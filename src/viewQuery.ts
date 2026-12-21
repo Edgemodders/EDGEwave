@@ -71,6 +71,8 @@ export class ViewQuery {
     const s = this.search?.text, f = this.filter?.pattern;
     if (s && !hits) return `No ${none} matches the search “${s}”`;
     if (f && s) return `The filter “${f}” hides all ${hits} of the search's hits`;
+    // An empty list with nothing in it to hide: the filter did not empty it.
+    if (f && !hits) return undefined;
     if (f) return `The filter “${f}” hides every ${none} here`;
     return undefined;
   }
