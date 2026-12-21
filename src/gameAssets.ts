@@ -59,6 +59,18 @@ const SearchCap = 5000;
 const Most = 400;
 
 const baseName = (p: string) => p.split("\\").pop() ?? p;
+
+/** A row's key for its open state, the same with or without a query (src/viewQuery.ts). */
+export function openKey(n: AssetNode): string | undefined {
+  switch (n.kind) {
+    case "root": return `root:${n.root}`;
+    case "sfxGroup": return `sfxGroup:${n.prefix}`;
+    case "fileGroup": return `fileGroup:${n.folder}:${n.prefix}`;
+    case "event": return `event:${n.event.hash}`;
+    case "voiceRoot": case "language": case "folder": return `${n.kind}:${n.path.toLowerCase()}`;
+    default: return undefined;
+  }
+}
 const folderOf = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf("\\")));
 
 export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
@@ -279,11 +291,10 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
 
   getTreeItem(n: AssetNode): vscode.TreeItem {
     const C = vscode.TreeItemCollapsibleState;
-    const open = this.query.active ? C.Expanded : C.Collapsed;
     switch (n.kind) {
       case "root": {
         const label = { sfx: "Sound effects", voice: "Voice lines", media: "Music and streamed sounds" }[n.root];
-        const item = new vscode.TreeItem(label, this.query.active ? C.Expanded : C.Collapsed);
+        const item = new vscode.TreeItem(label, this.query.state(openKey(n)!));
         item.id = `root:${n.root}:${this.query.stamp}`;
         item.iconPath = new vscode.ThemeIcon({ sfx: "symbol-event", voice: "comment", media: "music" }[n.root]);
         item.tooltip = {
@@ -296,7 +307,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       case "sfxGroup":
       case "fileGroup": {
         // The shared start of the names inside, in full; the count after it, which the view cuts first when narrow.
-        const item = new vscode.TreeItem(n.prefix, open);
+        const item = new vscode.TreeItem(n.prefix, this.query.state(openKey(n)!));
         item.id = `${n.kind}:${n.kind === "fileGroup" ? n.folder : ""}:${n.prefix}:${this.query.stamp}`;
         item.description = `${n.count.toLocaleString("en-US")} ${n.kind === "sfxGroup" ? "events" : "files"}`;
         item.tooltip = `${n.count.toLocaleString("en-US")} ${n.kind === "sfxGroup" ? "events" : "files"} whose names start with ${n.prefix}_`;
@@ -305,7 +316,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       }
       case "event": {
         const e = n.event;
-        const item = new vscode.TreeItem(e.name, e.sounds.length > 1 ? C.Collapsed : C.None);
+        const item = new vscode.TreeItem(e.name, e.sounds.length > 1 ? this.query.state(openKey(n)!, C.Collapsed) : C.None);
         item.id = `event:${e.hash}:${this.query.stamp}`;
         item.description = `${e.sounds.length} variation${e.sounds.length === 1 ? "" : "s"}${e.named ? "" : " · no name"}`;
         item.tooltip = `${e.name}\nevent ${e.hash}${e.tags.length ? `\n${e.tags.join(", ")}` : ""}\nClick to hear it`;
@@ -325,20 +336,20 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         return item;
       }
       case "voiceRoot": {
-        const item = new vscode.TreeItem(n.label, this.query.active ? C.Expanded : C.Collapsed);
+        const item = new vscode.TreeItem(n.label, this.query.state(openKey(n)!));
         item.id = `voiceRoot:${n.path}:${this.query.stamp}`;
         item.iconPath = new vscode.ThemeIcon("folder");
         return item;
       }
       case "language": {
-        const item = new vscode.TreeItem(n.name, this.query.active ? C.Expanded : C.Collapsed);
+        const item = new vscode.TreeItem(n.name, this.query.state(openKey(n)!));
         item.id = `language:${n.path}:${this.query.stamp}`;
         item.description = `${n.files.toLocaleString("en-US")} lines`;
         item.iconPath = new vscode.ThemeIcon("globe");
         return item;
       }
       case "folder": {
-        const item = new vscode.TreeItem(n.name, this.query.active ? C.Expanded : C.Collapsed);
+        const item = new vscode.TreeItem(n.name, this.query.state(openKey(n)!));
         item.id = `folder:${n.path}:${this.query.stamp}`;
         item.description = n.files.toLocaleString("en-US");
         item.tooltip = n.path;

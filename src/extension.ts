@@ -6,7 +6,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { makeApi, type EDGEwaveApi } from "./api";
 import { SoundEditorProvider } from "./editor";
-import { GameAssets, type AssetNode } from "./gameAssets";
+import { GameAssets, openKey, type AssetNode } from "./gameAssets";
 import { connectAssistant, installServer, registerWithEditor } from "./mcp";
 import { newDeskSound, newSound, openFile, openSound, ViewType } from "./openSound";
 import type { SoundRef } from "./redcode";
@@ -14,7 +14,7 @@ import { SoundEvents } from "./soundEvents";
 import { listDesk } from "./desk";
 import { registerDeskCommands } from "./deskCommands";
 import { DeskView } from "./deskView";
-import { LibraryView } from "./libraryView";
+import { LibraryView, type LibraryNode } from "./libraryView";
 import { ProjectView, type NamedItem } from "./projectView";
 import { isV, type VoiceLine } from "./voice";
 import { loadRecord } from "./voiceBatch";
@@ -41,7 +41,7 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
   const library = new LibraryView(context);
   // A tree view, not just a provider: Reveal in Library selects a sound in it.
   const libraryTree = vscode.window.createTreeView("edgewave.library", { treeDataProvider: library });
-  library.query.attach(libraryTree as vscode.TreeView<unknown>);
+  library.query.attach(libraryTree as vscode.TreeView<unknown>, (e) => ((e as LibraryNode).kind === "folder" ? `folder:${(e as { rel: string }).rel}` : undefined));
   const editor = new SoundEditorProvider(context, log, voices, (uri) => void desk.remember(uri));
   editor.rendered = (file) => voiceLines.rendered(file);
   const assets = new GameAssets(events, editor);
@@ -112,7 +112,7 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
     vscode.commands.registerCommand("edgewave.revealSound", (n?: NamedItem) => n?.file && vscode.commands.executeCommand("revealInExplorer", vscode.Uri.file(path.join(n.dir, n.file)))),
     vscode.commands.registerCommand("edgewave.voiceLines", () => openRecordedQuest(voiceLines)),
     // Game Assets: the game's sounds only.
-    assets.query.attach(vscode.window.createTreeView("edgewave.gameAssets", { treeDataProvider: assets }) as vscode.TreeView<unknown>),
+    assets.query.attach(vscode.window.createTreeView("edgewave.gameAssets", { treeDataProvider: assets }) as vscode.TreeView<unknown>, (e) => openKey(e as AssetNode)),
     vscode.commands.registerCommand("edgewave.gameAssets.refresh", () => assets.refresh()),
     vscode.commands.registerCommand("edgewave.hearGameSound", (n?: AssetNode) => assets.hear(n)),
     vscode.commands.registerCommand("edgewave.playGameSound", (n?: AssetNode) => assets.play(n)),

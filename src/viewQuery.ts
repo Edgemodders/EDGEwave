@@ -10,6 +10,11 @@ export class ViewQuery {
   filter?: AssetFilter;
   search?: ViewSearch;
   private view?: vscode.TreeView<unknown>;
+  /**
+   * The rows open while no query is on, by a key that does not change with the query. VS Code forgets a row's state
+   * once a filter or a search has hidden it, so the view gives it back (EDGEfx's finding, 2026-12-21).
+   */
+  private readonly open = new Set<string>();
 
   /**
    * `key`: the view's short name, for its context keys (edgewave.<key>Filtered, edgewave.<key>Searched), which show
@@ -21,10 +26,25 @@ export class ViewQuery {
     private readonly changed: () => void,
   ) {}
 
-  attach(view: vscode.TreeView<unknown>): vscode.TreeView<unknown> {
+  /** `keyOf`: a folder row's key, the same with or without a query; undefined for a row with no state to keep. */
+  attach(view: vscode.TreeView<unknown>, keyOf?: (element: unknown) => string | undefined): vscode.TreeView<unknown> {
     this.view = view;
+    if (keyOf) {
+      const keep = (e: { element: unknown }, opened: boolean) => {
+        const key = this.active ? undefined : keyOf(e.element);
+        if (key) opened ? this.open.add(key) : this.open.delete(key);
+      };
+      view.onDidExpandElement((e) => keep(e, true));
+      view.onDidCollapseElement((e) => keep(e, false));
+    }
     this.show();
     return view;
+  }
+
+  /** A folder row's state: open while a query is on (or `whenActive`), else as the modder left it. */
+  state(key: string, whenActive = vscode.TreeItemCollapsibleState.Expanded): vscode.TreeItemCollapsibleState {
+    if (this.active) return whenActive;
+    return this.open.has(key) ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed;
   }
 
   /** Something in the view to narrow or to find: a filter or a search is on. */

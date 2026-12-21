@@ -1062,11 +1062,15 @@ sf.clearSearch = await assetsAction("Clear the Search");
 sf.filterHeader = await assetsHeader();
 sf.clearFilter = await assetsAction("Clear the Filter");
 sf.clearHeader = await assetsHeader();
+// The folders opened before (Sound effects, Voice lines > Base game) are open again once both are cleared: VS Code
+// forgets a row's state while a query hides it, so the view keeps it (EDGEfx's finding, 2026-12-21).
+sf.clearRows = await assetRows();
 log("search and filter", JSON.stringify(sf));
 const sfOk = sf.search && sf.filter && sf.clearSearch && sf.clearFilter
   && sf.searchRows.some((r) => r.startsWith("smoke_event")) && sf.searchRows.some((r) => r.startsWith("smoke_second")) && sf.searchHeader === "search: smoke"
   && sf.bothRows.some((r) => r.startsWith("smoke_second")) && !sf.bothRows.some((r) => r.startsWith("smoke_event")) && sf.bothHeader === "search: smoke · filter: second"
-  && sf.filterHeader === "filter: second" && sf.clearHeader === "";
+  && sf.filterHeader === "filter: second" && sf.clearHeader === ""
+  && sf.clearRows.some((r) => r.startsWith("smoke_event")) && sf.clearRows.some((r) => r.startsWith("en-us"));
 if (!sfOk) finish(false, "Game Assets' Search and Filter did not decide and narrow the view as the rule says");
 await assetsAction("Filter...", "judy");
 const rowsFiltered = await assetRows();

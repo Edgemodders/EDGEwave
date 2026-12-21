@@ -98,7 +98,7 @@ export class LibraryView implements vscode.TreeDataProvider<LibraryNode> {
       return t;
     }
     if (node.kind === "folder") {
-      const t = new vscode.TreeItem(node.name, this.query.filter ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+      const t = new vscode.TreeItem(node.name, this.query.state(`folder:${node.rel}`));
       t.id = `folder:${node.rel}:${this.query.stamp}`;
       t.iconPath = vscode.ThemeIcon.Folder;
       t.contextValue = "edgewave.libFolder";
