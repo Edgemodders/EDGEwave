@@ -110,7 +110,10 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
   const store = !!(await keyStore());
   // An entry EDGEwave 0.2.0 made may hold the key; connecting again replaces it with one that does not.
   const holds = store && claudeHoldsKey();
-  const inEditor = editorMcp() ? "Agents inside this editor already see EDGEwave's tools." : "This editor has no MCP support of its own (VS Code 1.101 or later has), so connect an assistant here.";
+  // Only VS Code's own chat reads the editor's registration, and only while its AI features are on: EDGEkit turns them
+  // off, and Claude Code never reads it (EDGEfx's pattern, 2026-12-21).
+  const chatOn = !!editorMcp() && vscode.workspace.getConfiguration("chat").get<boolean>("disableAIFeatures") !== true;
+  const inEditor = chatOn ? "VS Code's own chat already sees EDGEwave's tools. For any other assistant, pick one below." : "Pick how to connect an assistant to EDGEwave's tools.";
   const picked = await vscode.window.showQuickPick(
     [
       { label: "$(plug) Connect Claude Code", description: "claude mcp add edgewave ...", detail: holds
