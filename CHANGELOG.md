@@ -19,6 +19,7 @@ How to keep it:
 
 **Changed**
 
+- In EDGEkit, a book in EDGEwave's top side bar header opens EDGEwave's wiki front page (EDGEkit's next release; VS Code does not show it)
 - Connect an Assistant: when Claude Code isn't installed, the message also offers **Show Log**, as in the other EDGE tools
 - Game Assets' filter is **Filter...** now, as in every EDGE tool, and its matching voice lines keep their folders (game, language, vo folder). What is on shows in the view's header, such as `search: katana · filter: equip`, and an empty list says whether the search or the filter emptied it
 

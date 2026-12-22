@@ -29,6 +29,9 @@ function activeViewType(): string | undefined {
 export function registerWiki(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("edgewave.wiki", () => openWiki(WikiHome)),
+    // The book in the top side bar header, in EDGEkit only (its viewContainer/title menu, a proposed API it allows for the
+    // EDGE tools): the front page, in the browser, as every EDGE tool's does.
+    vscode.commands.registerCommand("edgewave.openWiki", () => vscode.env.openExternal(vscode.Uri.parse(WikiBase + WikiHome))),
     ...Object.entries(WikiPages).map(([view, page]) => vscode.commands.registerCommand(`edgewave.wiki.${view}`, () => openWiki(page))),
     vscode.commands.registerCommand("edgewave.wiki.editor", () => openWiki(wikiPageForTab(activeViewType()))),
   );

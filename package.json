@@ -396,6 +396,11 @@
         "title": "Clear the Filter",
         "category": "EDGEwave",
         "icon": "$(filter-filled)"
+      },
+      {
+        "command": "edgewave.openWiki",
+        "title": "Open the EDGEwave Wiki",
+        "icon": "$(book)"
       }
     ],
     "configuration": {
@@ -605,6 +610,10 @@
         },
         {
           "command": "edgewave.gameAssets.clearFilter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.openWiki",
           "when": "false"
         }
       ],
@@ -984,6 +993,13 @@
           "command": "edgewave.wiki.editor",
           "when": "activeCustomEditorId =~ /^edgewave\\./ || activeWebviewPanelId =~ /edgewave\\./",
           "group": "navigation@99"
+        }
+      ],
+      "viewContainer/title": [
+        {
+          "command": "edgewave.openWiki",
+          "when": "viewContainer == workbench.view.extension.edgewave",
+          "group": "navigation"
         }
       ]
     },
