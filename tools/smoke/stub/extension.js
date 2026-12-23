@@ -31,6 +31,15 @@ const tree = {
   "ep1\\localization": { folders: [], files: [] },
   "base\\sound\\soundbanks\\media": { folders: [], files: [file("base\\sound\\soundbanks\\media\\61753991.wem", 167751), { ...file("base\\sound\\soundbanks\\media\\init.bnk", 1), archive: "audio_2_soundbanks.archive" }] },
 };
+// The voice-over map and a scene's subtitles, as WolvenKit's JSON has them, for EDGEwave's voice index (A4 step 1):
+// Judy's line says something its file name does not, so a search finds it only by its words.
+const res = (p) => ({ DepotPath: { $type: "ResourcePath", $storage: "string", $value: p }, Flags: "Soft" });
+const doc = (entries) => ({ Data: { RootChunk: { $type: "JsonResource", root: { HandleId: "0", Data: { $type: "x", entries } } } } });
+const voJson = {
+  "base\\localization\\en-us\\voiceovermap.json": doc([{ femaleResPath: res("base\\localization\\en-us\\vo\\judy_smoke_f_000000000000002a.wem"), maleResPath: res("base\\localization\\en-us\\vo\\judy_smoke_f_000000000000002a.wem"), stringId: "42" }]),
+  "base\\localization\\en-us\\subtitles\\subtitles.json": doc([{ subtitleFile: res("base\\localization\\en-us\\subtitles\\quest\\smoke\\smoke_01_door.json"), subtitleGroup: cn("quest") }]),
+  "base\\localization\\en-us\\subtitles\\quest\\smoke\\smoke_01_door.json": doc([{ femaleVariant: "You came back, choom.", maleVariant: "", stringId: "42" }]),
+};
 exports.activate = (context) => {
   const fs = require("fs");
   const p = path.join(T, "proj");
@@ -85,7 +94,12 @@ exports.activate = (context) => {
   const api = {
     apiVersion: 1, version: "0.9.0-stub", gamePath: () => path.join(T, "game"),
     bridge: () => ({
-      toJson: async (gamePath, outFile) => { require("fs").writeFileSync(outFile, JSON.stringify(metadata)); return { file: outFile, bytes: 1 }; },
+      toJson: async (gamePath, outFile) => {
+        const json = voJson[gamePath.toLowerCase()] ?? metadata;
+        if (!outFile) return { json };
+        require("fs").writeFileSync(outFile, JSON.stringify(json));
+        return { file: outFile, bytes: 1 };
+      },
       // A few made-up game files for EDGEwave's Game Assets: English voice lines (German has subtitles only) and a streamed sound.
       tree: async (p = "") => {
         const t = tree[p.toLowerCase()];
@@ -93,7 +107,7 @@ exports.activate = (context) => {
         return { path: p, folders: t.folders, files: t.files };
       },
       search: async (q, limit = 200) => {
-        const all = Object.values(tree).flatMap((t) => t.files).filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
+        const all = [...Object.values(tree).flatMap((t) => t.files), ...Object.keys(voJson).map((name) => file(name, 100))].filter((f) => f.name.toLowerCase().includes(q.toLowerCase()));
         return { total: all.length, items: all.slice(0, limit) };
       },
     }),

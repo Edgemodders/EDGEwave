@@ -1072,6 +1072,14 @@ const sfOk = sf.search && sf.filter && sf.clearSearch && sf.clearFilter
   && sf.filterHeader === "filter: second" && sf.clearHeader === ""
   && sf.clearRows.some((r) => r.startsWith("smoke_event")) && sf.clearRows.some((r) => r.startsWith("en-us"));
 if (!sfOk) finish(false, "Game Assets' Search and Filter did not decide and narrow the view as the rule says");
+// A4 step 1: a voice line found by what it says (Judy's line says "You came back, choom."; its file name has none of
+// those words), its words beside it in the row, from the voice index EDGEwave reads once.
+sf.voSearch = await assetsAction("Search...", "came back");
+let voRows = [];
+for (let i = 0; i < 20; i++) { voRows = await assetRows(); if (voRows.some((r) => r.startsWith("judy_smoke_f_"))) break; await sleep(500); }
+await assetsAction("Clear the Search");
+log("voice index", JSON.stringify({ voRows }));
+if (!voRows.some((r) => r.startsWith("judy_smoke_f_000000000000002a.wem") && r.includes("You came back, choom."))) finish(false, "Search did not find a voice line by what it says");
 await assetsAction("Filter...", "judy");
 const rowsFiltered = await assetRows();
 const added = await clickAsset("judy_smoke_f_000000000000002a.wem", ".action-label[aria-label='Add to the Open Sound'], .action-label[title='Add to the Open Sound']");

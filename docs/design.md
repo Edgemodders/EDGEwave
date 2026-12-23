@@ -172,6 +172,14 @@ The studio has no SoundDB counterpart, so the rule does not reach it.
 | Open any result in the studio | E |
 | Find a sound from a file open in the editor: an event name under the cursor in a script or `.ent` | E |
 
+**The plan agreed with the owner (2026-12-22)**, in three steps, each tested before the next:
+
+| Step | Builds | Status |
+|---|---|---|
+| **1. Voice lines with their words** | `src/voIndex.ts` and `src/voIndexHost.ts`: each language's voice-over maps (`<base\|ep1>\localization\<lang>\voiceovermap*.json`, a line's `stringId` to its female and male `.wem`) joined with its scene files (listed in `<base\|ep1>\localization\<lang>\subtitles\subtitles.json`, each a line's `stringId` to its `femaleVariant` and `maleVariant`), all read through REDcode's REDbridge (`archive.search`, `cr2w.toJson`). Languages: English, plus the game's own subtitle language (`UserSettings.json`, group `/language`, `Subtitles`). Kept in `%LOCALAPPDATA%\EDGEwave\voice-index.json`, made again when the archives holding them change. Game Assets' **Search** finds voice lines by what they say, the speaker or the quest; a voice line's row and its Hear tab show its words, speaker, quest and scene | Built 2026-12-22. On the owner's game (2.51, English): 81,509 lines (quest 50,465, open world 28,857, media 2,187), built in 19 s, 24 MB; every line's speaker read from its file name; 20,043 of V's lines with a female and a male file |
+| **2. A search page** | A Sound Search tab: field terms (`speaker:judy`, `quest:q307`, `music:yes`), V's gender, paging, a details panel with links (event to sounds, line to scene); the MCP tools get the same search | Planned |
+| **3. Banks** | What links an event to the sounds it plays, with the switches and parameters that choose them, from the game's `.bnk` files | Waits on [REDbridge #33](https://github.com/Edgemodders/REDbridge/issues/33) (`sound.banks`, `sound.graph`, `sound.bankObjects`), agreed in shape with REDbridge's session 2026-12-22; REDbridge reads the banks with its own GPL code, EDGEwave gets only JSON answers |
+
 The index is built once per game version on the player's machine, in EDGEwave's storage, then searched offline. REDbridge reads the banks (new `sound.*` methods, agreed with REDbridge's session); EDGEwave indexes the records. About 90,000 sounds and events suggests an in-memory JavaScript index (MiniSearch or FlexSearch, MIT) with no native code; a spike with the real data decides. A small parser turns the query syntax into the engine's terms.
 
 ## Architecture

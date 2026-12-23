@@ -18,6 +18,8 @@ import type { SoundEditorProvider } from "./editor";
 import { redcode, type GameFileInfo, type SoundEventInfo, type SoundRef } from "./redcode";
 import { eventNotes, type SoundEvents } from "./soundEvents";
 import { ViewQuery } from "./viewQuery";
+import { searchLines, type VoLine } from "./voIndex";
+import type { VoiceIndex } from "./voIndexHost";
 
 /** A sound effect event, named from the game's list when REDcode's index has no name. */
 interface SfxEvent {
@@ -60,6 +62,11 @@ const Most = 400;
 
 const baseName = (p: string) => p.split("\\").pop() ?? p;
 
+/** What a voice line's file says: male V's words for the male file when they differ. */
+const sayOf = (l: VoLine, file: string) => (l.textM && l.m && l.m.toLowerCase() === file.toLowerCase() ? l.textM : l.text);
+/** Who says a line, and where. */
+const whereSaid = (l: VoLine) => [l.speaker && `Said by ${l.speaker}`, l.quest && `quest ${l.quest}`, `scene ${l.scene}`, l.group && `(${l.group})`].filter(Boolean).join(", ");
+
 /** A row's key for its open state, the same with or without a query (src/viewQuery.ts). */
 export function openKey(n: AssetNode): string | undefined {
   switch (n.kind) {
@@ -87,6 +94,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
   constructor(
     private readonly events: SoundEvents,
     private readonly editor: SoundEditorProvider,
+    private readonly voices?: VoiceIndex,
   ) {}
 
   refresh(): void {
@@ -166,6 +174,13 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
             seen.add(name);
             files.push(x);
           }
+        }
+      }
+      if (search && this.voices) {
+        const index = await this.voices.ensure();
+        if (index) {
+          const seen = new Set(files.map((x) => x.name.toLowerCase()));
+          for (const l of searchLines(index, search)) for (const w of [l.f, l.m]) if (w && !seen.has(w.toLowerCase())) (seen.add(w.toLowerCase()), files.push({ hash: "", name: w, size: 0, archive: "" }));
         }
       }
       // The places the view has without a query, so a query only narrows it: voice lines under a localization folder,
@@ -359,8 +374,12 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       case "file": {
         const item = new vscode.TreeItem(baseName(n.file.name), C.None);
         item.id = `file:${n.file.name}:${this.query.stamp}`;
-        item.description = n.inFilter ? `${formatSize(n.file.size)} · ${folderOf(n.file.name)}` : formatSize(n.file.size);
-        item.tooltip = `${n.file.name}\n${formatSize(n.file.size)} in ${n.file.archive}\nClick to hear it`;
+        // A voice line shows what it says, from the voice index when it has been read (A4 step 1).
+        const line = this.voices?.lineOf(n.file.name);
+        const said = line ? sayOf(line, n.file.name) : undefined;
+        const size = n.file.size ? formatSize(n.file.size) : "";
+        item.description = [said ? `“${said.length > 90 ? `${said.slice(0, 89)}…` : said}”` : size, n.inFilter ? folderOf(n.file.name) : ""].filter(Boolean).join(" · ");
+        item.tooltip = [n.file.name, said && `“${said}”`, line && whereSaid(line), n.file.size ? `${formatSize(n.file.size)} in ${n.file.archive}` : "", "Click to hear it"].filter(Boolean).join("\n");
         item.iconPath = new vscode.ThemeIcon(looksLikeVoice(n.file.name) ? "comment" : "pulse");
         item.contextValue = "edgewave.gameSound";
         item.command = { command: "edgewave.hearGameSound", title: "Hear", arguments: [n] };
@@ -388,7 +407,10 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         const why = await this.events.hear(`${n.event.name} · ${n.soundHash}`, [{ ref: { soundHash: n.soundHash, eventHash: n.event.hash }, label: `Variation ${n.index + 1}` }], [`Sound ${n.soundHash}, variation ${n.index + 1} of ${n.event.sounds.length}: the raw recording, without the game's effects.`]);
         if (why) throw new Error(`REDcode could not read sound ${n.soundHash}: ${why}`);
       } else if (n?.kind === "file") {
-        const why = await this.events.hear(baseName(n.file.name), [{ ref: { path: n.file.name }, label: baseName(n.file.name) }], [n.file.name, `${formatSize(n.file.size)} in ${n.file.archive}.`]);
+        const line = this.voices?.lineOf(n.file.name);
+        const said = line ? sayOf(line, n.file.name) : undefined;
+        const notes = [...(said ? [`“${said}”`, whereSaid(line!)] : []), n.file.name, ...(n.file.size ? [`${formatSize(n.file.size)} in ${n.file.archive}.`] : [])];
+        const why = await this.events.hear(baseName(n.file.name), [{ ref: { path: n.file.name }, label: baseName(n.file.name) }], notes);
         if (why) throw new Error(`REDcode could not read ${baseName(n.file.name)}: ${why}`);
       }
     } catch (e) {

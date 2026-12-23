@@ -21,6 +21,7 @@ import { loadRecord } from "./voiceBatch";
 import { VoiceLines } from "./voiceLines";
 import { voicesForRednode } from "./voicePackage/install";
 import { VoiceTools } from "./voiceTools";
+import { VoiceIndex } from "./voIndexHost";
 import { LineSpeaker } from "./speakLineHost";
 import { registerWiki } from "./wiki";
 
@@ -44,7 +45,8 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
   library.query.attach(libraryTree as vscode.TreeView<unknown>, (e) => ((e as LibraryNode).kind === "folder" ? `folder:${(e as { rel: string }).rel}` : undefined));
   const editor = new SoundEditorProvider(context, log, voices, (uri) => void desk.remember(uri));
   editor.rendered = (file) => voiceLines.rendered(file);
-  const assets = new GameAssets(events, editor);
+  // A4 step 1: the voice lines with their subtitles, read once for each game version (src/voIndex.ts).
+  const assets = new GameAssets(events, editor, new VoiceIndex((l) => log.appendLine(l)));
   context.subscriptions.push(
     log,
     vscode.window.registerCustomEditorProvider(ViewType, editor, {
