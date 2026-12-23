@@ -47,21 +47,26 @@ test("libraryMatches: a folder holds a matching sound at any depth, by its title
   }
 });
 
-test("every view has Filter... and its Clear, Game Assets Search... too, on the title bar and not in the palette", () => {
+test("every view has Filter... and one Clear at a time, Game Assets Search... too; the Clears in the palette while they clear something", () => {
   const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")) as { contributes: { commands: { command: string; title: string; icon?: string }[]; menus: Record<string, { command: string; when?: string; group?: string }[]> } };
   const { commands, menus } = pkg.contributes;
   const want: [string, string, string][] = [];
   for (const [key, view] of [["desk", "edgewave.sounds"], ["project", "edgewave.project"], ["library", "edgewave.library"], ["gameAssets", "edgewave.gameAssets"]]) {
     want.push([`edgewave.${key}.filter`, "Filter...", `view == ${view}`], [`edgewave.${key}.clearFilter`, "Clear the Filter", `view == ${view} && edgewave.${key}Filtered`]);
   }
-  want.push(["edgewave.gameAssets.search", "Search...", "view == edgewave.gameAssets"], ["edgewave.gameAssets.clearSearch", "Clear the Search", "view == edgewave.gameAssets && edgewave.gameAssetsSearched"]);
+  want.push(["edgewave.gameAssets.search", "Search...", "view == edgewave.gameAssets"], ["edgewave.gameAssets.clearSearch", "Clear the Search", "view == edgewave.gameAssets && edgewave.gameAssetsSearched && !edgewave.gameAssetsFiltered"]);
   for (const [command, title, when] of want) {
     assert.equal(commands.find((c) => c.command === command)?.title, title, command);
     const place = menus["view/title"].filter((m) => m.command === command);
     assert.equal(place.length, 1, command);
     assert.equal(place[0].when, when, command);
     assert.match(place[0].group ?? "", /^navigation@/, command);
-    assert.equal(menus.commandPalette.find((m) => m.command === command)?.when, "false", command);
+    const clear = /clear/i.test(command);
+    assert.equal(menus.commandPalette.find((m) => m.command === command)?.when, clear ? when.split(" && ")[1] : "false", command);
+    if (clear) {
+      assert.equal(commands.find((c) => c.command === command)?.icon, "$(clear-all)", command);
+      assert.equal(place[0].group, "navigation@3", `${command}: one slot for the Clears`);
+    }
   }
   assert.ok(!commands.some((c) => /^Find\b/.test(c.title) || c.title === "Filter the Game's Sounds"), "no third verb, no old title");
 });

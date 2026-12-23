@@ -1058,7 +1058,12 @@ sf.searchHeader = await assetsHeader();
 sf.filter = await assetsAction("Filter...", "second");
 sf.bothRows = await assetRows();
 sf.bothHeader = await assetsHeader();
-sf.clearSearch = await assetsAction("Clear the Search");
+// One Clear at a time (the owner's yes, 2026-12-23): with both on, the title bar has Clear the Filter only; the palette's
+// Clear the Search clears the search alone, keeping the filter.
+sf.clears = await evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; p?.querySelector('.pane-header')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return [...(p?.querySelectorAll('.pane-header .action-label[aria-label^="Clear the"]') ?? [])].map((b) => b.getAttribute('aria-label')); })()`);
+await command("EDGEwave: Clear the Search");
+await sleep(1500 * slow);
+sf.clearSearch = true;
 sf.filterHeader = await assetsHeader();
 sf.clearFilter = await assetsAction("Clear the Filter");
 sf.clearHeader = await assetsHeader();
@@ -1069,6 +1074,7 @@ log("search and filter", JSON.stringify(sf));
 const sfOk = sf.search && sf.filter && sf.clearSearch && sf.clearFilter
   && sf.searchRows.some((r) => r.startsWith("smoke_event")) && sf.searchRows.some((r) => r.startsWith("smoke_second")) && sf.searchHeader === "search: smoke"
   && sf.bothRows.some((r) => r.startsWith("smoke_second")) && !sf.bothRows.some((r) => r.startsWith("smoke_event")) && sf.bothHeader === "search: smoke · filter: second"
+  && sf.clears.length === 1 && sf.clears[0].startsWith("Clear the Filter")
   && sf.filterHeader === "filter: second" && sf.clearHeader === ""
   && sf.clearRows.some((r) => r.startsWith("smoke_event")) && sf.clearRows.some((r) => r.startsWith("en-us"));
 if (!sfOk) finish(false, "Game Assets' Search and Filter did not decide and narrow the view as the rule says");

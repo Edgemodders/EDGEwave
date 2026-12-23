@@ -88,7 +88,7 @@
         "command": "edgewave.clearRecent",
         "title": "Clear Recent",
         "category": "EDGEwave",
-        "icon": "$(clear-all)"
+        "icon": "$(close-all)"
       },
       {
         "command": "edgewave.openFolder",
@@ -347,7 +347,7 @@
         "command": "edgewave.gameAssets.clearSearch",
         "title": "Clear the Search",
         "category": "EDGEwave",
-        "icon": "$(search-stop)"
+        "icon": "$(clear-all)"
       },
       {
         "command": "edgewave.desk.filter",
@@ -359,7 +359,7 @@
         "command": "edgewave.desk.clearFilter",
         "title": "Clear the Filter",
         "category": "EDGEwave",
-        "icon": "$(filter-filled)"
+        "icon": "$(clear-all)"
       },
       {
         "command": "edgewave.project.filter",
@@ -371,7 +371,7 @@
         "command": "edgewave.project.clearFilter",
         "title": "Clear the Filter",
         "category": "EDGEwave",
-        "icon": "$(filter-filled)"
+        "icon": "$(clear-all)"
       },
       {
         "command": "edgewave.library.filter",
@@ -383,7 +383,7 @@
         "command": "edgewave.library.clearFilter",
         "title": "Clear the Filter",
         "category": "EDGEwave",
-        "icon": "$(filter-filled)"
+        "icon": "$(clear-all)"
       },
       {
         "command": "edgewave.gameAssets.filter",
@@ -395,7 +395,7 @@
         "command": "edgewave.gameAssets.clearFilter",
         "title": "Clear the Filter",
         "category": "EDGEwave",
-        "icon": "$(filter-filled)"
+        "icon": "$(clear-all)"
       },
       {
         "command": "edgewave.openWiki",
@@ -578,7 +578,7 @@
         },
         {
           "command": "edgewave.gameAssets.clearSearch",
-          "when": "false"
+          "when": "edgewave.gameAssetsSearched"
         },
         {
           "command": "edgewave.desk.filter",
@@ -586,7 +586,7 @@
         },
         {
           "command": "edgewave.desk.clearFilter",
-          "when": "false"
+          "when": "edgewave.deskFiltered"
         },
         {
           "command": "edgewave.project.filter",
@@ -594,7 +594,7 @@
         },
         {
           "command": "edgewave.project.clearFilter",
-          "when": "false"
+          "when": "edgewave.projectFiltered"
         },
         {
           "command": "edgewave.library.filter",
@@ -602,7 +602,7 @@
         },
         {
           "command": "edgewave.library.clearFilter",
-          "when": "false"
+          "when": "edgewave.libraryFiltered"
         },
         {
           "command": "edgewave.gameAssets.filter",
@@ -610,7 +610,7 @@
         },
         {
           "command": "edgewave.gameAssets.clearFilter",
-          "when": "false"
+          "when": "edgewave.gameAssetsFiltered"
         },
         {
           "command": "edgewave.openWiki",
@@ -662,8 +662,8 @@
         },
         {
           "command": "edgewave.gameAssets.clearSearch",
-          "when": "view == edgewave.gameAssets && edgewave.gameAssetsSearched",
-          "group": "navigation@1"
+          "when": "view == edgewave.gameAssets && edgewave.gameAssetsSearched && !edgewave.gameAssetsFiltered",
+          "group": "navigation@3"
         },
         {
           "command": "edgewave.gameAssets.filter",
