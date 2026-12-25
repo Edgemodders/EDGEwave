@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compileSearch } from "../src/assetTree";
-import { buildVoIndex, joinLines, languages, sceneFiles, searchLines, speakerAndQuest, voiceMap, linesByWem, type VoIndex } from "../src/voIndex";
+import { buildVoIndex, joinLines, languages, lineScorer, sceneFiles, searchLines, speakerAndQuest, subtitleText, voiceMap, linesByWem, type VoIndex } from "../src/voIndex";
 
 const res = (p: string) => ({ DepotPath: { $type: "ResourcePath", $storage: "string", $value: p }, Flags: "Soft" });
 const doc = (entries: unknown[]) => ({ Data: { RootChunk: { $type: "JsonResource", root: { HandleId: "0", Data: { $type: "x", entries } } } } });
@@ -52,4 +52,22 @@ test("buildVoIndex through a stand-in bridge, then searchLines and linesByWem", 
   assert.deepEqual(searchLines(index, compileSearch("judy")!).map((l) => l.id), ["11"], "by the speaker");
   assert.deepEqual(searchLines(index, compileSearch("choom ready")!).map((l) => l.id), ["12"], "male V's words count");
   assert.equal(linesByWem(index).get("base\\localization\\en-us\\vo\\v_q307_m_19b34720d962a000.wem")?.id, "12");
+});
+
+test("subtitleText: the words the player reads, without the game's markup (shapes from 2.51's English subtitles)", () => {
+  assert.equal(subtitleText(`<mothertongue l="rus" m="Spasibo." b="Yes, yes. " a=""/>`), "Yes, yes. Spasibo.");
+  assert.equal(subtitleText(`<mothertongue l="rus" m="Blyaaa" b="" a=", I hope we get there first."/>`), "Blyaaa, I hope we get there first.");
+  assert.equal(subtitleText(`<kiroshi l="fra" o="Oh là... Qu'est-ce qui se passe ?" t="Whoa... What's going on?" b="" a=""/>`), "Whoa... What's going on?");
+  assert.equal(
+    subtitleText(`<mothertongue l="mex" m="mamá" b="You raise a glass to your " a=", your <Rich color=\\"MainColors.ActiveBlue\\">hermana</>. But \\"this\\" – no."/>`),
+    `You raise a glass to your mamá, your hermana. But "this" – no.`,
+  );
+  assert.equal(subtitleText("Plain words, [...] kept."), "Plain words, [...] kept.");
+});
+
+test("lineScorer: the speaker and the quest count as much as a word said, so judy q307 puts Judy's q307 lines first", () => {
+  const score = lineScorer(compileSearch("judy q307")!);
+  const line = (speaker: string, quest: string) => ({ id: "1", lang: "en-us", text: "Hey.", scene: `${quest}_01`, group: "quest", speaker, quest });
+  assert.ok(score(line("judy", "q307")) > score(line("civ_mid_m_01", "q307")));
+  assert.equal(score(line("panam", "q101")), 0);
 });

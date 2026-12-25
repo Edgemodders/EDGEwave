@@ -18,7 +18,7 @@ import type { SoundEditorProvider } from "./editor";
 import { redcode, type GameFileInfo, type SoundEventInfo, type SoundRef } from "./redcode";
 import { eventNotes, type SoundEvents } from "./soundEvents";
 import { ViewQuery } from "./viewQuery";
-import { searchLines, type VoLine } from "./voIndex";
+import { lineScorer, searchLines, type VoLine } from "./voIndex";
 import type { VoiceIndex } from "./voIndexHost";
 
 /** A sound effect event, named from the game's list when REDcode's index has no name. */
@@ -41,6 +41,8 @@ interface Found {
   /** Too few letters to look through the files. */
   short: boolean;
   before: { events: number; voice: number; media: number };
+  /** With a search: each voice line file's score (lower-case path), its name's words and its line's (lineScorer). */
+  rank?: Map<string, number>;
 }
 
 export type AssetNode =
@@ -189,9 +191,38 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       const isMedia = (x: GameFileInfo) => x.name.toLowerCase().startsWith(MediaFolder + "\\") && !x.name.slice(MediaFolder.length + 1).includes("\\");
       const before = { events: base.length, voice: files.filter(isVoice).length, media: files.filter(isMedia).length };
       if (filter) files = files.filter((x) => filter.test(x.name));
-      return { events, voice: files.filter(isVoice), media: files.filter(isMedia), capped, short: !seeds.length, before };
+      const voice = files.filter(isVoice);
+      let rank: Map<string, number> | undefined;
+      if (search) {
+        const said = lineScorer(search);
+        rank = new Map(voice.map((x) => {
+          const line = this.voices?.lineOf(x.name);
+          return [x.name.toLowerCase(), search.score(baseName(x.name)) + (line ? said(line) : 0)];
+        }));
+      }
+      return { events, voice, media: files.filter(isMedia), capped, short: !seeds.length, before, rank };
     })();
     return this.found;
+  }
+
+  /**
+   * With a search, the voice line folders come best first, by their best hit, so the best lines are on top (the
+   * nightly run of 2026-12-24: Judy's q307 lines came after Base game's by name). Without, by name.
+   */
+  private async bestFirst<T>(items: T[], filesOf: (x: T) => GameFileInfo[]): Promise<T[]> {
+    const { rank } = await this.results();
+    if (!rank || !this.query.search) return items;
+    const best = new Map(items.map((x) => [x, Math.max(0, ...filesOf(x).map((f) => rank.get(f.name.toLowerCase()) ?? 0))]));
+    return [...items].sort((a, b) => best.get(b)! - best.get(a)!);
+  }
+
+  /** A search's voice line files in a folder: one list, best first, as the sound effects (grouping would hide the order). */
+  private async rankedFiles(list: GameFileInfo[], folder: string): Promise<AssetNode[]> {
+    const { rank } = await this.results();
+    const score = (x: GameFileInfo) => rank?.get(x.name.toLowerCase()) ?? 0;
+    const sorted = [...list].sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+    const best = sorted.slice(0, Most).map((file): AssetNode => ({ kind: "file", file, inFilter: false }));
+    return sorted.length > Most ? [...best, { kind: "note", id: `more:${folder}`, text: `The best ${Most} of ${sorted.length.toLocaleString("en-US")} hits: a filter, or another word, narrows them` }] : best;
   }
 
   /** The hit files under a folder of the voice lines (base\localization, a language, or a vo folder). */
@@ -235,7 +266,8 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
           }
           const roots = (["base\\localization", "ep1\\localization"] as const).filter((p) => r.voice.some((x) => x.name.toLowerCase().startsWith(p)));
           if (!roots.length) return [{ kind: "note", id: "none:voice", text: q.emptyNote(filesBefore(r.before.voice), "voice line") ?? "None" }, ...capped];
-          return [...roots.map((p): AssetNode => ({ kind: "voiceRoot", path: p, label: p.startsWith("ep1") ? "Phantom Liberty" : "Base game" })), ...capped];
+          const ordered = await this.bestFirst([...roots], (p) => r.voice.filter((x) => x.name.toLowerCase().startsWith(p)));
+          return [...ordered.map((p): AssetNode => ({ kind: "voiceRoot", path: p, label: p.startsWith("ep1") ? "Phantom Liberty" : "Base game" })), ...capped];
         }
         if (n.root === "sfx") return this.sfxLevel(await this.sfx(), "") ?? [];
         if (n.root === "media") return this.fileLevel(await this.files(MediaFolder), MediaFolder, "");
@@ -252,7 +284,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         if (q.active) {
           // The languages holding a hit, then their vo folders: the tree the view has without a query, narrowed.
           const hits = await this.voiceHits(n.path);
-          const langs = [...new Set(hits.map((x) => x.name.split("\\")[2]))].sort();
+          const langs = await this.bestFirst([...new Set(hits.map((x) => x.name.split("\\")[2]))].sort(), (name) => hits.filter((x) => x.name.split("\\")[2] === name));
           return langs.map((name): AssetNode => ({ kind: "language", path: `${n.path}\\${name}`, name, files: hits.filter((x) => x.name.split("\\")[2] === name).length }));
         }
         const b = await this.bridge();
@@ -270,12 +302,15 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       case "language":
         if (q.active) {
           const hits = await this.voiceHits(n.path);
-          const vo = [...new Set(hits.map((x) => x.name.split("\\")[3]))].sort();
+          const vo = await this.bestFirst([...new Set(hits.map((x) => x.name.split("\\")[3]))].sort(), (name) => hits.filter((x) => x.name.split("\\")[3] === name));
           return vo.map((name): AssetNode => ({ kind: "folder", path: `${n.path}\\${name}`, name, files: hits.filter((x) => x.name.split("\\")[3] === name).length }));
         }
         return (await (await this.bridge()).tree(n.path)).folders.filter((x) => isVoiceFolder(x.name)).map((x) => ({ kind: "folder", path: x.path, name: x.name, files: x.files }));
       case "folder":
-        if (q.active) return this.fileLevel((await this.voiceHits(n.path)).filter((x) => x.name.split("\\").length === n.path.split("\\").length + 1), `found:${n.path}`, "");
+        if (q.active) {
+          const here = (await this.voiceHits(n.path)).filter((x) => x.name.split("\\").length === n.path.split("\\").length + 1);
+          return q.search ? this.rankedFiles(here, n.path) : this.fileLevel(here, `found:${n.path}`, "");
+        }
         return this.fileLevel(await this.files(n.path), n.path, "");
       case "fileGroup": {
         if (n.folder.startsWith("found:")) {

@@ -55,6 +55,8 @@ export class SoundEvents {
   private index?: Promise<GameEvent[]>;
   private sounds?: Promise<Map<number, number[]>>;
   private preview?: vscode.WebviewPanel;
+  /** What the Hear tab shows now, for the clip it asks the extension to play. */
+  private previewClips?: { data: Uint8Array; mime: string; label: string }[];
   private readonly player: QuietPlayer;
   /** What plays with no tab now, and until when, so ▶ on it again stops it. */
   private now?: { key: string; until: number };
@@ -303,9 +305,28 @@ export class SoundEvents {
   }
 
   private showPreview(title: string, notes: string[], clips: { data: Uint8Array; mime: string; label: string }[]): void {
+    // A sound the last tab handed to the extension stops with the next one.
+    if (this.now?.key.startsWith("hear:")) void this.stop();
+    this.previewClips = clips;
     if (!this.preview) {
-      this.preview = vscode.window.createWebviewPanel("edgewave.eventPreview", "EDGEwave: Hear", { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true });
-      this.preview.onDidDispose(() => (this.preview = undefined));
+      const panel = vscode.window.createWebviewPanel("edgewave.eventPreview", "EDGEwave: Hear", { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true });
+      this.preview = panel;
+      panel.onDidDispose(() => {
+        this.preview = undefined;
+        if (this.now?.key.startsWith("hear:")) void this.stop();
+      });
+      // The tab starts its first clip by itself, which a window may refuse without a click in the tab (Chromium's
+      // autoplay rule; the nightly run of 2026-12-24 in a minimized window): then the extension plays it, as ▶ does.
+      panel.webview.onDidReceiveMessage(async (m: { type?: string; i?: number }) => {
+        if (m.type === "stop") {
+          if (this.now?.key.startsWith("hear:")) await this.stop();
+          return;
+        }
+        const c = m.type === "quiet" && typeof m.i === "number" ? this.previewClips?.[m.i] : undefined;
+        if (!c) return;
+        const r = QuietPlayer.unavailable() ? undefined : await this.quiet(c.data, c.mime, "archive", 1, c.label, `hear:${c.label}`);
+        void panel.webview.postMessage({ type: "quiet", i: r?.ok ? m.i : -1, ms: r?.ok && this.now ? Math.max(0, this.now.until - Date.now()) : 0 });
+      });
     } else this.preview.reveal(vscode.ViewColumn.Beside, true);
     const p = this.preview;
     p.title = `Hear: ${title}`;
@@ -321,20 +342,25 @@ ${notes.map((n) => `<p class="m">${esc(n)}</p>`).join("")}
 <div id="b"></div>
 <script nonce="${nonce}">
 const clips = ${JSON.stringify(clips.map((c) => ({ label: c.label, mime: c.mime, b64: Buffer.from(c.data).toString("base64") })))};
-const audio = new Audio(); const b = document.getElementById("b");
+const audio = new Audio(); const b = document.getElementById("b"); const host = acquireVsCodeApi();
 // Only what plays is marked: the mark goes when it ends.
 const mark = (i) => [...b.children].forEach((x, j) => x.classList.toggle("on", j === i));
-let asked = -1;
+let asked = -1, quiet = 0;
 // Marked only while it really plays: a window that blocks the first play leaves nothing marked.
 audio.onplaying = () => mark(asked);
-audio.onpause = audio.onended = audio.onerror = () => mark(-1);
+audio.onpause = audio.onended = audio.onerror = () => { if (!quiet) mark(-1); };
+// The first clip, when the window refused to start it here, plays from the extension: marked while it plays.
+const unquiet = () => { if (!quiet) return; clearTimeout(quiet); quiet = 0; mark(-1); host.postMessage({ type: "stop" }); };
+window.addEventListener("message", (e) => { const m = e.data; if (m.type !== "quiet" || m.i < 0) return;
+  clearTimeout(quiet); mark(m.i); quiet = setTimeout(() => { quiet = 0; mark(-1); }, m.ms || 1); });
 // Every click shows at once (media/buttons.css).
 document.addEventListener("click", (e) => { const x = e.target.closest("button"); if (!x || x.disabled) return; x.classList.add("hit"); setTimeout(() => x.classList.remove("hit"), 100); });
-const play = (i) => { const c = clips[i]; const bytes = Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0));
-  asked = i; audio.src = URL.createObjectURL(new Blob([bytes], { type: c.mime })); audio.play().catch(() => mark(-1)); };
+const play = (i, first) => { unquiet(); const c = clips[i]; const bytes = Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0));
+  asked = i; audio.src = URL.createObjectURL(new Blob([bytes], { type: c.mime }));
+  audio.play().catch((e) => { mark(-1); if (first && e && e.name === "NotAllowedError") host.postMessage({ type: "quiet", i }); }); };
 clips.forEach((c, i) => { const x = document.createElement("button"); x.className = "main"; x.textContent = clips.length === 1 ? "Play" : "Play " + c.label; x.onclick = () => play(i); b.append(x); });
 if (clips.length > 1) { const r = document.createElement("button"); r.className = "main"; r.textContent = "Play a random one"; r.onclick = () => play(Math.floor(Math.random() * clips.length)); b.append(r); }
-play(Math.floor(Math.random() * clips.length));
+play(Math.floor(Math.random() * clips.length), true);
 </script></body></html>`;
   }
 

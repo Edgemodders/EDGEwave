@@ -34,7 +34,8 @@ export interface VoLine {
 
 export interface VoIndex {
   edgewave: "voice-index";
-  version: 1;
+  /** 2 since the words lost the game's markup (subtitleText): an index of version 1 is built again. */
+  version: 2;
   /** What the index was built from: the game version, the languages, the files' count. */
   stamp: string;
   langs: string[];
@@ -102,6 +103,22 @@ export function sceneFiles(entries: Record<string, unknown>[]): { file: string; 
   });
 }
 
+/**
+ * A subtitle's words as the player reads them, without the game's markup (seen in 2.51's English subtitles):
+ * `<mothertongue l="rus" m="Spasibo." b="Yes, yes. " a=""/>`, a word kept in the speaker's language, gives b + m + a;
+ * `<kiroshi l="fra" o="..." t="..." b="" a=""/>`, a line the Kiroshi optics translate, gives b + t (the translation)
+ * + a; `<Rich color="...">hermana</>`, a coloured word, its words only. Inside an attribute a quote is `\"`.
+ */
+export function subtitleText(s: string): string {
+  const Q = "\u0001";
+  const rich = (x: string) => x.replace(/<Rich\b[^>]*>/g, "").replace(/<\/>/g, "");
+  const out = s.replace(/\\"/g, Q).replace(/<(mothertongue|kiroshi)\b(?:[^"/>]|"[^"]*")*\/?>/g, (tag, kind: string) => {
+    const get = (n: string) => new RegExp(`\\s${n}="([^"]*)"`).exec(tag)?.[1] ?? "";
+    return `${get("b")}${kind === "kiroshi" ? get("t") || get("o") : get("m")}${get("a")}`;
+  });
+  return rich(out.replaceAll(Q, '"')).trim();
+}
+
 /** Joins a language's voice-over maps and its scene files' lines into voice lines: only lines with a .wem. */
 export function joinLines(lang: string, vo: Map<string, { f?: string; m?: string }>, scenes: { file: string; group: string; entries: Record<string, unknown>[] }[]): VoLine[] {
   const out: VoLine[] = [];
@@ -113,8 +130,8 @@ export function joinLines(lang: string, vo: Map<string, { f?: string; m?: string
       const files = id ? vo.get(id) : undefined;
       if (!id || !files || seen.has(id)) continue;
       seen.add(id);
-      const fem = typeof e.femaleVariant === "string" ? e.femaleVariant : "";
-      const mal = typeof e.maleVariant === "string" ? e.maleVariant : "";
+      const fem = typeof e.femaleVariant === "string" ? subtitleText(e.femaleVariant) : "";
+      const mal = typeof e.maleVariant === "string" ? subtitleText(e.maleVariant) : "";
       const text = fem || mal;
       if (!text) continue;
       out.push({ id, lang, ...files, text, ...(mal && fem && mal !== fem ? { textM: mal } : {}), scene, group: s.group, ...speakerAndQuest(files.f ?? files.m ?? "") });
@@ -131,16 +148,25 @@ const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").tr
  * starts a word of the line, or is its speaker or its quest (judy, q307), and 1 when it is only in the scene's name.
  */
 export function searchLines(index: VoIndex, search: ViewSearch, most = 2000): VoLine[] {
-  const phrase = plain(search.text);
-  const words = search.words.map(plain).filter(Boolean);
+  const score = lineScorer(search);
   const scored: { l: VoLine; n: number }[] = [];
   for (const l of index.lines) {
-    const said = ` ${plain(`${l.text} ${l.textM ?? ""}`)} `;
-    let n = words.length > 1 && said.includes(` ${phrase} `) ? 10 : 0;
-    for (const w of words) n += said.includes(` ${w}`) || w === l.speaker || w === l.quest ? 3 : l.scene.toLowerCase().includes(w) || l.speaker?.includes(w) ? 1 : 0;
+    const n = score(l);
     if (n > 0) scored.push({ l, n });
   }
   return scored.sort((a, b) => b.n - a.n || a.l.text.length - b.l.text.length).slice(0, most).map((x) => x.l);
+}
+
+/** How well a line matches a search (searchLines' order): 0 when it does not. */
+export function lineScorer(search: ViewSearch): (l: VoLine) => number {
+  const phrase = plain(search.text);
+  const words = search.words.map(plain).filter(Boolean);
+  return (l) => {
+    const said = ` ${plain(`${l.text} ${l.textM ?? ""}`)} `;
+    let n = words.length > 1 && said.includes(` ${phrase} `) ? 10 : 0;
+    for (const w of words) n += said.includes(` ${w}`) || w === l.speaker || w === l.quest ? 3 : l.scene.toLowerCase().includes(w) || l.speaker?.includes(w) ? 1 : 0;
+    return n;
+  };
 }
 
 /** Lines by their .wem path, lower case, for a file row's words. */
@@ -180,13 +206,13 @@ export async function buildVoIndex(bridge: VoBridge, langs: string[], stamp: str
     }
     lines.push(...joinLines(lang, vo, scenes));
   }
-  return { edgewave: "voice-index", version: 1, stamp, langs, lines };
+  return { edgewave: "voice-index", version: 2, stamp, langs, lines };
 }
 
 export function readVoIndex(file = voIndexFile()): VoIndex | undefined {
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf8")) as VoIndex;
-    return j.edgewave === "voice-index" && j.version === 1 && Array.isArray(j.lines) ? j : undefined;
+    return j.edgewave === "voice-index" && j.version === 2 && Array.isArray(j.lines) ? j : undefined;
   } catch {
     return undefined;
   }

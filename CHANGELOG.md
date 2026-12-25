@@ -15,7 +15,7 @@ How to keep it:
 **New**
 
 - Every EDGEwave view has **Filter...** (the funnel) on its title bar: the Desk, the Project view and the Library now too. It narrows what the view shows to the rows whose name or path has every word you type, keeps the folders on the way, and stays on until **Clear the Filter**, after which the folders you had open are open again
-- Game Assets' **Search...** finds voice lines by what they say, who says them or their quest, and a voice line shows its words, speaker, quest and scene in its row and in the Hear tab. EDGEwave reads the game's subtitles once for each game version (English, and your game's subtitle language), which takes about 20 seconds the first time
+- Game Assets' **Search...** finds voice lines by what they say, who says them or their quest, and a voice line shows its words, speaker, quest and scene in its row and in the Hear tab. The best lines come first, their folders too. EDGEwave reads the game's subtitles once for each game version (English, and your game's subtitle language), which takes about 20 seconds the first time
 - Game Assets has **Search...** (the magnifier): loose words, any of which may match, in a sound effect's name or its tags (such as Melee or Katana) and in file names. The sound effects that match come best first, in one list. The hits stay in the view until **Clear the Search**, and Filter narrows them
 
 **Changed**
@@ -29,6 +29,7 @@ How to keep it:
 **Fixed**
 
 - The Hear tab marks a Play button only while its sound really plays: in a new window that kept the first sound from playing, a take looked as if it was playing
+- A click on a game sound plays it even in a window that keeps the Hear tab from starting a sound by itself: EDGEwave plays it then, as the row's ▶ does
 
 ## 0.5.0 (2026-12-20)
 
