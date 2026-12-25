@@ -37,3 +37,16 @@ test("every EDGEwave view has its book button, kept out of the palette", () => {
   assert.ok(connect[0].when === `view == ${ids[0]}` && !connect[0].group?.startsWith("navigation"));
   assert.equal(menus["editor/title"].filter((m) => m.command === "edgewave.wiki.editor").length, 1);
 });
+
+test("EDGEkit's side bar header book is put in when packaging, never in the source, where F5 shows an error for it", () => {
+  const source = pkg as typeof pkg & { enabledApiProposals?: unknown; contributes: { viewsContainers: { activitybar: { id: string }[] } } };
+  assert.ok(!("viewContainer/title" in source.contributes.menus), "take viewContainer/title out of package.json");
+  assert.ok(!source.enabledApiProposals, "the Marketplace refuses enabledApiProposals");
+  assert.ok(source.contributes.commands.some((c) => c.command === "edgewave.openWiki"));
+  assert.equal(source.contributes.viewsContainers.activitybar[0].id, "edgewave");
+  assert.match(fs.readFileSync("tools/package-extension.mjs", "utf8"), /HeaderBook = "edgewave\.openWiki"/);
+  assert.match(JSON.parse(fs.readFileSync("package.json", "utf8")).scripts.package, /tools\/package-extension\.mjs/, "EDGEkit's builds call npm run package");
+  const flow = fs.readFileSync(".github/workflows/publish.yml", "utf8");
+  assert.match(flow, /vsce publish --packagePath "\$\{VSIX\}"/, "the Marketplace gets the plain copy");
+  assert.match(flow, /ovsx publish "\$\{OPENVSX:-\$\{VSIX\}\}"/, "Open VSX gets EDGEkit's");
+});

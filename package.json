@@ -994,13 +994,6 @@
           "when": "activeCustomEditorId =~ /^edgewave\\./ || activeWebviewPanelId =~ /edgewave\\./",
           "group": "navigation@99"
         }
-      ],
-      "viewContainer/title": [
-        {
-          "command": "edgewave.openWiki",
-          "when": "viewContainer == workbench.view.extension.edgewave",
-          "group": "navigation"
-        }
       ]
     },
     "mcpServerDefinitionProviders": [
@@ -1083,7 +1076,7 @@
     "smoke:reload": "node tools/smoke/reload.mjs",
     "check:wiki": "node tools/wiki-check.mjs",
     "vscode:prepublish": "node esbuild.mjs --production",
-    "package": "vsce package --no-dependencies --readme-path README.marketplace.md",
+    "package": "node tools/package-extension.mjs",
     "nexus-zip": "node tools/nexus-zip.mjs",
     "nexus:pull": "node ../EDGErepo/tools/nexus/nexus.mjs pull",
     "nexus:status": "node ../EDGErepo/tools/nexus/nexus.mjs status",

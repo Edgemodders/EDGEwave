@@ -35,7 +35,8 @@ export function registerWiki(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("edgewave.wiki", () => openWiki(WikiHome)),
     // The book in the top side bar header, in EDGEkit only (its viewContainer/title menu, a proposed API it allows for the
-    // EDGE tools): the front page, in a tab, as every book.
+    // EDGE tools): the front page, in a tab, as every book. The menu entry is only in the copy for EDGEkit
+    // (tools/package-extension.mjs): in the source VS Code shows an error for it at every F5.
     vscode.commands.registerCommand("edgewave.openWiki", () => openWiki(WikiHome)),
     ...Object.entries(WikiPages).map(([view, page]) => vscode.commands.registerCommand(`edgewave.wiki.${view}`, () => openWiki(page))),
     vscode.commands.registerCommand("edgewave.wiki.editor", () => openWiki(wikiPageForTab(activeViewType()))),
