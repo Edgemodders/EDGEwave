@@ -7,7 +7,23 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 import { compileFilter, compileSearch } from "../src/assetTree";
+import { Folds } from "../src/folds";
 import { libraryMatches } from "../src/library";
+
+test("Folds: a row folded by hand under a filter stays folded, also after Clear; a new filter opens rows afresh", () => {
+  const f = new Folds();
+  f.toggled("voiceRoot:ep1", true, false); // opened before the filter
+  assert.equal(f.state("voiceRoot:ep1", true), "default", "a filter opens its rows");
+  f.toggled("voiceRoot:ep1", false, true); // folded by hand while the filter is on
+  assert.equal(f.state("voiceRoot:ep1", true), "folded", "folded under the filter, as the filter changes");
+  f.queryCleared(); // Clear
+  assert.equal(f.state("voiceRoot:ep1", false), "folded", "still folded after Clear (the owner, 2026-12-25)");
+  assert.equal(f.state("voiceRoot:ep1", true), "default", "the next filter opens it afresh (step 6b)");
+  f.toggled("voiceRoot:base", true, true); // opened by hand under a query
+  f.queryCleared();
+  assert.equal(f.state("voiceRoot:base", false), "open", "opened under a query: open after Clear, as left");
+  assert.equal(f.state("voiceRoot:other", false), "folded", "a row never opened is folded");
+});
 
 test("Search: any word, a part of the name or of a tag; the score counts the words found", () => {
   const s = compileSearch("  Katana, equip melee ")!;

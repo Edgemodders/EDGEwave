@@ -25,7 +25,7 @@ How to keep it:
 - Every wiki book opens its page in a tab of the editor's own browser, where there is one, with its Open in External Browser; else in VS Code's Simple Browser, as before
 - Connect an Assistant: when Claude Code isn't installed, the message also offers **Show Log**, as in the other EDGE tools
 - The funnel on a view's title bar is filled while a filter is on, as in every EDGE tool
-- A folder you fold while a filter or search is on stays folded when you change the filter or search
+- A folder you fold while a filter or search is on stays folded when you change or clear the filter or search
 - A view shows one Clear button, with one icon: with a search and a filter on, it clears the filter first, then the search. **EDGEwave: Clear the Search** in the command palette clears the search alone
 - Game Assets' filter is **Filter...** now, as in every EDGE tool, and its matching voice lines keep their folders (game, language, vo folder). What is on shows in the view's header, such as `search: katana · filter: equip`, and an empty list says whether the search or the filter emptied it
 
