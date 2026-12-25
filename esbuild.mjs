@@ -37,6 +37,7 @@ const page = {
 };
 
 const voiceLinesPage = { ...page, entryPoints: ["webview/voiceLines.ts"], outfile: "dist/voiceLines.js" };
+const soundSearchPage = { ...page, entryPoints: ["webview/soundSearch.ts"], outfile: "dist/soundSearch.js" };
 
 // The MCP server for assistants: one file, run by Node 20 (or VS Code's binary as Node); src/mcp.ts installs it.
 const version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
@@ -80,8 +81,8 @@ const testBuild = {
 if (tests) await esbuild.build(testBuild);
 else if (watch) {
   copyVoicePackage();
-  await Promise.all([extension, page, voiceLinesPage, mcp, voicePackage].map(async (o) => (await esbuild.context(o)).watch()));
+  await Promise.all([extension, page, voiceLinesPage, soundSearchPage, mcp, voicePackage].map(async (o) => (await esbuild.context(o)).watch()));
 } else {
   copyVoicePackage();
-  await Promise.all([extension, page, voiceLinesPage, mcp, voicePackage].map((o) => esbuild.build(o)));
+  await Promise.all([extension, page, voiceLinesPage, soundSearchPage, mcp, voicePackage].map((o) => esbuild.build(o)));
 }

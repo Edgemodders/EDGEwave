@@ -28,6 +28,8 @@ import { makeTakeWem, makeWems, staleWems, wemState } from "../voiceWem";
 import { findWwise } from "../wwise";
 import { characterVoice, speakLine } from "../speakLine";
 import { findBridge, installedRedcodeDirs, KeysBridge, McpCaller, Service } from "../keyStore";
+import { facets, hitView, isMusic, pageOf, parseQuery, prepareLines, searchSounds, type EventItem, type PreparedLine } from "../soundSearch";
+import { readVoIndex, voIndexFile } from "../voIndex";
 
 declare const __VERSION__: string;
 
@@ -245,6 +247,70 @@ server.registerTool(
       const ix = events();
       const found = searchEvents(ix.events, { query, music, quest, limit }, undefined, project ? projectSounds(project) : []);
       return text({ events: found, builtFrom: ix.game.path, built: ix.built });
+    } catch (e) {
+      return failure(e);
+    }
+  },
+);
+
+// A4 step 2: the Sound Search tab's search, over the files the extension keeps: the voice lines with their words
+// (voice-index.json) and the game's event list (events.json). REDcode's recordings per event are not read here.
+let searchData: { stamp: string; lines: PreparedLine[] } | undefined;
+server.registerTool(
+  "sound_search",
+  {
+    description:
+      "Searches the game's voice lines by what they say, who says them, their quest or scene, and its sound events by name, tag or hash: the Sound Search tab's search, in EDGEwave's index of the user's own game. " +
+      "Every word must match (the start of a word said, a speaker, a quest, part of a scene's name; for an event part of its name, a tag or its hash); \"a phrase\" is said as typed; -word leaves out. " +
+      "Fields: speaker:judy quest:q307 scene:q307_02 said:\"come back\" lang:en-us group:quest|open_world|media id:<line id> event:katana tag:melee hash:<id> music:yes kind:line|event. " +
+      "Best first. A line has its words for V of the gender asked (otherV: the other V's words when they differ), its .wem game path (file, and files f and m), speaker, quest, scene. " +
+      "facets are the most common speakers, quests and tags among all the hits.",
+    inputSchema: {
+      query: z.string(),
+      kind: z.enum(["all", "line", "event"]).default("all"),
+      gender: z.enum(["f", "m"]).default("f").describe("V's gender: which of a line's two takes and words to give"),
+      page: z.number().int().min(1).default(1),
+      size: z.number().int().min(1).max(200).default(50),
+    },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ query, kind, gender, page, size }) => {
+    try {
+      const parsed = parseQuery(query);
+      let note: string | undefined;
+      let lines: PreparedLine[] = [];
+      if (kind !== "event") {
+        const index = readVoIndex();
+        if (!index) note = `EDGEwave has not read the game's voice lines yet (${voIndexFile()}). Open VS Code with REDcode and EDGEwave, and search once in Game Assets or Sound Search.`;
+        else {
+          if (searchData?.stamp !== index.stamp) searchData = { stamp: index.stamp, lines: prepareLines(index.lines) };
+          lines = searchData.lines;
+        }
+      }
+      let evs: EventItem[] = [];
+      if (kind !== "line") {
+        try {
+          evs = events().events.map((e) => ({ name: e.name, hash: e.hash, tags: e.tags, sounds: [], music: isMusic(e.name, e.tags) }));
+        } catch (e) {
+          note = [note, (e as Error).message].filter(Boolean).join(" ");
+        }
+      }
+      const hits = searchSounds({ lines, events: evs }, parsed, { kind });
+      const p = pageOf(hits, page, size);
+      return text({
+        total: p.total,
+        page: p.page,
+        pages: p.pages,
+        hits: p.items.map((h) => {
+          const v = hitView(h, gender);
+          if (v.kind !== "event") return v;
+          const { sounds: _, ...rest } = v;
+          return rest;
+        }),
+        facets: facets(hits, parsed),
+        ...(parsed.unknown.length ? { notFields: parsed.unknown } : {}),
+        ...(note ? { note } : {}),
+      });
     } catch (e) {
       return failure(e);
     }

@@ -164,7 +164,8 @@ export function lineScorer(search: ViewSearch): (l: VoLine) => number {
   return (l) => {
     const said = ` ${plain(`${l.text} ${l.textM ?? ""}`)} `;
     let n = words.length > 1 && said.includes(` ${phrase} `) ? 10 : 0;
-    for (const w of words) n += said.includes(` ${w}`) || w === l.speaker || w === l.quest ? 3 : l.scene.toLowerCase().includes(w) || l.speaker?.includes(w) ? 1 : 0;
+    // The speaker counts a little more than a word said: judy puts Judy's own lines before those that name her.
+    for (const w of words) n += w === l.speaker ? 4 : said.includes(` ${w}`) || w === l.quest ? 3 : l.scene.toLowerCase().includes(w) || l.speaker?.includes(w) ? 1 : 0;
     return n;
   };
 }

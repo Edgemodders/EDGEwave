@@ -116,6 +116,11 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
     return b;
   }
 
+  /** The sound effect events as this view lists them, for Sound Search (src/soundSearchPanel.ts). */
+  soundEffects(): Promise<SfxEvent[]> {
+    return this.sfx();
+  }
+
   /** REDcode's sound effect events, each with a name: REDcode's, else the game's event list's, else its hash. */
   private sfx(): Promise<SfxEvent[]> {
     this.sfxEvents ??= (async () => {
@@ -525,6 +530,11 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
 
   askFilter(): Promise<void> {
     return this.query.askFilter();
+  }
+
+  /** The view's search, if one is on: Open Sound Search starts from it. */
+  get searchText(): string | undefined {
+    return this.query.search?.text;
   }
 
   askSearch(): Promise<void> {

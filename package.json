@@ -350,6 +350,12 @@
         "icon": "$(clear-all)"
       },
       {
+        "command": "edgewave.soundSearch",
+        "title": "Open Sound Search",
+        "category": "EDGEwave",
+        "icon": "$(search-fuzzy)"
+      },
+      {
         "command": "edgewave.desk.filter",
         "title": "Filter...",
         "category": "EDGEwave",
@@ -684,6 +690,11 @@
           "command": "edgewave.gameAssets.refresh",
           "when": "view == edgewave.gameAssets",
           "group": "navigation@7"
+        },
+        {
+          "command": "edgewave.soundSearch",
+          "when": "view == edgewave.gameAssets",
+          "group": "a_search@1"
         },
         {
           "command": "edgewave.newDeskSound",
