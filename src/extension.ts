@@ -89,6 +89,8 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
     // Filter on every view, Search on Game Assets (src/viewQuery.ts, the EDGE tools' rule of 2026-12-20).
     ...([["desk", desk.query], ["project", project.query], ["library", library.query], ["gameAssets", assets.query]] as const).flatMap(([key, q]) => [
       vscode.commands.registerCommand(`edgewave.${key}.filter`, () => q.askFilter()),
+      // The same, wearing the filled funnel while a filter is on (the EDGE tools' rule, 2026-12-25).
+      vscode.commands.registerCommand(`edgewave.${key}.filterOn`, () => q.askFilter()),
       vscode.commands.registerCommand(`edgewave.${key}.clearFilter`, () => q.setFilter(undefined)),
     ]),
     vscode.commands.registerCommand("edgewave.gameAssets.search", () => assets.askSearch()),

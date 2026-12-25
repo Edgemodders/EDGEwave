@@ -362,6 +362,12 @@
         "icon": "$(filter)"
       },
       {
+        "command": "edgewave.desk.filterOn",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
+      },
+      {
         "command": "edgewave.desk.clearFilter",
         "title": "Clear the Filter",
         "category": "EDGEwave",
@@ -372,6 +378,12 @@
         "title": "Filter...",
         "category": "EDGEwave",
         "icon": "$(filter)"
+      },
+      {
+        "command": "edgewave.project.filterOn",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
       },
       {
         "command": "edgewave.project.clearFilter",
@@ -386,6 +398,12 @@
         "icon": "$(filter)"
       },
       {
+        "command": "edgewave.library.filterOn",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
+      },
+      {
         "command": "edgewave.library.clearFilter",
         "title": "Clear the Filter",
         "category": "EDGEwave",
@@ -396,6 +414,12 @@
         "title": "Filter...",
         "category": "EDGEwave",
         "icon": "$(filter)"
+      },
+      {
+        "command": "edgewave.gameAssets.filterOn",
+        "title": "Filter...",
+        "category": "EDGEwave",
+        "icon": "$(filter-filled)"
       },
       {
         "command": "edgewave.gameAssets.clearFilter",
@@ -591,11 +615,19 @@
           "when": "false"
         },
         {
+          "command": "edgewave.desk.filterOn",
+          "when": "false"
+        },
+        {
           "command": "edgewave.desk.clearFilter",
           "when": "edgewave.deskFiltered"
         },
         {
           "command": "edgewave.project.filter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.project.filterOn",
           "when": "false"
         },
         {
@@ -607,11 +639,19 @@
           "when": "false"
         },
         {
+          "command": "edgewave.library.filterOn",
+          "when": "false"
+        },
+        {
           "command": "edgewave.library.clearFilter",
           "when": "edgewave.libraryFiltered"
         },
         {
           "command": "edgewave.gameAssets.filter",
+          "when": "false"
+        },
+        {
+          "command": "edgewave.gameAssets.filterOn",
           "when": "false"
         },
         {
@@ -633,7 +673,12 @@
       "view/title": [
         {
           "command": "edgewave.desk.filter",
-          "when": "view == edgewave.sounds",
+          "when": "view == edgewave.sounds && !edgewave.deskFiltered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.desk.filterOn",
+          "when": "view == edgewave.sounds && edgewave.deskFiltered",
           "group": "navigation@2"
         },
         {
@@ -643,7 +688,12 @@
         },
         {
           "command": "edgewave.project.filter",
-          "when": "view == edgewave.project",
+          "when": "view == edgewave.project && !edgewave.projectFiltered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.project.filterOn",
+          "when": "view == edgewave.project && edgewave.projectFiltered",
           "group": "navigation@2"
         },
         {
@@ -653,7 +703,12 @@
         },
         {
           "command": "edgewave.library.filter",
-          "when": "view == edgewave.library",
+          "when": "view == edgewave.library && !edgewave.libraryFiltered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.library.filterOn",
+          "when": "view == edgewave.library && edgewave.libraryFiltered",
           "group": "navigation@2"
         },
         {
@@ -673,7 +728,12 @@
         },
         {
           "command": "edgewave.gameAssets.filter",
-          "when": "view == edgewave.gameAssets",
+          "when": "view == edgewave.gameAssets && !edgewave.gameAssetsFiltered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgewave.gameAssets.filterOn",
+          "when": "view == edgewave.gameAssets && edgewave.gameAssetsFiltered",
           "group": "navigation@2"
         },
         {

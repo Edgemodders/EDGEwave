@@ -15,6 +15,11 @@ export class ViewQuery {
    * once a filter or a search has hidden it, so the view gives it back (EDGEfx's finding, 2026-12-21).
    */
   private readonly open = new Set<string>();
+  /**
+   * The rows folded by hand while a query is on: they stay folded when the query changes, in every EDGE tool (the
+   * owner's answer, 2026-12-25: "It stays as I left it: folded stays folded"). Forgotten once no query is on.
+   */
+  private readonly folded = new Set<string>();
 
   /**
    * `key`: the view's short name, for its context keys (edgewave.<key>Filtered, edgewave.<key>Searched), which show
@@ -31,8 +36,10 @@ export class ViewQuery {
     this.view = view;
     if (keyOf) {
       const keep = (e: { element: unknown }, opened: boolean) => {
-        const key = this.active ? undefined : keyOf(e.element);
-        if (key) opened ? this.open.add(key) : this.open.delete(key);
+        const key = keyOf(e.element);
+        if (!key) return;
+        if (this.active) opened ? this.folded.delete(key) : this.folded.add(key);
+        else opened ? this.open.add(key) : this.open.delete(key);
       };
       view.onDidExpandElement((e) => keep(e, true));
       view.onDidCollapseElement((e) => keep(e, false));
@@ -41,9 +48,9 @@ export class ViewQuery {
     return view;
   }
 
-  /** A folder row's state: open while a query is on (or `whenActive`), else as the modder left it. */
+  /** A folder row's state: open while a query is on (or `whenActive`) unless folded by hand then, else as the modder left it. */
   state(key: string, whenActive = vscode.TreeItemCollapsibleState.Expanded): vscode.TreeItemCollapsibleState {
-    if (this.active) return whenActive;
+    if (this.active) return this.folded.has(key) ? vscode.TreeItemCollapsibleState.Collapsed : whenActive;
     return this.open.has(key) ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed;
   }
 
@@ -98,6 +105,8 @@ export class ViewQuery {
   }
 
   private show(): void {
+    if (!this.active) this.folded.clear();
+    // edgewave.<key>Filtered also picks the funnel: filled while a filter is on (the EDGE tools' rule, 2026-12-25).
     void vscode.commands.executeCommand("setContext", `edgewave.${this.key}Filtered`, !!this.filter);
     void vscode.commands.executeCommand("setContext", `edgewave.${this.key}Searched`, !!this.search);
     if (this.view) this.view.description = [this.search && `search: ${this.search.text}`, this.filter && `filter: ${this.filter.pattern}`].filter(Boolean).join(" · ") || undefined;

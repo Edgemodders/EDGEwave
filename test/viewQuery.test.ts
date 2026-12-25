@@ -52,7 +52,11 @@ test("every view has Filter... and one Clear at a time, Game Assets Search... to
   const { commands, menus } = pkg.contributes;
   const want: [string, string, string][] = [];
   for (const [key, view] of [["desk", "edgewave.sounds"], ["project", "edgewave.project"], ["library", "edgewave.library"], ["gameAssets", "edgewave.gameAssets"]]) {
-    want.push([`edgewave.${key}.filter`, "Filter...", `view == ${view}`], [`edgewave.${key}.clearFilter`, "Clear the Filter", `view == ${view} && edgewave.${key}Filtered`]);
+    // The funnel is filled while a filter is on (the EDGE tools' rule, 2026-12-25): a twin command in the same slot.
+    want.push([`edgewave.${key}.filter`, "Filter...", `view == ${view} && !edgewave.${key}Filtered`], [`edgewave.${key}.filterOn`, "Filter...", `view == ${view} && edgewave.${key}Filtered`]);
+    assert.equal(commands.find((c) => c.command === `edgewave.${key}.filter`)?.icon, "$(filter)");
+    assert.equal(commands.find((c) => c.command === `edgewave.${key}.filterOn`)?.icon, "$(filter-filled)");
+    want.push([`edgewave.${key}.clearFilter`, "Clear the Filter", `view == ${view} && edgewave.${key}Filtered`]);
   }
   want.push(["edgewave.gameAssets.search", "Search...", "view == edgewave.gameAssets"], ["edgewave.gameAssets.clearSearch", "Clear the Search", "view == edgewave.gameAssets && edgewave.gameAssetsSearched && !edgewave.gameAssetsFiltered"]);
   for (const [command, title, when] of want) {
