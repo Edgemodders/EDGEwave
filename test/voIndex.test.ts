@@ -28,6 +28,11 @@ test("languages: English, and the game's subtitle language when it is another", 
 test("speakerAndQuest from a voice line's file name", () => {
   assert.deepEqual(speakerAndQuest("base\\localization\\en-us\\vo\\aaron_waines_mq306_m_0123456789abcdef.wem"), { speaker: "aaron_waines", quest: "mq306" });
   assert.deepEqual(speakerAndQuest("x.wem"), {});
+  // Street lines: the part before the gender is not a quest (the nightly run's Quests buttons held fat, 40, 01, default).
+  assert.deepEqual(speakerAndQuest("vo\\ncpd_low_f_06_bra_40_fat_f_19e050df6769e004.wem"), { speaker: "ncpd_low_f_06_bra_40_fat" });
+  assert.deepEqual(speakerAndQuest("vo\\civ_mid_m_default_f_19e050df6769e004.wem"), { speaker: "civ_mid_m_default" });
+  assert.deepEqual(speakerAndQuest("vo\\judy_sq027_f_19e050df6769e004.wem"), { speaker: "judy", quest: "sq027" });
+  assert.deepEqual(speakerAndQuest("vo\\v_ep1_f_19e050df6769e004.wem"), { speaker: "v", quest: "ep1" });
 });
 
 test("joinLines: a line is its .wem files and its words, joined by the id; lines with no voice are left out", () => {
@@ -52,6 +57,20 @@ test("buildVoIndex through a stand-in bridge, then searchLines and linesByWem", 
   assert.deepEqual(searchLines(index, compileSearch("judy")!).map((l) => l.id), ["11"], "by the speaker");
   assert.deepEqual(searchLines(index, compileSearch("choom ready")!).map((l) => l.id), ["12"], "male V's words count");
   assert.equal(linesByWem(index).get("base\\localization\\en-us\\vo\\v_q307_m_19b34720d962a000.wem")?.id, "12");
+});
+
+test("buildVoIndex: a holocall map's recording of a line is kept on the line (also), the main map's files first", async () => {
+  const holo = doc([{ $type: "locVoLineEntry", femaleResPath: res("base\\localization\\en-us\\vo_holocall\\judy_q307_f_2e6b759be83bc000.wem"), maleResPath: res("base\\localization\\en-us\\vo_holocall\\judy_q307_f_2e6b759be83bc000.wem"), stringId: "11" }]);
+  const bridge = {
+    // The holocall map listed first, as a search may list it: the main map still gives the line's own files.
+    search: async (q: string) => ({ total: 2, items: /voiceovermap/.test(q) ? [{ name: "base\\localization\\en-us\\voiceovermap_holocall.json" }, { name: "base\\localization\\en-us\\voiceovermap.json" }] : [{ name: /subtitles\.json/.test(q) ? "base\\localization\\en-us\\subtitles\\subtitles.json" : "x" }] }),
+    toJson: async (p: string) => ({ json: /voiceovermap_holocall/.test(p) ? holo : /voiceovermap/.test(p) ? vomap : /subtitles\.json$/.test(p) ? list : JSON.stringify(scene) }),
+  };
+  const index = await buildVoIndex(bridge, ["en-us"], "s1");
+  const judy = index.lines.find((l) => l.id === "11")!;
+  assert.equal(judy.f, "base\\localization\\en-us\\vo\\judy_q307_f_2e6b759be83bc000.wem");
+  assert.deepEqual(judy.also, ["base\\localization\\en-us\\vo_holocall\\judy_q307_f_2e6b759be83bc000.wem"]);
+  assert.equal(linesByWem(index).get("base\\localization\\en-us\\vo_holocall\\judy_q307_f_2e6b759be83bc000.wem")?.id, "11", "a holocall row shows the line's words");
 });
 
 test("subtitleText: the words the player reads, without the game's markup (shapes from 2.51's English subtitles)", () => {

@@ -22,6 +22,8 @@ header { padding: 8px 12px 6px; border-bottom: 1px solid var(--line); flex: none
 .seg { display: flex; align-items: center; gap: 4px; }
 button { background: transparent; color: var(--vscode-foreground); border: 1px solid var(--line); padding: 2px 9px; cursor: pointer; font: inherit; }
 /* How buttons answer (pointed at, pressed, on, disabled) is in buttons.css, EDGEfx's, loaded after this file. */
+/* The main button at rest wears the theme's button colours, as the Hear tab's Play (the REDnode HUD theme: yellow). */
+button.main { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: transparent; }
 button.small { padding: 0 6px; font-size: 11px; }
 button.chip { padding: 0 7px; font-size: 12px; font-family: var(--mono); }
 .help summary { cursor: pointer; color: var(--cyan); font-size: 12px; }
@@ -49,7 +51,10 @@ main { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--line);
 .details .other { margin: 0 0 8px; color: var(--dim); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .fact { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 8px; padding: 3px 0; align-items: baseline; }
-.fact .mono { overflow-wrap: anywhere; }
+/* A long scene name, line id or file name wraps: never a sideways scroll bar in the details. */
+.fact > span { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.fact a { overflow-wrap: anywhere; word-break: break-all; }
+.details { overflow-x: hidden; }
 .dim { color: var(--dim); }
 a { color: var(--cyan); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }

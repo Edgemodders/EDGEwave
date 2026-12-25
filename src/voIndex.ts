@@ -30,12 +30,17 @@ export interface VoLine {
   /** The speaker and the quest, from the .wem's name (judy_q307_f_<id>). */
   speaker?: string;
   quest?: string;
+  /** The same line's other recordings: its holocall, helmet or rewinded .wem (their maps share the line's id). */
+  also?: string[];
 }
 
 export interface VoIndex {
   edgewave: "voice-index";
-  /** 2 since the words lost the game's markup (subtitleText): an index of version 1 is built again. */
-  version: 2;
+  /**
+   * 2 since the words lost the game's markup (subtitleText); 3 since a line keeps its other recordings (also) and only
+   * a quest's id is a quest. An index of an older version is built again.
+   */
+  version: 3;
   /** What the index was built from: the game version, the languages, the files' count. */
   stamp: string;
   langs: string[];
@@ -67,8 +72,15 @@ export function languages(settingsText: string | undefined): string[] {
 /** The speaker and quest in a voice line's file name: judy_q307_f_2e6b759be83bc000.wem, aaron_waines_mq306_m_... */
 export function speakerAndQuest(wem: string): { speaker?: string; quest?: string } {
   const m = /^(.+)_([a-z0-9]+)_[fm]_[0-9a-f]{16}\.wem$/i.exec(wem.split(/[\\/]/).pop() ?? "");
-  return m ? { speaker: m[1].toLowerCase(), quest: m[2].toLowerCase() } : {};
+  if (!m) return {};
+  // Only a quest's id is a quest (q307, sq027, mq041, ep1...: 2.51 has no other kind): in street lines the part before
+  // the gender is something else (ncpd_low_f_06_bra_40_fat, civ_mid_m_default), so it stays in the speaker's name.
+  const [speaker, quest] = [m[1].toLowerCase(), m[2].toLowerCase()];
+  return isQuestId(quest) ? { speaker, quest } : { speaker: `${speaker}_${quest}` };
 }
+
+/** A quest's id as the game's file names have it: q, sq, mq or ep and digits (q000, sq027, mq041, ep1). */
+export const isQuestId = (s: string) => /^(q|sq|mq|ep)\d+[a-z0-9]*$/.test(s);
 
 /** A depot path in WolvenKit's JSON ({ DepotPath: { $value } }), or undefined. */
 const depot = (x: unknown): string | undefined => {
@@ -120,7 +132,7 @@ export function subtitleText(s: string): string {
 }
 
 /** Joins a language's voice-over maps and its scene files' lines into voice lines: only lines with a .wem. */
-export function joinLines(lang: string, vo: Map<string, { f?: string; m?: string }>, scenes: { file: string; group: string; entries: Record<string, unknown>[] }[]): VoLine[] {
+export function joinLines(lang: string, vo: Map<string, { f?: string; m?: string; also?: string[] }>, scenes: { file: string; group: string; entries: Record<string, unknown>[] }[]): VoLine[] {
   const out: VoLine[] = [];
   const seen = new Set<string>();
   for (const s of scenes) {
@@ -173,7 +185,7 @@ export function lineScorer(search: ViewSearch): (l: VoLine) => number {
 /** Lines by their .wem path, lower case, for a file row's words. */
 export function linesByWem(index: VoIndex): Map<string, VoLine> {
   const out = new Map<string, VoLine>();
-  for (const l of index.lines) for (const w of [l.f, l.m]) if (w && !out.has(w.toLowerCase())) out.set(w.toLowerCase(), l);
+  for (const l of index.lines) for (const w of [l.f, l.m, ...(l.also ?? [])]) if (w && !out.has(w.toLowerCase())) out.set(w.toLowerCase(), l);
   return out;
 }
 
@@ -191,9 +203,20 @@ export async function buildVoIndex(bridge: VoBridge, langs: string[], stamp: str
   const lines: VoLine[] = [];
   for (const lang of langs) {
     progress?.(`${lang}: the voice-over maps`);
-    const vo = new Map<string, { f?: string; m?: string }>();
-    const maps = (await bridge.search(`localization\\${lang}\\voiceovermap`, 200)).items.map((x) => x.name).filter((n) => /\.json$/i.test(n));
-    for (const p of maps) for (const [id, files] of voiceMap(entriesOf((await bridge.toJson(p)).json))) if (!vo.has(id)) vo.set(id, files);
+    const vo = new Map<string, { f?: string; m?: string; also?: string[] }>();
+    // The main maps first (voiceovermap.json, _1), then the holocall, helmet and rewinded ones, whose lines share the main
+    // maps' ids: a line's own files come from the main maps, the others are kept as its other recordings.
+    const special = (n: string) => (/voiceovermap_(holocall|helmet|rewinded)/i.test(n) ? 1 : 0);
+    const maps = (await bridge.search(`localization\\${lang}\\voiceovermap`, 200)).items.map((x) => x.name).filter((n) => /\.json$/i.test(n)).sort((a, b) => special(a) - special(b) || a.localeCompare(b));
+    for (const p of maps)
+      for (const [id, files] of voiceMap(entriesOf((await bridge.toJson(p)).json))) {
+        const had = vo.get(id);
+        if (!had) vo.set(id, files);
+        else {
+          const more = [files.f, files.m].filter((x): x is string => !!x && x !== had.f && x !== had.m && !had.also?.includes(x));
+          if (more.length) had.also = [...(had.also ?? []), ...more];
+        }
+      }
     const lists = (await bridge.search(`localization\\${lang}\\subtitles\\subtitles.json`, 20)).items.map((x) => x.name);
     const files = (await Promise.all(lists.map(async (p) => sceneFiles(entriesOf((await bridge.toJson(p)).json))))).flat();
     const scenes: { file: string; group: string; entries: Record<string, unknown>[] }[] = [];
@@ -207,13 +230,13 @@ export async function buildVoIndex(bridge: VoBridge, langs: string[], stamp: str
     }
     lines.push(...joinLines(lang, vo, scenes));
   }
-  return { edgewave: "voice-index", version: 2, stamp, langs, lines };
+  return { edgewave: "voice-index", version: 3, stamp, langs, lines };
 }
 
 export function readVoIndex(file = voIndexFile()): VoIndex | undefined {
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf8")) as VoIndex;
-    return j.edgewave === "voice-index" && j.version === 2 && Array.isArray(j.lines) ? j : undefined;
+    return j.edgewave === "voice-index" && j.version === 3 && Array.isArray(j.lines) ? j : undefined;
   } catch {
     return undefined;
   }

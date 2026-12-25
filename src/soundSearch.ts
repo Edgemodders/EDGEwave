@@ -7,6 +7,7 @@
 //                         or part of a scene's name; for an event, part of its name, a tag or its hash
 //   "wake up"             a phrase, said as typed
 //   speaker:judy  quest:q307  scene:q307_02  said:"come back"  lang:en-us  group:quest  id:<stringId>
+//                         (speaker and quest are the whole name: speaker:v is V alone; speaker:jackie* its start)
 //   event:katana  tag:melee  hash:3432591218  music:yes  kind:line|event
 //   -word  -speaker:v     NOT: leaves out what matches
 // The hits come best first: a phrase said counts most, then a word said or a speaker or quest named, then a scene's.
@@ -23,6 +24,7 @@ export interface VoLine {
   group: string;
   speaker?: string;
   quest?: string;
+  also?: string[];
 }
 
 export interface EventItem {
@@ -80,6 +82,11 @@ export const isMusic = (name: string, tags: string[]) => /^mus_/i.test(name) || 
 
 const yes = (v: string) => /^(yes|true|1|y)$/i.test(v);
 
+const exactOrPrefix = (have: string | undefined, v: string) => (!have ? 0 : v.endsWith("*") ? (have.startsWith(v.slice(0, -1)) ? 2 : 0) : have === v ? 3 : 0);
+
+/** A cue that stops something sorts after the one that starts it: Play in the Game on a STOP cue starts nothing. */
+const stops = (h: Hit) => (h.kind === "event" && /_stop$/i.test(h.event.name) ? 1 : 0);
+
 /** A term's score on a line: above 0 when it matches. */
 function lineTerm(p: PreparedLine, t: Term): number {
   const l = p.line;
@@ -94,10 +101,11 @@ function lineTerm(p: PreparedLine, t: Term): number {
       if (p.said.includes(` ${words}`) || words === l.quest || words === l.id) return 3;
       return l.scene.toLowerCase().includes(words) || l.speaker?.includes(words) ? 1 : 0;
     }
+    // Exactly the name (speaker:v is V alone), or its start with a * (speaker:jackie* finds jackie and jackie_welles).
     case "speaker":
-      return l.speaker === v ? 3 : l.speaker?.startsWith(v) ? 2 : 0;
+      return exactOrPrefix(l.speaker, v);
     case "quest":
-      return l.quest === v ? 3 : l.quest?.startsWith(v) ? 2 : 0;
+      return exactOrPrefix(l.quest, v);
     case "scene":
       return l.scene.toLowerCase().includes(v) ? 2 : 0;
     case "said":
@@ -174,7 +182,7 @@ export function searchSounds(data: { lines: PreparedLine[]; events: EventItem[] 
     if (n > 0) hits.push({ kind: "event", score: n, event: e });
   }
   const tie = (h: Hit) => (h.kind === "line" ? h.line.text : h.event.name);
-  return hits.sort((a, b) => b.score - a.score || tie(a).length - tie(b).length || tie(a).localeCompare(tie(b)));
+  return hits.sort((a, b) => b.score - a.score || stops(a) - stops(b) || tie(a).length - tie(b).length || tie(a).localeCompare(tie(b)));
 }
 
 /** The most common values among the hits, for the page's buttons that add a term: speakers, quests and tags. */
@@ -205,6 +213,7 @@ export function hitView(h: Hit, gender: "f" | "m") {
     ...(v.other ? { otherV: v.other } : {}),
     file: v.file,
     files: { ...(l.f ? { f: l.f } : {}), ...(l.m ? { m: l.m } : {}) },
+    ...(l.also?.length ? { also: l.also } : {}),
     ...(l.speaker ? { speaker: l.speaker } : {}),
     ...(l.quest ? { quest: l.quest } : {}),
     scene: l.scene,

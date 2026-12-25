@@ -52,7 +52,8 @@ export class SoundSearch {
       retainContextWhenHidden: true,
       localResourceRoots: [media, dist],
     });
-    panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, "images", "activity.svg");
+    // A tab's icon is drawn as an image, so it cannot take the theme's colour: one for dark themes, one for light.
+    panel.iconPath = { dark: vscode.Uri.joinPath(this.context.extensionUri, "images", "tab-dark.svg"), light: vscode.Uri.joinPath(this.context.extensionUri, "images", "tab-light.svg") };
     this.panel = panel;
     const nonce = Math.random().toString(36).slice(2);
     const css = panel.webview.asWebviewUri(vscode.Uri.joinPath(media, "soundSearch.css"));

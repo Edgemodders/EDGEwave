@@ -42,6 +42,15 @@ test("every word must match; the speaker and the quest count as words; best firs
   assert.deepEqual(ids("-judy"), [], "NOT alone finds nothing");
 });
 
+test("speaker: and quest: take the whole name, or its start with *; a STOP cue comes after its START", () => {
+  const more = { lines: prepareLines([...lines, { id: "6", lang: "en-us", f: vo("victor_vector_q101_f_1"), text: "Hey.", scene: "q101_ripper", group: "quest", speaker: "victor_vector", quest: "q101" }]), events: [...events, { name: "mus_q307_coma_STOP", hash: 2, tags: ["music"], sounds: [], music: true }, { name: "mus_q307_coma_START", hash: 3, tags: ["music"], sounds: [], music: true }] };
+  const find = (q: string) => searchSounds(more, parseQuery(q)).map((h) => (h.kind === "line" ? h.line.id : h.event.name));
+  assert.deepEqual(find("speaker:v"), ["4"], "V alone, not victor_vector (the nightly run's finding)");
+  assert.deepEqual(find("speaker:v*").sort(), ["4", "6"]);
+  assert.deepEqual(find("quest:q30*").sort(), ["1", "2", "3"]);
+  assert.deepEqual(find("music:yes coma"), ["mus_q307_coma_START", "mus_q307_coma_STOP"]);
+});
+
 test("events: by name, tag, hash, music; kind keeps one side", () => {
   assert.deepEqual(ids("katana"), ["w_melee_katana_equip"]);
   assert.deepEqual(ids("tag:melee"), ["w_melee_katana_equip"]);

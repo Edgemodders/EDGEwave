@@ -50,7 +50,9 @@ const base = (p: string) => p.split("\\").pop() ?? p;
 const app = document.getElementById("app")!;
 const input = el("input", { type: "search", id: "q", placeholder: 'Words, "a phrase", speaker:judy quest:q307 tag:melee -word', "aria-label": "Search the game's sounds", spellcheck: "false" });
 input.value = state.q;
-const bar = el("header");
+// The search box is made once and never redrawn, so it keeps the focus (and the arrow keys work) after a search.
+const controls = el("div", { class: "row" });
+const bar = el("header", {}, el("div", { class: "row" }, input, button("Search", () => search(), "main")), controls);
 const chips = el("div", { class: "chips" });
 const list = el("div", { class: "list", role: "listbox", tabindex: "0", "aria-label": "Hits" });
 const details = el("aside", { class: "details", "aria-live": "polite" });
@@ -84,6 +86,8 @@ function searchFor(term: string, add = false): void {
   input.value = add && input.value.trim() ? `${input.value.trim()} ${t}` : t;
   if (!add) state.kind = "all";
   search();
+  // The link or button clicked is drawn again, so the focus goes back to the box: Down goes on into the hits.
+  input.focus();
 }
 
 function renderBar(): void {
@@ -99,11 +103,13 @@ function renderBar(): void {
       b.setAttribute("aria-pressed", String(v === now));
       return b;
     }));
-  const go = button("Search", () => search(), "main");
-  const help = el("details", { class: "help" }, el("summary", {}, "How to search"), el("div", {},
+  // The help keeps whether it is open across redraws.
+  const open = controls.querySelector("details")?.open ?? false;
+  const help = el("details", { class: "help", ...(open ? { open: "" } : {}) }, el("summary", {}, "How to search"), el("div", {},
     el("p", {}, "Every word must match: the start of a word said, a speaker, a quest, part of a scene's name; for an event, part of its name, a tag or its hash. ", el("code", {}, '"a phrase"'), " is said as typed; ", el("code", {}, "-word"), " leaves out what matches."),
-    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line"].flatMap((f) => [el("code", {}, f), " "]))));
-  bar.replaceChildren(el("div", { class: "row" }, input, go), el("div", { class: "row" }, group("Look in", kinds, state.kind, (v) => (state.kind = v)), group("V", genders, state.gender, (v) => (state.gender = v)), help));
+    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line"].flatMap((f) => [el("code", {}, f), " "])),
+    el("p", {}, el("code", {}, "speaker:"), " and ", el("code", {}, "quest:"), " take the whole name (", el("code", {}, "speaker:v"), " is V alone); end it with * for its start (", el("code", {}, "speaker:jackie*"), ").")));
+  controls.replaceChildren(group("Look in", kinds, state.kind, (v) => (state.kind = v)), group("V", genders, state.gender, (v) => (state.gender = v)), help);
 }
 
 function renderChips(): void {
@@ -167,6 +173,8 @@ function renderDetails(): void {
       fact("Language", h.lang),
       fact("Line id", link(h.id, `id:${h.id}`)),
       ...files.map(([g, f]) => fact(files.length > 1 ? (g === "f" ? "Female V" : "Male V") : "File", el("span", { class: "mono" }, base(f)), " ", button("Play", () => send({ type: "playLine", path: f }), "small"))),
+      // The same line recorded again: on a holocall, in a helmet, rewinded (vo_holocall, vo_helmet, vo_rewinded).
+      ...(h.also ?? []).map((f) => fact(f.split("\\").slice(-2, -1)[0] ?? "Also", el("span", { class: "mono" }, base(f)), " ", button("Play", () => send({ type: "playLine", path: f }), "small"))),
     );
   } else {
     details.replaceChildren(

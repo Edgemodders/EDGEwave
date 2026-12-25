@@ -31,6 +31,8 @@ How to keep it:
 
 - The Hear tab marks a Play button only while its sound really plays: in a new window that kept the first sound from playing, a take looked as if it was playing
 - A click on a game sound plays it even in a window that keeps the Hear tab from starting a sound by itself: EDGEwave plays it then, as the row's ▶ does
+- A voice line's holocall, helmet and rewinded recordings show its words too (in Game Assets and the Hear tab); before, they showed only their size
+- A street line's speaker keeps its whole name (such as `ncpd_low_f_06_bra_40_fat`): only a quest's id is read as the quest
 
 ## 0.5.0 (2026-12-20)
 
