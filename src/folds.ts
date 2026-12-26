@@ -30,7 +30,11 @@ export class Folds {
     return this.open.has(key) ? "open" : "folded";
   }
 
-  /** No query is on any more: a new query opens its rows afresh (step 6b; the owner has not said otherwise yet). */
+  /**
+   * No query is on any more: the next query opens its rows afresh (step 6b). The owner's rule for every tool,
+   * 2026-12-25: a row folded while filtering stays folded through changed words and Clear, until a new filter finds
+   * something inside it.
+   */
   queryCleared(): void {
     this.folded.clear();
   }
