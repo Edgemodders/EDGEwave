@@ -24,6 +24,7 @@ How to keep it:
 - In EDGEkit, a book in EDGEwave's top side bar header opens EDGEwave's wiki front page (EDGEkit's next release; VS Code does not show it)
 - Every wiki book opens its page in a tab of the editor's own browser, where there is one, with its Open in External Browser; else in VS Code's Simple Browser, as before
 - Connect an Assistant: when Claude Code isn't installed, the message also offers **Show Log**, as in the other EDGE tools
+- Connect an Assistant lists each assistant it finds, Claude Code and Codex, each with whether it is connected already, as in the other EDGE tools. When the EDGE plugin for Claude Code already brings EDGEwave, it says so and adds nothing; when both it and an entry of your own do, it warns that every tool runs twice and gives you the lines to remove yours
 - The funnel on a view's title bar is filled while a filter is on, as in every EDGE tool
 - What a view's filter and search are shows on a line above its rows, such as `Search: "katana" · Filter: "equip"`, with a short word in the header, as in every EDGE tool
 - Speak Line's and Re-Voice's voice list box is **Filter by name, gender, accent…**: it narrows the list
