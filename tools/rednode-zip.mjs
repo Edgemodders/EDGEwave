@@ -7,6 +7,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { clearOwn, makeOwn } from "./ownFolder.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const built = path.join(root, "dist", "rednode", "edgewave-voice");
@@ -15,8 +16,11 @@ const { version } = JSON.parse(fs.readFileSync(path.join(built, "rednode-app.jso
 const stage = path.join(root, "dist", "rednode-zip");
 const zip = path.join(root, "dist", `edgewave-voice-${version}.zip`);
 
-fs.rmSync(stage, { recursive: true, force: true });
+// Only its own marked staging folder (tools/ownFolder.mjs: a script never clears a folder it did not make). The zip
+// holds red4ext alone, so the mark is not in it.
+clearOwn(stage);
 fs.rmSync(zip, { force: true });
+makeOwn(stage);
 const into = path.join(stage, "red4ext", "plugins", "REDnode", "apps", "edgewave-voice");
 fs.mkdirSync(into, { recursive: true });
 // The player's voices.json and cache are never shipped.
@@ -27,5 +31,5 @@ fs.copyFileSync(path.join(root, "LICENSE"), path.join(into, "LICENSE.txt"));
 const tar = process.platform === "win32" ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "zip";
 const packed = process.platform === "win32" ? spawnSync(tar, ["-a", "-c", "-f", zip, "red4ext"], { cwd: stage, stdio: "inherit" }) : spawnSync("zip", ["-r", "-q", zip, "red4ext"], { cwd: stage, stdio: "inherit" });
 if (packed.status !== 0) throw new Error("Zipping failed");
-fs.rmSync(stage, { recursive: true, force: true });
+clearOwn(stage);
 console.log(`Packed: ${zip}`);

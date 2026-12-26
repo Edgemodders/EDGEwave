@@ -12,6 +12,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clearInOwn, makeOwn } from "./ownFolder.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { name, version } = JSON.parse(fs.readFileSync(path.join(repo, "package.json"), "utf8"));
@@ -21,7 +22,9 @@ const T = path.join(os.tmpdir(), "ewvsix");
 // The downloaded VS Code runs portable, so it does not make itself the handler of vscode: links; its user data is then
 // <portable>\user-data (see tools/smoke/smoke.mjs).
 const P = path.join(T, "portable"), UD = path.join(P, "user-data");
-for (const d of ["portable", "ex", "proj"]) fs.rmSync(path.join(T, d), { recursive: true, force: true });
+// Only in its own marked folder (tools/ownFolder.mjs: a script never clears a folder it did not make).
+makeOwn(T);
+clearInOwn(T, "portable", "ex", "proj");
 fs.mkdirSync(UD, { recursive: true });
 fs.mkdirSync(path.join(T, "proj"), { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

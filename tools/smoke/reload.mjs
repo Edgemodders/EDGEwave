@@ -9,10 +9,13 @@ import * as path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { downloadAndUnzipVSCode } from "@vscode/test-electron";
+import { clearInOwn, clearOwn, makeOwn } from "../ownFolder.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const T = path.join(os.tmpdir(), "ewreload");
-fs.rmSync(T, { recursive: true, force: true });
+// Only its own marked folder (tools/ownFolder.mjs: a script never clears a folder it did not make).
+clearOwn(T);
+makeOwn(T);
 // Portable, so the downloaded VS Code does not make itself the handler of vscode: links; its user data is then
 // <portable>\user-data (see smoke.mjs).
 const P = path.join(T, "portable"), UD = path.join(P, "user-data");
@@ -141,7 +144,7 @@ await sleep(6000);
 await connect();
 await sleep(4000);
 const again = await tracks();
-fs.rmSync(path.join(T, "dump.json"), { force: true });
+clearInOwn(T, "dump.json");
 await command("Reload test: Dump the Document");
 await sleep(1500);
 const dump2 = fs.existsSync(path.join(T, "dump.json")) ? JSON.parse(fs.readFileSync(path.join(T, "dump.json"), "utf8")) : null;

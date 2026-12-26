@@ -235,7 +235,8 @@ async function run(button: HTMLButtonElement, status: Status, busy: (b: boolean)
 
 function voiceList(status: Status) {
   let chosen: Voice | undefined;
-  const search = el("input", { type: "search", placeholder: "Search by name, gender, accent…" });
+  // It narrows the voices already listed, so it is a Filter (the EDGE tools' words, the owner's, 2026-12-26).
+  const search = el("input", { type: "search", placeholder: "Filter by name, gender, accent…", ariaLabel: "Filter the voices" });
   const list = el("div", { class: "voices" }, el("p", { class: "dim", textContent: "Loading your ElevenLabs voices…" }));
   const name = `voice${nextId++}`;
   let all: Voice[] = [];
@@ -243,7 +244,7 @@ function voiceList(status: Status) {
     const q = search.value.trim().toLowerCase();
     const hits = all.filter((v) => !q || `${v.name} ${Object.values(v.labels).join(" ")} ${v.category ?? ""}`.toLowerCase().includes(q));
     if (!hits.length) {
-      list.replaceChildren(el("p", { class: "dim", textContent: all.length ? "No voice matches." : "No voices in this account." }));
+      list.replaceChildren(el("p", { class: "dim", textContent: all.length ? "The filter hides every voice." : "No voices in this account." }));
       return;
     }
     list.replaceChildren(

@@ -8,6 +8,16 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { compileFilter, compileSearch } from "../src/assetTree";
 import { Folds } from "../src/folds";
+import { stateLine, stateWord } from "../src/viewState";
+
+test("the state: in full on a line above the rows, a short word in the header (the owner's word, 2026-12-26)", () => {
+  assert.equal(stateLine("katana", "equip"), `Search: "katana" · Filter: "equip"`);
+  assert.equal(stateLine(undefined, "judy q307"), `Filter: "judy q307"`);
+  assert.equal(stateLine(), undefined);
+  assert.equal(stateWord("katana", "equip"), "searched, filtered");
+  assert.equal(stateWord("katana"), "searched");
+  assert.equal(stateWord(), undefined);
+});
 import { libraryMatches } from "../src/library";
 
 test("Folds: a row folded by hand under a filter stays folded, also after Clear; a new filter opens rows afresh", () => {

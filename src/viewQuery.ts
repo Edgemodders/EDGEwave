@@ -1,11 +1,12 @@
 // A side bar view's Filter and Search, as every EDGE tool has them (the owner's rule, 2026-12-20, in EDGEweb's
 // CLAUDE.md): Search decides what is in the view, Filter narrows whatever it shows, the full list or the search's
-// hits. Both stay on until cleared, each with its own Clear, and both show in the view's header. Clearing one keeps
-// the other. The matching itself is src/assetTree.ts's (compileFilter, compileSearch).
+// hits. Both stay on until cleared, with one Clear at a time; the full state shows on a line above the rows and a short
+// word in the header (src/viewState.ts). Clearing one keeps the other. The matching itself is src/assetTree.ts's (compileFilter, compileSearch).
 
 import * as vscode from "vscode";
 import { compileFilter, compileSearch, type AssetFilter, type ViewSearch } from "./assetTree";
 import { Folds } from "./folds";
+import { stateLine, stateWord } from "./viewState";
 
 export class ViewQuery {
   filter?: AssetFilter;
@@ -104,6 +105,10 @@ export class ViewQuery {
     // edgewave.<key>Filtered also picks the funnel: filled while a filter is on (the EDGE tools' rule, 2026-12-25).
     void vscode.commands.executeCommand("setContext", `edgewave.${this.key}Filtered`, !!this.filter);
     void vscode.commands.executeCommand("setContext", `edgewave.${this.key}Searched`, !!this.search);
-    if (this.view) this.view.description = [this.search && `search: ${this.search.text}`, this.filter && `filter: ${this.filter.pattern}`].filter(Boolean).join(" · ") || undefined;
+    // The full state on a line above the rows, a short word in the header (the owner's word, 2026-12-26).
+    if (this.view) {
+      this.view.message = stateLine(this.search?.text, this.filter?.pattern);
+      this.view.description = stateWord(this.search?.text, this.filter?.pattern);
+    }
   }
 }

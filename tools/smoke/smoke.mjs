@@ -14,6 +14,7 @@ import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clearInOwn, makeOwn } from "../ownFolder.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
@@ -22,10 +23,9 @@ const T = path.join(os.tmpdir(), "ewsmoke");
 // itself the handler of vscode: links (HKCU\Software\Classes\vscode), the modder's own setting. Portable, its user data is
 // <portable>\user-data whatever --user-data-dir says.
 const P = path.join(T, "portable"), UD = path.join(P, "user-data");
-fs.rmSync(P, { recursive: true, force: true });
-fs.rmSync(path.join(T, "proj"), { recursive: true, force: true });
-fs.rmSync(path.join(T, "imported.json"), { force: true });
-for (const f of ["api.json", "voiceLines.json", "speakLine.json", "home"]) fs.rmSync(path.join(T, f), { recursive: true, force: true });
+// Only in its own marked folder (tools/ownFolder.mjs: a script never clears a folder it did not make).
+makeOwn(T);
+clearInOwn(T, "portable", "proj", "imported.json", "api.json", "voiceLines.json", "speakLine.json", "home");
 fs.mkdirSync(path.join(T, "game"), { recursive: true });
 fs.mkdirSync(path.join(T, "proj", "source", "raw"), { recursive: true });
 fs.cpSync(path.join(here, "stub"), path.join(T, "stub"), { recursive: true });
@@ -117,7 +117,7 @@ log("theme", hud ?? "none found: the pictures are in VS Code's default theme");
 // An EDGE Library of the smoke's own (through EDGE_LIBRARY_CONFIG, never the modder's), holding one sound,
 // Doors/Door.sound.asset, as Add to Library writes it, beside another tool's item EDGEwave does not show.
 const lib = path.join(T, "lib");
-fs.rmSync(lib, { recursive: true, force: true });
+clearInOwn(T, "lib");
 const doorRaw = path.join(lib, "Doors", "Door.sound.asset", "source", "raw");
 fs.mkdirSync(path.join(doorRaw, "Door.sounds"), { recursive: true });
 fs.mkdirSync(path.join(lib, "Doors", "chair.prop.asset"), { recursive: true });
@@ -1042,9 +1042,11 @@ for (let i = 0; i < 20 && !hearTab; i++) {
   hearTab = (await evalIn(bench, "[...document.querySelectorAll('.tab .label-name')].map((e) => e.textContent).find((t) => t.startsWith('Hear: ')) ?? ''"));
   if (!hearTab) await sleep(500);
 }
-// Search and Filter (the EDGE tools' rule): Search decides what the view shows, Filter narrows it; both in the header,
-// each with its own Clear. Pressed on Game Assets' title bar, as a modder does.
-const assetsHeader = () => evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; return p?.querySelector('.pane-header .description')?.textContent.trim() ?? ""; })()`);
+// Search and Filter (the EDGE tools' rule): Search decides what the view shows, Filter narrows it; their state on the
+// line above the rows and a word in the header; one Clear at a time. Pressed on Game Assets' title bar, as a modder does.
+// The view's state (the owner's word, 2026-12-26): in full on the line above the rows (TreeView.message), and a short
+// word in the header. Read as "<word> | <line>".
+const assetsHeader = () => evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; const m = p?.querySelector('.pane-body .message'); const line = m && !m.classList.contains('hide') && getComputedStyle(m).display !== 'none' ? m.textContent.trim() : ''; return [p?.querySelector('.pane-header .description')?.textContent.trim() ?? '', line].join(' | '); })()`);
 const assetsAction = async (label, text) => {
   const ok = await evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; p?.querySelector('.pane-header')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); const b = p?.querySelector('.pane-header .action-label[aria-label=' + JSON.stringify(${JSON.stringify(label)}) + ']'); if (b) b.click(); return !!b; })()`);
   if (ok && text !== undefined) { await sleep(800); await cdp("Input.insertText", { text }); await sleep(300); await key("Enter", "Enter", 13); }
@@ -1074,11 +1076,11 @@ sf.clearHeader = await assetsHeader();
 sf.clearRows = await assetRows();
 log("search and filter", JSON.stringify(sf));
 const sfOk = sf.search && sf.filter && sf.clearSearch && sf.clearFilter
-  && sf.searchRows.some((r) => r.startsWith("smoke_event")) && sf.searchRows.some((r) => r.startsWith("smoke_second")) && sf.searchHeader === "search: smoke"
-  && sf.bothRows.some((r) => r.startsWith("smoke_second")) && !sf.bothRows.some((r) => r.startsWith("smoke_event")) && sf.bothHeader === "search: smoke · filter: second"
+  && sf.searchRows.some((r) => r.startsWith("smoke_event")) && sf.searchRows.some((r) => r.startsWith("smoke_second")) && sf.searchHeader === `searched | Search: "smoke"`
+  && sf.bothRows.some((r) => r.startsWith("smoke_second")) && !sf.bothRows.some((r) => r.startsWith("smoke_event")) && sf.bothHeader === `searched, filtered | Search: "smoke" · Filter: "second"`
   && sf.clears.length === 1 && sf.clears[0].startsWith("Clear the Filter")
   && sf.filled.length === 1 && sf.filled[0] === true
-  && sf.filterHeader === "filter: second" && sf.clearHeader === ""
+  && sf.filterHeader === `filtered | Filter: "second"` && sf.clearHeader === " | "
   && sf.clearRows.some((r) => r.startsWith("smoke_event")) && sf.clearRows.some((r) => r.startsWith("en-us"));
 if (!sfOk) finish(false, "Game Assets' Search and Filter did not decide and narrow the view as the rule says");
 // A4 step 1: a voice line found by what it says (Judy's line says "You came back, choom."; its file name has none of
@@ -1128,7 +1130,7 @@ if (!assetsOk) finish(false, "Game Assets did not list, play or add the game's s
 await nrun("document.getElementById('intoGame').click()");
 await sleep(1200);
 const pickRows = await evalIn(bench, `[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 3).map((r) => r.textContent.trim())`);
-fs.rmSync(path.join(T, "imported.json"), { force: true });
+clearInOwn(T, "imported.json");
 await pickFirst("Pick a game sound to replace");
 await pickFirst("smoke_second");
 await pickFirst("Variation 2");
