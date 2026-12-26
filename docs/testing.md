@@ -560,7 +560,7 @@ Built 2026-12-20, as every EDGE tool's views do it (the owner's rule of 2026-12-
 
 ### Connect an Assistant (the EDGE tools' pattern)
 
-Built 2026-12-26, EDGEfx's pattern (the owner's yes, 2026-12-26: "Yes, build it so, in EDGEfx first as the pattern, then the others"), copied from EDGEmat's `connect.ts` (main 50c7b03), with EDGEwave's handling of the ElevenLabs key kept. `src/connect.ts`, `connectAssistant` in `src/mcp.ts`, unit tests in `test/connect.test.ts` (a scratch home and stand-in commands). Steps 1 to 3 and 5 can run by script; step 4 writes your real Claude Code settings, so it is the owner's. In the F5 host:
+Built 2026-12-26, EDGEfx's pattern (the owner's yes, 2026-12-26: "Yes, build it so, in EDGEfx first as the pattern, then the others"), copied from EDGEmat's `connect.ts` (main 50c7b03), with EDGEwave's handling of the ElevenLabs key kept. `src/connect.ts`, `connectAssistant` in `src/mcp.ts`, unit tests in `test/connect.test.ts` (a scratch home and stand-in commands). Steps 1 to 3 and 5 can run by script; step 4 writes your real Claude Code settings, so it is the owner's (dashboard EW15, on the Current Tests page). Step 5 picks Connect Claude Code, though only in a scratch home where it adds nothing: EDGEweb's runs never pick that row in any tool, so they read what it says until the owner decides whether a script may (asked 2026-12-26). In the F5 host:
 
 | # | Do | Should see |
 |---|---|---|
