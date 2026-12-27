@@ -152,6 +152,7 @@ test("the apps are found by their settings folder, and connected by an entry wri
 test("a settings file that is not plain JSON, or cannot be written, is left as it was, with the entry to copy and nothing left beside it", async () => {
   const home = scratch();
   const cursorFile = path.join(home, ".cursor", "mcp.json");
+  const locked = process.platform === "win32" ? cursorFile : path.dirname(cursorFile);
   try {
     const jsonc = path.join(home, ".config", "opencode", "opencode.jsonc");
     write(jsonc, '{\n  // mine\n  "mcp": {}\n}\n');
@@ -162,7 +163,9 @@ test("a settings file that is not plain JSON, or cannot be written, is left as i
     assert.equal(fs.readFileSync(jsonc, "utf8"), '{\n  // mine\n  "mcp": {}\n}\n');
     assert.deepEqual(fs.readdirSync(path.dirname(jsonc)), ["opencode.jsonc"], "no backup, no temporary file");
     write(cursorFile, { mcpServers: { pencil: {} } });
-    fs.chmodSync(cursorFile, 0o444); // read-only: the rename over it fails (EPERM on Windows)
+    // Read-only: on Windows the file (the rename over it fails, EPERM); elsewhere its folder, since Linux lets a rename
+    // replace a read-only file (GitHub's Check on c5df6a3; EDGEfactory's 22d5cb0).
+    fs.chmodSync(locked, process.platform === "win32" ? 0o444 : 0o555);
     const cursor = (await find(home, commands([]).run)).find((a) => a.id === "cursor")!;
     const ro = await connect(cursor, commands([]).run, NODE, FILE, undefined, "s");
     assert.ok(!ro.ok && /was not changed/.test(ro.said) && /"mcpServers"/.test(ro.copy ?? ""), ro.said);
@@ -170,7 +173,7 @@ test("a settings file that is not plain JSON, or cannot be written, is left as i
     assert.deepEqual(fs.readdirSync(path.dirname(cursorFile)), ["mcp.json"]);
   } finally {
     try {
-      fs.chmodSync(cursorFile, 0o644);
+      fs.chmodSync(locked, process.platform === "win32" ? 0o644 : 0o755);
     } catch {
       // gone
     }
