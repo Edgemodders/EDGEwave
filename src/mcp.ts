@@ -1,8 +1,9 @@
 // EDGEwave's MCP server for assistants ships inside the extension (dist/mcp/edgewave-mcp.cjs, from
-// src/mcp/server.ts), as EDGEmat's does. On start the extension copies it to a fixed path in EDGEwave's own
-// folder, so a Claude Code registration survives updates. It registers the server with VS Code's own MCP
-// support where the editor has it (1.101 and later). "Connect an Assistant (MCP)..." registers it with each assistant
-// found (Claude Code, Codex: src/connect.ts), or copies the command or a JSON entry for other clients.
+// src/mcp/server.ts), as EDGEmat's does. On start the extension copies it to a fixed path in EDGEwave's own folder, so
+// a Claude Code registration survives updates (a development build only once a Connect row is picked). It registers the
+// server with VS Code's own MCP support where the editor has it (1.101 and later). "Connect an Assistant (MCP)..."
+// registers it with each assistant found (Claude Code, Codex, Claude Desktop, Gemini CLI, Cursor, Windsurf, OpenCode:
+// src/connect.ts), or copies the command or a JSON entry for other clients.
 //
 // The ElevenLabs key (EDGEwave #12): with REDcode's shared key store, the server reads it there itself, through
 // REDbridge (src/keyStore.ts), so no client holds it; VS Code's own registration passes only where REDbridge is.
@@ -13,7 +14,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { addLine, connect, findAssistants, masked, SERVER, stateOf, type Assistant, type Run } from "./connect";
+import { addLine, connect, findAssistants, masked, SERVER, stateOf, titled, type Assistant, type Run } from "./connect";
 import { edgewaveHome } from "./events";
 import { bridgeExe, keyStore } from "./keysHost";
 import { claudeHoldsKey } from "./keyStore";
@@ -107,12 +108,11 @@ function runner(): Promise<{ command: string; env: Record<string, string> }> {
  * registered, and every copied, shown or logged line has <key> in its place. EDGEWAVE_CONNECT_HOME: a scratch home.
  */
 export async function connectAssistant(context: vscode.ExtensionContext, log: Log, showLog: () => void = () => undefined): Promise<void> {
-  installServer(context.extensionPath, log);
-  const file = serverFile();
-  if (!fs.existsSync(file)) {
-    void vscode.window.showErrorMessage("EDGEwave: the MCP server file is missing. Reinstall EDGEwave, then try again. The output says why.");
+  if (!fs.existsSync(path.join(context.extensionPath, "dist", "mcp", "edgewave-mcp.cjs"))) {
+    void vscode.window.showErrorMessage("EDGEwave: the MCP server file is missing. Reinstall EDGEwave, then try again.");
     return;
   }
+  const file = serverFile();
   const scratch = process.env.EDGEWAVE_CONNECT_HOME;
   const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   const shell: Run = (line, cwd) =>
@@ -133,17 +133,28 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
         ? "Every tool runs twice. Pick it for the line that removes EDGEwave's own entry, leaving the plugin's."
         : a.connected.plugin
           ? `Nothing to do: the plugin brings EDGEwave's tools to ${a.name}. A second registration would run every tool twice.`
-          : holds && a.id === "claude"
-            ? "Replaces Claude Code's entry for EDGEwave, which holds your ElevenLabs key, with one that reads it from REDcode's Keys. Then start a new Claude Code session."
-            : `Registers EDGEwave for every ${a.name} session, replacing an older registration. Then start a new ${a.name} session in your project's folder.`,
+          : a.config
+            ? `Writes EDGEwave's entry into ${a.config}, after keeping a copy of the file beside it. Every other entry stays.`
+            : holds && a.id === "claude"
+              ? "Replaces Claude Code's entry for EDGEwave, which holds your ElevenLabs key, with one that reads it from REDcode's Keys. Then start a new Claude Code session."
+              : `Registers EDGEwave for every ${a.name} session, replacing an older registration. Then start a new ${a.name} session in your project's folder.`,
       act: "connect", who: a,
     })),
-    ...found.filter((a) => !a.connected.plugin).map((a): Row => ({ label: `$(terminal) Copy the ${a.name} command`, description: "to run it yourself", detail: "The same registration, as one line to paste in a terminal.", act: "copy", who: a })),
+    ...found.filter((a) => !a.connected.plugin).map((a): Row => a.config
+      ? { label: `$(json) Copy the ${a.name} entry`, description: "to add it yourself", detail: `The same entry, to paste into ${path.basename(a.config)}.`, act: "copy", who: a }
+      : { label: `$(terminal) Copy the ${a.name} command`, description: "to run it yourself", detail: "The same registration, as one line to paste in a terminal.", act: "copy", who: a }),
     { label: "$(json) Copy a JSON entry", description: "for other MCP clients", detail: "The server entry for a client's MCP settings file.", act: "json" },
     { label: "$(file) Reveal the server file", description: file, detail: "Any MCP client can run it with Node 20 or later.", act: "reveal" },
   ];
   const picked = await vscode.window.showQuickPick(rows, { title: "EDGEwave: Connect an Assistant (MCP)", placeHolder: inEditor });
   if (!picked) return;
+  // Put in place only now, for the pick that uses it: an F5 window opening the list does not change the server the
+  // modder's assistant runs (EDGEfx's pattern, point b).
+  installServer(context.extensionPath, log);
+  if (!fs.existsSync(file)) {
+    void vscode.window.showErrorMessage(`EDGEwave: the MCP server could not be put at ${file}. The output says why.`);
+    return;
+  }
   if (picked.act === "reveal") {
     await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(file));
     return;
@@ -179,17 +190,21 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
   if (picked.act === "copy") {
     const line = addLine(a.id, { ...run, env: masked(env) }, file);
     await vscode.env.clipboard.writeText(line);
-    void vscode.window.showInformationMessage(`EDGEwave: Copied. ${env.ELEVENLABS_API_KEY ? "Put your ElevenLabs key in place of <key>, or leave out that part, then paste it in a terminal." : `Paste it in a terminal, then start a new ${a.name} session.`}${node}`);
-    log(`MCP: ${line}`);
+    const keyFirst = "Put your ElevenLabs key in place of <key>, or leave out that part, then";
+    const how = a.config
+      ? env.ELEVENLABS_API_KEY ? `${keyFirst} add it to ${a.config} and start ${a.name} again.` : `Add it to ${a.config}, then start ${a.name} again.`
+      : env.ELEVENLABS_API_KEY ? `${keyFirst} paste it in a terminal.` : `Paste it in a terminal, then start a new ${a.name} session.`;
+    void vscode.window.showInformationMessage(`EDGEwave: Copied. ${how}${node}`);
+    log(`MCP: ${a.config ? `EDGEwave's entry for ${a.config}` : line}`);
     return;
   }
 
   if (a.at) log(`MCP: ${a.id} is not on the PATH; using ${a.at}`);
   const result = await connect(a, shell, { ...run, env }, file, folder);
-  log(`MCP: ${result.line}`);
+  log(`MCP: ${a.config ? `EDGEwave's entry for ${a.config}` : result.line}`);
   if (result.removed.length) log(`MCP: removed EDGEwave's earlier registration with ${a.name} (${result.removed.join(", ")})`);
   log(`MCP: ${result.said}`);
-  const said = result.said.startsWith("EDGEwave") ? result.said : `EDGEwave: ${result.said}`;
+  const said = titled(result.said);
   if (result.ok) {
     void vscode.window.showInformationMessage(`${said}${fromKeys}${node}`);
     return;
@@ -203,7 +218,8 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
     if ((await vscode.window.showWarningMessage(said, "Copy the Remove Command")) === "Copy the Remove Command") await vscode.env.clipboard.writeText(result.copy);
     return;
   }
-  const choice = await vscode.window.showWarningMessage(said, "Copy the Command", "Show Log");
-  if (choice === "Copy the Command") await vscode.env.clipboard.writeText(result.line);
+  const copyIt = a.config ? "Copy the Entry" : "Copy the Command";
+  const choice = await vscode.window.showWarningMessage(said, copyIt, "Show Log");
+  if (choice === copyIt) await vscode.env.clipboard.writeText(result.copy ?? result.line);
   else if (choice === "Show Log") showLog();
 }

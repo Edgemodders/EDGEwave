@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
-import { addLine, connect, findAssistants, masked, pluginWith, stateOf, type Run } from "../src/connect";
+import { addLine, connect, findAssistants, masked, pluginWith, stateOf, titled, type Run } from "../src/connect";
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "edgewave-connect-"));
 const write = (file: string, body: unknown) => {
@@ -111,6 +111,93 @@ test("refusals say why: a plugin has it, connected twice (two remove lines, one 
   const f = commands(["codex"], [/^codex mcp add/]);
   const failed = await connect({ id: "codex", name: "Codex", cli: true, connected: { user: true, here: false } }, f.run, NODE, FILE);
   assert.match(failed.said, /Codex didn't take the server: refused\. EDGEwave's earlier registration \(for every session\) was removed before, so Codex has none now/);
+});
+
+test("the apps are found by their settings folder, and connected by an entry written into their own file", async () => {
+  const home = scratch();
+  try {
+    write(path.join(home, "AppData", "Roaming", "Claude", "claude_desktop_config.json"), { mcpServers: {}, preferences: { x: 1 } });
+    write(path.join(home, ".gemini", "settings.json"), { mcpServers: { pencil: { command: "p", args: [], env: {} } }, theme: "dark" });
+    fs.mkdirSync(path.join(home, ".cursor"));
+    write(path.join(home, ".codeium", "windsurf", "mcp_config.json"), { mcpServers: { edgewave: { command: "old", args: ["old.cjs"] } } });
+    write(path.join(home, ".config", "opencode", "opencode.json"), { $schema: "https://opencode.ai/config.json", mcp: { pencil: { type: "local", command: ["p"], enabled: true } } });
+    const found = await find(home, commands([]).run);
+    assert.deepEqual(found.map((a) => [a.id, stateOf(a)]), [["desktop", ""], ["gemini", ""], ["cursor", ""], ["windsurf", "connected"], ["opencode", ""]]);
+    const by = (id: string) => found.find((a) => a.id === id)!;
+    const c = commands([]);
+    const desktop = await connect(by("desktop"), c.run, NODE, FILE, undefined, "20261227120000");
+    assert.ok(desktop.ok && /Quit Claude Desktop/.test(desktop.said) && /claude_desktop_config\.json\.20261227120000\.edgewave-backup/.test(desktop.said));
+    const desktopFile = path.join(home, "AppData", "Roaming", "Claude", "claude_desktop_config.json");
+    assert.deepEqual(JSON.parse(fs.readFileSync(desktopFile, "utf8")), { mcpServers: { edgewave: { command: "node", args: [FILE] } }, preferences: { x: 1 } });
+    assert.deepEqual(JSON.parse(fs.readFileSync(`${desktopFile}.20261227120000.edgewave-backup`, "utf8")), { mcpServers: {}, preferences: { x: 1 } }, "the file as it was, kept");
+    await connect(by("gemini"), c.run, { command: "C:\\Code\\Code.exe", env: { ELECTRON_RUN_AS_NODE: "1" } }, FILE, undefined, "s");
+    const gemini = JSON.parse(fs.readFileSync(path.join(home, ".gemini", "settings.json"), "utf8"));
+    assert.deepEqual(gemini.mcpServers.edgewave, { command: "C:\\Code\\Code.exe", args: [FILE], env: { ELECTRON_RUN_AS_NODE: "1" } });
+    assert.ok(gemini.mcpServers.pencil && gemini.theme === "dark", "every other entry stays");
+    const cursor = await connect(by("cursor"), c.run, NODE, FILE, undefined, "s");
+    assert.ok(cursor.ok && !/kept beside it/.test(cursor.said), "a new file: nothing to keep");
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(home, ".cursor", "mcp.json"), "utf8")), { mcpServers: { edgewave: { command: "node", args: [FILE] } } });
+    assert.deepEqual((await connect(by("windsurf"), c.run, NODE, FILE, undefined, "s")).removed, ["its earlier entry, replaced"]);
+    await connect(by("opencode"), c.run, NODE, FILE, undefined, "s");
+    const open = JSON.parse(fs.readFileSync(path.join(home, ".config", "opencode", "opencode.json"), "utf8"));
+    assert.deepEqual(open.mcp.edgewave, { type: "local", command: ["node", FILE], enabled: true }, "OpenCode's own shape: the command as a list");
+    assert.ok(open.mcp.pencil && open.$schema);
+    assert.deepEqual(c.ran, [], "no command was run for any app");
+    assert.equal(stateOf((await find(home, commands([]).run)).find((a) => a.id === "opencode")!), "connected");
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("a settings file that is not plain JSON, or cannot be written, is left as it was, with the entry to copy and nothing left beside it", async () => {
+  const home = scratch();
+  const cursorFile = path.join(home, ".cursor", "mcp.json");
+  try {
+    const jsonc = path.join(home, ".config", "opencode", "opencode.jsonc");
+    write(jsonc, '{\n  // mine\n  "mcp": {}\n}\n');
+    const [open] = await find(home, commands([]).run);
+    assert.equal(open.config, jsonc, "opencode.jsonc when there is no opencode.json");
+    const r = await connect(open, commands([]).run, NODE, FILE, undefined, "s");
+    assert.ok(!r.ok && /not plain JSON/.test(r.said) && /"mcp"/.test(r.copy ?? ""));
+    assert.equal(fs.readFileSync(jsonc, "utf8"), '{\n  // mine\n  "mcp": {}\n}\n');
+    assert.deepEqual(fs.readdirSync(path.dirname(jsonc)), ["opencode.jsonc"], "no backup, no temporary file");
+    write(cursorFile, { mcpServers: { pencil: {} } });
+    fs.chmodSync(cursorFile, 0o444); // read-only: the rename over it fails (EPERM on Windows)
+    const cursor = (await find(home, commands([]).run)).find((a) => a.id === "cursor")!;
+    const ro = await connect(cursor, commands([]).run, NODE, FILE, undefined, "s");
+    assert.ok(!ro.ok && /was not changed/.test(ro.said) && /"mcpServers"/.test(ro.copy ?? ""), ro.said);
+    assert.deepEqual(JSON.parse(fs.readFileSync(cursorFile, "utf8")), { mcpServers: { pencil: {} } });
+    assert.deepEqual(fs.readdirSync(path.dirname(cursorFile)), ["mcp.json"]);
+  } finally {
+    try {
+      fs.chmodSync(cursorFile, 0o644);
+    } catch {
+      // gone
+    }
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("the ElevenLabs key in an app's settings file: only when the runner holds it (after a yes), and <key> in what is shown and copied", async () => {
+  const home = scratch();
+  try {
+    write(path.join(home, ".gemini", "settings.json"), {});
+    const [gemini] = await find(home, commands([]).run);
+    const env = { ELEVENLABS_API_KEY: "sk_test_0123" };
+    const yes = await connect(gemini, commands([]).run, { command: "node", env }, FILE, undefined, "s");
+    assert.equal(JSON.parse(fs.readFileSync(gemini.config!, "utf8")).mcpServers.edgewave.env.ELEVENLABS_API_KEY, "sk_test_0123", "the modder said yes: in the file");
+    assert.ok(!JSON.stringify(yes).includes("sk_test_0123") && yes.line.includes("<key>"), "never in what is shown");
+    const no = await connect(gemini, commands([]).run, NODE, FILE, undefined, "t");
+    assert.ok(no.ok && !JSON.parse(fs.readFileSync(gemini.config!, "utf8")).mcpServers.edgewave.env, "no: the entry without it");
+    assert.ok(addLine("cursor", { command: "node", env: masked(env) }, FILE).includes('"ELEVENLABS_API_KEY": "<key>"'), "only copied: <key>");
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("the tool's name in front of a message, once", () => {
+  assert.equal(titled("EDGEwave is connected to Claude Code twice."), "EDGEwave is connected to Claude Code twice.");
+  assert.equal(titled("Codex didn't take the server."), "EDGEwave: Codex didn't take the server.");
 });
 
 test("the ElevenLabs key: run with the real key, but <key> in every line shown, copied or answered", async () => {

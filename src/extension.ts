@@ -133,7 +133,10 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
   );
   registerWiki(context);
   registerDeskCommands(context, { desk, project, library, libraryTree, events, log: (l) => log.appendLine(l) });
-  installServer(context.extensionPath, (l) => log.appendLine(l));
+  // A development (F5) build leaves the assistants' server file alone at start, so an F5 window does not change the
+  // server the modder's assistant runs (EDGEfx's pattern, point b); Connect an Assistant puts it in place once a row is
+  // picked.
+  if (context.extensionMode !== vscode.ExtensionMode.Development) installServer(context.extensionPath, (l) => log.appendLine(l));
   context.subscriptions.push(...registerWithEditor(context, version, (l) => log.appendLine(l)));
   context.subscriptions.push(
     vscode.commands.registerCommand("edgewave.characterVoices", async () => {
