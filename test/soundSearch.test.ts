@@ -42,6 +42,13 @@ test("every word must match; the speaker and the quest count as words; best firs
   assert.deepEqual(ids("-judy"), [], "NOT alone finds nothing");
 });
 
+test("a name typed whole, with its underscores, finds the speaker, the scene or the file (EDGEweb's run, 2026-12-28)", () => {
+  assert.deepEqual(ids("q307_02_reunion").sort(), ["1", "2"], "a scene's name");
+  assert.deepEqual(ids("judy_q307").sort(), ["1", "2"], "part of the file names");
+  assert.deepEqual(ids("civ_mid_m"), ["3"], "a speaker");
+  assert.deepEqual(ids(`"just breathe"`), ["4"], "a phrase is still a phrase");
+});
+
 test("speaker: and quest: take the whole name, or its start with *; a STOP cue comes after its START", () => {
   const more = { lines: prepareLines([...lines, { id: "6", lang: "en-us", f: vo("victor_vector_q101_f_1"), text: "Hey.", scene: "q101_ripper", group: "quest", speaker: "victor_vector", quest: "q101" }]), events: [...events, { name: "mus_q307_coma_STOP", hash: 2, tags: ["music"], sounds: [], music: true }, { name: "mus_q307_coma_START", hash: 3, tags: ["music"], sounds: [], music: true }] };
   const find = (q: string) => searchSounds(more, parseQuery(q)).map((h) => (h.kind === "line" ? h.line.id : h.event.name));

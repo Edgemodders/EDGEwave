@@ -93,7 +93,7 @@ export class ViewQuery {
   emptyNote(hits: number, none: string): string | undefined {
     const s = this.search?.text, f = this.filter?.pattern;
     if (s && !hits) return `No ${none} matches the search “${s}”`;
-    if (f && s) return `The filter “${f}” hides all ${hits} of the search's hits`;
+    if (f && s) return hits === 1 ? `The filter “${f}” hides the search's one hit` : `The filter “${f}” hides all ${hits} of the search's hits`;
     // An empty list with nothing in it to hide: the filter did not empty it.
     if (f && !hits) return undefined;
     if (f) return `The filter “${f}” hides every ${none} here`;

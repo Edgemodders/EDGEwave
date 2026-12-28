@@ -399,7 +399,7 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
       case "language": {
         const item = new vscode.TreeItem(n.name, this.query.state(openKey(n)!));
         item.id = `language:${n.path}:${this.query.stamp}`;
-        item.description = `${n.files.toLocaleString("en-US")} lines`;
+        item.description = n.files === 1 ? "1 line" : `${n.files.toLocaleString("en-US")} lines`;
         item.iconPath = new vscode.ThemeIcon("globe");
         return item;
       }
@@ -538,6 +538,6 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
   }
 
   askSearch(): Promise<void> {
-    return this.query.askSearch("Finds by loose words, any of which may match: in a sound effect's name or its tags (katana, melee, door), and in file names (judy, q307). Filter then narrows the hits");
+    return this.query.askSearch("Finds by loose words, any of which may match: in a sound effect's name or its tags (katana, melee, door), in file names (judy, q307), and in what a voice line says (breathe). Filter then narrows the hits");
   }
 }

@@ -95,6 +95,13 @@ function lineTerm(p: PreparedLine, t: Term): number {
   switch (t.field) {
     case undefined: {
       if (!words) return 0;
+      // A name typed whole (q307_02_coma, judy_q307, victor_vector): its punctuation would split it into a spoken
+      // phrase, so first it is looked for as it is in the speaker, the scene and the file names (EDGEweb's run, 2026-12-28).
+      if (/[_\\./-]/.test(v) && !/\s/.test(v)) {
+        if (l.speaker === v) return 4;
+        if (l.scene.toLowerCase().includes(v)) return 3;
+        if ([l.f, l.m, ...(l.also ?? [])].some((f) => f?.toLowerCase().includes(v))) return 2;
+      }
       if (words.includes(" ")) return p.said.includes(` ${words} `) ? 10 : 0;
       // The speaker counts a little more than a word said: judy puts Judy's own lines before those that name her.
       if (words === l.speaker) return 4;

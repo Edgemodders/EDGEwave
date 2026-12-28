@@ -134,7 +134,8 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
         : a.connected.plugin
           ? `Nothing to do: the plugin brings EDGEwave's tools to ${a.name}. A second registration would run every tool twice.`
           : a.config
-            ? `Writes EDGEwave's entry into ${a.config}, after keeping a copy of the file beside it. Every other entry stays.`
+            // The short words first: a long path at the front cut off the part a careful modder reads (EDGEfx c08420c).
+            ? `${a.id === "desktop" ? "Close Claude Desktop first. " : ""}Keeps a copy of ${path.basename(a.config)}, then adds EDGEwave to it. Nothing else changes. (${a.config})`
             : holds && a.id === "claude"
               ? "Replaces Claude Code's entry for EDGEwave, which holds your ElevenLabs key, with one that reads it from REDcode's Keys. Then start a new Claude Code session."
               : `Registers EDGEwave for every ${a.name} session, replacing an older registration. Then start a new ${a.name} session in your project's folder.`,
@@ -201,7 +202,8 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
 
   if (a.at) log(`MCP: ${a.id} is not on the PATH; using ${a.at}`);
   const result = await connect(a, shell, { ...run, env }, file, folder);
-  log(`MCP: ${a.config ? `EDGEwave's entry for ${a.config}` : result.line}`);
+  // Only what was run or written: a refusal (the plugin has it, no command, a %VARIABLE% path) ran nothing (EDGEweb's run).
+  if (result.ran) log(`MCP: ${a.config ? `EDGEwave's entry for ${a.config}` : result.line}`);
   if (result.removed.length) log(`MCP: removed EDGEwave's earlier registration with ${a.name} (${result.removed.join(", ")})`);
   log(`MCP: ${result.said}`);
   const said = titled(result.said);

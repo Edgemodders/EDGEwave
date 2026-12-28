@@ -154,7 +154,8 @@ export function addLine(id: Assistant["id"], runner: { command: string; env: Rec
 }
 
 /** `copy`: a line for the modder to copy and run, when the right step is theirs to take. */
-export type Outcome = { ok: boolean; said: string; line: string; removed: string[]; copy?: string };
+/** `ran`: a command was run or a settings file written; a refusal leaves it out, and nothing goes to the log as run. */
+export type Outcome = { ok: boolean; said: string; line: string; removed: string[]; copy?: string; ran?: true };
 
 /**
  * Writes EDGEwave's entry into an app's settings file: read whole, a copy kept beside it first, every other entry kept,
@@ -209,7 +210,7 @@ function writeEntryIn(a: Assistant, entry: Record<string, unknown>, copy: string
   fs.writeFileSync(temp, `${JSON.stringify(json, null, 2)}\n`);
   fs.renameSync(temp, config);
   return {
-    ok: true, line: copy, removed: had ? ["its earlier entry, replaced"] : [],
+    ok: true, ran: true, line: copy, removed: had ? ["its earlier entry, replaced"] : [],
     said: `EDGEwave is connected to ${a.name}: its entry is in ${config}${backup ? `, and the file as it was is kept beside it (${path.basename(backup)})` : ""}. ${app.next}`,
   };
 }
@@ -256,11 +257,11 @@ export async function connect(a: Assistant, shell: Run, runner: { command: strin
     if (a.connected.here && folder && (await run(`claude mcp remove --scope local ${SERVER}`, folder)).ok) removed.push("in this folder");
   } else if (a.connected.user && (await run(`codex mcp remove ${SERVER}`)).ok) removed.push("for every session");
   const added = await run(addLine(a.id, runner, file));
-  if (added.ok) return { ok: true, line, removed, said: `EDGEwave is connected to ${a.name}. Start a new ${a.name} session in your project's folder and ask it to find a sound event, or to voice a quest's lines.` };
+  if (added.ok) return { ok: true, ran: true, line, removed, said: `EDGEwave is connected to ${a.name}. Start a new ${a.name} session in your project's folder and ask it to find a sound event, or to voice a quest's lines.` };
   const out = Object.entries(runner.env).filter(([k, v]) => isKey(k) && v).reduce((t, [, v]) => t.replaceAll(v, "<key>"), added.out);
   const first = (out.split(/\r?\n/).find(Boolean) ?? "no answer").replace(/[.!?]?$/, ".");
   return {
-    ok: false, line, removed,
+    ok: false, ran: true, line, removed,
     said: `${a.name} didn't take the server: ${first}${removed.length ? ` EDGEwave's earlier registration (${removed.join(", ")}) was removed before, so ${a.name} has none now: copy the command and run it where ${a.name} works.` : ""}`,
   };
 }
