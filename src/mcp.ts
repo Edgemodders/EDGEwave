@@ -135,7 +135,8 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
           ? `Nothing to do: the plugin brings EDGEwave's tools to ${a.name}. A second registration would run every tool twice.`
           : a.config
             // The short words first: a long path at the front cut off the part a careful modder reads (EDGEfx c08420c).
-            ? `${a.id === "desktop" ? "Close Claude Desktop first. " : ""}Keeps a copy of ${path.basename(a.config)}, then adds EDGEwave to it. Nothing else changes. (${a.config})`
+            // Claude Desktop's longer note after "Nothing else changes.", which was cut off before it (EDGEweb's recheck).
+            ? `Keeps a copy of ${path.basename(a.config)}, then adds EDGEwave to it. Nothing else changes.${a.id === "desktop" ? " Close Claude Desktop first." : ""} (${a.config})`
             : holds && a.id === "claude"
               ? "Replaces Claude Code's entry for EDGEwave, which holds your ElevenLabs key, with one that reads it from REDcode's Keys. Then start a new Claude Code session."
               : `Registers EDGEwave for every ${a.name} session, replacing an older registration. Then start a new ${a.name} session in your project's folder.`,
