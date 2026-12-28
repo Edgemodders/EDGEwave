@@ -136,7 +136,7 @@ export async function connectAssistant(context: vscode.ExtensionContext, log: Lo
           : a.config
             // The short words first: a long path at the front cut off the part a careful modder reads (EDGEfx c08420c).
             // Short words, so the row shows them all: "Close Claude Desktop first." is the one thing to do, so it leads; the
-            // file's name is in the path (EDGEweb's recheck, 2026-12-28).
+            // file's name is in the path (EDGEweb's recheck, 2026-12-28). Claude Desktop's only just fits: never longer.
             ? `${a.id === "desktop" ? "Close Claude Desktop first. " : ""}Adds EDGEwave to its settings file, after a copy. Nothing else changes. (${a.config})`
             : holds && a.id === "claude"
               ? "Replaces Claude Code's entry for EDGEwave, which holds your ElevenLabs key, with one that reads it from REDcode's Keys. Then start a new Claude Code session."
