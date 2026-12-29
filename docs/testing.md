@@ -14,6 +14,7 @@ Last updated 2026-12-21.
 | [Reload test](#reload-test-unsaved-edits-survive-a-window-reload) | Automated, no game needed | A1 | 2026-12-20 | Pass on 0.5.0's code before its release. Before: 2026-12-08 (EDGEweb on a9f7510), 2026-11-30 |
 | [MCP server over stdio](#mcp-server-over-stdio) | By script, no VS Code | V2 | 2026-10-24 | Pass |
 | [One take as a .wem](#one-take-as-a-wem) | By script with Wwise; the game | #17 | 2026-12-18 | Partly run: steps 1 and 2 pass (unit tests with the real Wwise, `voice_take_wem` over stdio); 3, heard in the game, waits on REDcode #51 |
+| [warmUp, the first quiet sound on time](#warmup-the-first-quiet-sound-on-time) | By script, in the editor (EDGEdirector's preview, or an extension's call) | #19 | | Not run. Built 2026-12-29; unit test and the cold and warm times |
 | [REDbridge under its Linux name](#redbridge-under-its-linux-name) | Unit test; EDGEkit's Linux build | #18 | 2026-12-18 | Partly run: step 1 passes; 2 waits on EDGEkit's Linux test (EDGEkit #11) |
 | [Packaged test](release.html#the-packaged-test) | Automated, needs the network (the Marketplace) | Release | 2026-12-20 | Pass: `edgewave-0.5.0.vsix`, the release's own, with REDcode 0.10.19. Before: 2026-12-18, pass: `edgewave-0.4.0.vsix`, the release's own, with REDcode 0.10.19, REDcode installed by the installed VS Code's CLI. Before: 2026-12-08, pass (EDGEweb's nightly run, on the owner's yes, EW11): `edgewave-0.3.0.vsix` built from main 6fe87df (the version not raised yet) with REDcode 0.10.18 in VS Code 1.149.1, REDcode installed by the installed VS Code's CLI again; a check before 0.4.0, to run again on the release's own `.vsix`. Before: 2026-11-30, `edgewave-0.3.0.vsix` built from main with REDcode 0.10.17, REDcode installed by the installed VS Code's CLI. Two failures before it the same night, neither EDGEwave's: the downloaded VS Code got `EACCES` from the Marketplace (EDGEweb's run and this session's, with or without portable; the installed VS Code and plain Node reach it; cause unverified), so the test now installs REDcode with the installed VS Code's CLI when the dependency is missing; and the fixed DevTools port reached another editor's window (see the [reload test](#reload-test-unsaved-edits-survive-a-window-reload)). Before: 2026-11-22, `edgewave-0.3.0.vsix` with REDcode 0.10.16, for the joint key release; before that: `edgewave-0.2.0.vsix` with REDcode 0.10.7, built with every fix of the 2026-11-06 hand tests. The downloaded VS Code's own CLI worked this time; an earlier run the same day needed the machine's (`EACCES`, cause unverified) |
 | [Spike: decoding and encoding in the webview](#spike-decoding-and-encoding-in-vs-codes-webview) | By script, with game sounds | A1 | 2026-10-15 | Done |
@@ -206,6 +207,14 @@ Steps (written 2026-12-28 for the dashboard's phase page):
 | 1 | `EDGEWAVE_REAL_WWISE=1 npm test` on a PC with Wwise 2023.1.14 | Every test passes, `test/wem.test.ts` with the real Wwise included | Pass, 2026-12-18 (100 of 100) |
 | 2 | Start `dist/mcp/edgewave-mcp.cjs` with Node and call `voice_take_wem` with a take's WAV and a game path under the project's `source/archive` | A Wwise Vorbis `.wem`, mono, 48 kHz, at that path; a path outside `source/archive` is refused with its reason | Pass, 2026-12-18, by script |
 | 3 | In REDcode, make a line with Lip Sync (it calls `wemOf`), pack it, and hear it in the game | The line in its voice, with its subtitle | Not run: waits on REDcode's made lines (REDcode #51) |
+
+### warmUp, the first quiet sound on time
+
+[#19](https://github.com/Edgemodders/EDGEwave/issues/19), built 2026-12-29 for EDGEdirector's preview, whose first `playEvent({ show: false })` came 2.36 s late after a reload, and was never heard in a fresh profile (EDGEweb's measure, 2026-12-29). `warmUp()` in the API (`SoundEvents.warmUp`): the events list, REDcode's sound index, the hidden player answering (`QuietPlayer.ready`), the Ogg decoder (`warmOgg`). Measured 2026-12-29 with EDGEwave's own `player.ts` and `ogg.ts`: the player 1,457 ms cold, 0 ms warm; the decoder 6 ms cold. Unit test: `warmOgg` twice, then a decode (`test/ogg.test.ts`).
+
+| # | Do | Should see | Last result |
+|---|---|---|---|
+| 1 | In an extension (or EDGEdirector 0.0.83), after a window reload: `await api.warmUp()`, then `api.playEvent({ name: "w_melee_katana_equip", show: false })` | The sound starts within about 0.3 s, as later plays do (EDGEweb's measure: 0.11 to 0.27 s), not 2.4 s late; `warmUp` called again returns at once | Not run |
 
 ### REDbridge under its Linux name
 

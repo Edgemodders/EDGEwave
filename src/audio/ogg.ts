@@ -137,6 +137,13 @@ class VorbisDecoder {
   }
 }
 
+/** Makes the decoder once and frees it, so the first voice line played does not wait for the decoder's set-up (#19). */
+export async function warmOgg(): Promise<void> {
+  const decoder = new VorbisDecoder();
+  await decoder.ready;
+  decoder.free();
+}
+
 export async function oggToWav(bytes: Uint8Array): Promise<Uint8Array> {
   const { packets, samples } = oggPackets(bytes);
   const vorbis = (p: Uint8Array | undefined, type: number) => p && p[0] === type && String.fromCharCode(...p.subarray(1, 7)) === "vorbis";

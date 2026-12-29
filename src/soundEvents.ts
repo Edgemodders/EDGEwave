@@ -14,7 +14,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { oggToWav } from "./audio/ogg";
+import { oggToWav, warmOgg } from "./audio/ogg";
 import { customSoundNote, makeCustomSound, projectSounds, wavSeconds, type CustomSoundResult, type ProjectSound } from "./customSound";
 import { eventsFromMetadata, indexFile, MetadataPath, searchEvents, type EventIndex, type EventMatch, type EventQuery, type GameEvent } from "./events";
 import { QuietPlayer } from "./player";
@@ -213,6 +213,25 @@ export class SoundEvents {
     this.gamePlaying = r.playingId;
     this.log(`Played ${name} in the game (REDnode, playing ${r.playingId})`);
     return { ok: true, where: "game", variations: 0, playingId: r.playingId };
+  }
+
+  /**
+   * Makes ready what the first playEvent with show false waits for (EDGEwave #19, EDGEdirector's preview: the first
+   * sound after a reload came 2.4 s late, the first in a fresh profile never): the events list, REDcode's sound index,
+   * the hidden player started and answering, and the Ogg decoder. Plays and shows nothing; safe to call again (each
+   * part is made once). A part that cannot be made (no REDcode project, not Windows) is skipped, and logged.
+   */
+  async warmUp(): Promise<void> {
+    const parts: [string, Promise<unknown>][] = [
+      ["the events list", this.events()],
+      ["REDcode's sound index", redcode().then((api) => this.variations(api))],
+      ["the player", this.player.ready()],
+      ["the Ogg decoder", warmOgg()],
+    ];
+    const done = await Promise.allSettled(parts.map(([, p]) => p));
+    done.forEach((r, i) => {
+      if (r.status === "rejected") this.log(`Warm up: ${parts[i][0]}: ${(r.reason as Error)?.message ?? r.reason}`);
+    });
   }
 
   /** Stops the sound playing with no tab, and the one EDGEwave started in the game, if any. */

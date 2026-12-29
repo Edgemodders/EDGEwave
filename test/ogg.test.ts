@@ -6,7 +6,14 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { decodeWav } from "../src/audio/wav";
-import { oggToWav } from "../src/audio/ogg";
+import { oggToWav, warmOgg } from "../src/audio/ogg";
+
+test("warmOgg makes the decoder and frees it, twice in a row, and a decode after it still works (#19)", async () => {
+  await warmOgg();
+  await warmOgg();
+  const wav = decodeWav(await oggToWav(new Uint8Array(fs.readFileSync(path.join(__dirname, "..", "test", "fixtures", "tone.ogg")))));
+  assert.ok(wav.channels[0].length > 0);
+});
 
 /** The file's length in samples: the last Ogg page's granule position. */
 function granules(b: Buffer): number {

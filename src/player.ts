@@ -35,6 +35,11 @@ export class QuietPlayer {
     if (!QuietPlayer.unavailable()) this.start();
   }
 
+  /** The player started and answering (a "stop", which plays nothing), so the next sound starts at once (#19). */
+  ready(): Promise<void> {
+    return QuietPlayer.unavailable() ? Promise.resolve() : this.send("stop");
+  }
+
   /** Plays a PCM WAV, stopping the sound playing; resolves once it plays. */
   play(wav: Uint8Array): Promise<void> {
     return this.send(Buffer.from(wav).toString("base64"));

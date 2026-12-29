@@ -34,6 +34,11 @@ export interface EDGEwaveApi {
   playEvent(o: { name: string; project?: string; show?: boolean; inGame?: boolean }): Promise<PlayResult>;
   /** Stops the sound playEvent is playing with show false, and the one it started in the game, if any. */
   stopSound(): Promise<void>;
+  /**
+   * Makes the quiet player and the events list ready, so the next playEvent with show false starts at once (#19,
+   * EDGEdirector's preview). Plays and shows nothing; safe to call again. Since EDGEwave 0.6.0: check that it is a function.
+   */
+  warmUp(): Promise<void>;
   /** A sound made in EDGEwave as a new event a quest can post: a REDmod custom sound, edgewave_<name>. */
   customSound(o: { project?: string; wav: string | Uint8Array; name: string; kind?: "sfx" | "music" }): Promise<(CustomSoundResult & { note: string }) | { reason: string }>;
   /**
@@ -77,6 +82,7 @@ export function makeApi(version: string, voiceLines: VoiceLines, events: SoundEv
     soundEvents: async (o) => events.search({ ...o, project: o?.project ?? (await projectDir().catch(() => undefined)) }),
     playEvent: async (o) => events.play(o.name, o.project ?? (await projectDir().catch(() => undefined)), o.show !== false, o.inGame === true),
     stopSound: () => events.stop(),
+    warmUp: () => events.warmUp(),
     customSound: (o) => events.custom(o),
     speakLine: (o) => speaker.speak(o),
     async wemOf(o) {
