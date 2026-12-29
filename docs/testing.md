@@ -583,6 +583,8 @@ Built 2026-12-20, as every EDGE tool's views do it (the owner's rule of 2026-12-
 
 **Round 3 (2026-12-28, EDGEweb's script, main c5df6a3 in an installed EDGEkit 1.143.4, REDcode 9616ed3, REDbridge 0.25.0): every step as expected**, 1 to 8 with 5b and 6b, and the voice list's box reading "Filter by name, gender, accent…" (no key, so narrowing a real voice list was not seen). **Pass.** Noted, fixed after it: "hides all 1 of the search's hits" now reads "hides the search's one hit".
 
+**The filled magnifier (2026-12-28, passed by EDGEweb's run, two rounds, VSIX built from main 1cc3c89):** outline, filled while a search is on, outline again after the Clear; the same size, colour and tooltip; a press opens the box with the last words; it stays first in the row, 24 px further left while Clear the Search shows; the palette lists no Search... (step 8). EDGEweb looked at the pictures.
+
 **Open folders after a query (2026-12-21, EDGEfx's finding):** VS Code forgets a row's open state once a filter or a search has hidden it, so after the Clears the folders came back folded. Seen in EDGEwave's smoke test on Game Assets (Sound effects and Base game, opened before the search, folded after it). Fixed: each view keeps which folders are open (`ViewQuery.state`, from the tree's expand and collapse events) and gives them back; the smoke test now checks it and passes. The Desk and Project views' groups are never hidden, so they keep their state anyway.
 
 ### Connect an Assistant (the EDGE tools' pattern)
