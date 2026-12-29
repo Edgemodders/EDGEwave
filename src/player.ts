@@ -6,6 +6,7 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import * as readline from "node:readline";
+import { encodeWav } from "./audio/wav";
 
 // Each line in is a WAV as base64, or "stop"; each line out is "ok" or "error <message>".
 const Script = `
@@ -35,9 +36,14 @@ export class QuietPlayer {
     if (!QuietPlayer.unavailable()) this.start();
   }
 
-  /** The player started and answering (a "stop", which plays nothing), so the next sound starts at once (#19). */
+  /**
+   * The player started, its sound device open and SoundPlayer's Load and Play run once, so the next sound starts at
+   * once (#19). A "stop" alone opens no device: EDGEweb measured the first tone 0.56 to 0.68 s late after it, and 0.09
+   * to 0.23 s after a 0.05 s silent WAV (48 kHz stereo, 16 bit), which is what this plays. Nothing is heard.
+   */
   ready(): Promise<void> {
-    return QuietPlayer.unavailable() ? Promise.resolve() : this.send("stop");
+    if (QuietPlayer.unavailable()) return Promise.resolve();
+    return this.play(encodeWav({ sampleRate: 48000, channels: [new Float32Array(2400), new Float32Array(2400)] }));
   }
 
   /** Plays a PCM WAV, stopping the sound playing; resolves once it plays. */
