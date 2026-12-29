@@ -27,6 +27,7 @@ How to keep it:
 - Connect an Assistant lists each assistant it finds, Claude Code and Codex, each with whether it is connected already, as in the other EDGE tools. When the EDGE plugin for Claude Code already brings EDGEwave, it says so and adds nothing; when both it and an entry of your own do, it warns that every tool runs twice and gives you the lines to remove yours
 - Connect an Assistant also connects Claude Desktop, Gemini CLI, Cursor, Windsurf and OpenCode: their Connect row writes EDGEwave's entry into the app's own settings file, after keeping a copy of the file beside it, and leaves every other entry as it was. Your ElevenLabs key goes in only if you say yes
 - The funnel on a view's title bar is filled while a filter is on, as in every EDGE tool
+- Game Assets' magnifier is filled while a search is on, as in every EDGE tool
 - What a view's filter and search are shows on a line above its rows, such as `Search: "katana" · Filter: "equip"`, with a short word in the header, as in every EDGE tool
 - Speak Line's and Re-Voice's voice list box is **Filter by name, gender, accent…**: it narrows the list
 - A folder you fold while a filter or search is on stays folded when you change or clear the filter or search

@@ -94,6 +94,8 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
       vscode.commands.registerCommand(`edgewave.${key}.clearFilter`, () => q.setFilter(undefined)),
     ]),
     vscode.commands.registerCommand("edgewave.gameAssets.search", () => assets.askSearch()),
+    // The same, wearing the filled magnifier while a search is on (the EDGE tools' rule, 2026-12-28).
+    vscode.commands.registerCommand("edgewave.gameAssets.searchOn", () => assets.askSearch()),
     vscode.commands.registerCommand("edgewave.gameAssets.clearSearch", () => assets.query.setSearch(undefined)),
     vscode.commands.registerCommand("edgewave.soundSearch", (query?: unknown) => soundSearch.show(typeof query === "string" ? query : assets.searchText)),
     libraryTree,

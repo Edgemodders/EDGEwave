@@ -1057,6 +1057,8 @@ const sf = {};
 sf.search = await assetsAction("Search...", "smoke");
 sf.searchRows = await assetRows();
 sf.searchHeader = await assetsHeader();
+// The magnifier is filled while a search is on (the EDGE tools' rule, 2026-12-28): the twin command's icon, from the font.
+sf.searchFilled = await evalIn(bench, `(() => { const p = ${paneSel("Game Assets")}; p?.querySelector('.pane-header')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return [...(p?.querySelectorAll('.pane-header .action-label[aria-label="Search..."]') ?? [])].map((b) => [...b.classList].some((c) => c.includes('edgewave-search-filled'))); })()`);
 sf.filter = await assetsAction("Filter...", "second");
 sf.bothRows = await assetRows();
 sf.bothHeader = await assetsHeader();
@@ -1080,6 +1082,7 @@ const sfOk = sf.search && sf.filter && sf.clearSearch && sf.clearFilter
   && sf.bothRows.some((r) => r.startsWith("smoke_second")) && !sf.bothRows.some((r) => r.startsWith("smoke_event")) && sf.bothHeader === `searched, filtered | Search: "smoke" · Filter: "second"`
   && sf.clears.length === 1 && sf.clears[0].startsWith("Clear the Filter")
   && sf.filled.length === 1 && sf.filled[0] === true
+  && sf.searchFilled.length === 1 && sf.searchFilled[0] === true
   && sf.filterHeader === `filtered | Filter: "second"` && sf.clearHeader === " | "
   && sf.clearRows.some((r) => r.startsWith("smoke_event")) && sf.clearRows.some((r) => r.startsWith("en-us"));
 if (!sfOk) finish(false, "Game Assets' Search and Filter did not decide and narrow the view as the rule says");

@@ -344,6 +344,12 @@
         "icon": "$(search)"
       },
       {
+        "command": "edgewave.gameAssets.searchOn",
+        "title": "Search...",
+        "category": "EDGEwave",
+        "icon": "$(edgewave-search-filled)"
+      },
+      {
         "command": "edgewave.gameAssets.clearSearch",
         "title": "Clear the Search",
         "category": "EDGEwave",
@@ -352,8 +358,7 @@
       {
         "command": "edgewave.soundSearch",
         "title": "Open Sound Search",
-        "category": "EDGEwave",
-        "icon": "$(search-fuzzy)"
+        "category": "EDGEwave"
       },
       {
         "command": "edgewave.desk.filter",
@@ -607,6 +612,10 @@
           "when": "false"
         },
         {
+          "command": "edgewave.gameAssets.searchOn",
+          "when": "false"
+        },
+        {
           "command": "edgewave.gameAssets.clearSearch",
           "when": "edgewave.gameAssetsSearched"
         },
@@ -718,7 +727,12 @@
         },
         {
           "command": "edgewave.gameAssets.search",
-          "when": "view == edgewave.gameAssets",
+          "when": "view == edgewave.gameAssets && !edgewave.gameAssetsSearched",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgewave.gameAssets.searchOn",
+          "when": "view == edgewave.gameAssets && edgewave.gameAssetsSearched",
           "group": "navigation@0"
         },
         {
@@ -1136,7 +1150,16 @@
         "when": "!edgewave.hasLibrary",
         "contents": "The EDGE Library is your long-term store of sounds, meshes, materials and scenes, in your own folders, shared by every EDGE tool. Projects take from it what one mod needs.\n[Set the Library Folder…](command:edgewave.library.setRoot)\n[What is the Library?](https://edgemodders.ai/wiki/library.html)"
       }
-    ]
+    ],
+    "icons": {
+      "edgewave-search-filled": {
+        "description": "A search is on",
+        "default": {
+          "fontPath": "./media/edge-search-filled.ttf",
+          "fontCharacter": "\\E001"
+        }
+      }
+    }
   },
   "scripts": {
     "build": "node esbuild.mjs",

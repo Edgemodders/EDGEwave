@@ -84,7 +84,13 @@ test("every view has Filter... and one Clear at a time, Game Assets Search... to
     assert.equal(commands.find((c) => c.command === `edgewave.${key}.filterOn`)?.icon, "$(filter-filled)");
     want.push([`edgewave.${key}.clearFilter`, "Clear the Filter", `view == ${view} && edgewave.${key}Filtered`]);
   }
-  want.push(["edgewave.gameAssets.search", "Search...", "view == edgewave.gameAssets"], ["edgewave.gameAssets.clearSearch", "Clear the Search", "view == edgewave.gameAssets && edgewave.gameAssetsSearched && !edgewave.gameAssetsFiltered"]);
+  // The magnifier is filled while a search is on (the EDGE tools' rule, 2026-12-28), from EDGEweb's font, which the VSIX carries.
+  want.push(["edgewave.gameAssets.search", "Search...", "view == edgewave.gameAssets && !edgewave.gameAssetsSearched"], ["edgewave.gameAssets.searchOn", "Search...", "view == edgewave.gameAssets && edgewave.gameAssetsSearched"]);
+  assert.equal(commands.find((c) => c.command === "edgewave.gameAssets.searchOn")?.icon, "$(edgewave-search-filled)");
+  const icons = (JSON.parse(fs.readFileSync("package.json", "utf8")) as { contributes: { icons: Record<string, { default: { fontPath: string } }> } }).contributes.icons;
+  assert.ok(fs.existsSync(icons["edgewave-search-filled"].default.fontPath), "the font is in the repo");
+  assert.ok(!fs.readFileSync(".vscodeignore", "utf8").split(/\r?\n/).some((l) => /^media\b/.test(l.trim())), "the VSIX carries media/");
+  want.push(["edgewave.gameAssets.clearSearch", "Clear the Search", "view == edgewave.gameAssets && edgewave.gameAssetsSearched && !edgewave.gameAssetsFiltered"]);
   for (const [command, title, when] of want) {
     assert.equal(commands.find((c) => c.command === command)?.title, title, command);
     const place = menus["view/title"].filter((m) => m.command === command);
