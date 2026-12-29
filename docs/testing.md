@@ -215,6 +215,9 @@ Steps (written 2026-12-28 for the dashboard's phase page):
 | # | Do | Should see | Last result |
 |---|---|---|---|
 | 1 | In an extension (or EDGEdirector 0.0.83), after a window reload: `await api.warmUp()`, then `api.playEvent({ name: "w_melee_katana_equip", show: false })` | The sound starts within about 0.3 s, as later plays do (EDGEweb's measure: 0.11 to 0.27 s), not 2.4 s late; `warmUp` called again returns at once | Not run |
+| 2 | In a fresh profile: `await api.warmUp()`, `await api.prepareEvent({ name })` for an event never played in the session, then a 1 s clip's quiet `playEvent` and `stopSound` at its end (EDGEdirector's preview, once it calls prepareEvent) | The sound is heard, started within about 0.3 s; `prepareEvent` answers `{ ok: true, where: "archive", variations }`; for `mus_q307_coma_START`, `{ ok: false, where: "game" }` | Not run |
+
+`prepareEvent` was added the same day at EDGEdirector's ask (the silent 1 s clip EDGEweb saw once: the first play of an event in a session pays its fetch from REDcode, and a short clip can lose all of it). Its answers are checked in the smoke test's API run (the stand-in's two events, a music cue, an unknown name); the smoke test has not been run on it yet.
 
 ### REDbridge under its Linux name
 

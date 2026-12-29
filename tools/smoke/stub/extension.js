@@ -56,6 +56,11 @@ exports.activate = (context) => {
         // #8: with show false one recording plays at once, and no Hear tab opens for it.
         const tabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs.map((t) => t.label));
         out.tabsBefore = tabs();
+        // #19: warmUp readies the player; prepareEvent fetches an event's recordings ahead, and says which play only in the game.
+        out.warm = await api.warmUp();
+        out.prepare = await api.prepareEvent({ name: "smoke_second" });
+        out.prepareMusic = await api.prepareEvent({ name: "mus_smoke_01_START" });
+        out.prepareNone = await api.prepareEvent({ name: "no_such_event" });
         out.quiet = await api.playEvent({ name: "smoke_second", show: false });
         out.quietAgain = await api.playEvent({ name: "smoke_second", show: false });
         await api.stopSound();

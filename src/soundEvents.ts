@@ -54,6 +54,8 @@ export function readIndex(gamePath?: string): EventIndex | undefined {
 export class SoundEvents {
   private index?: Promise<GameEvent[]>;
   private sounds?: Promise<Map<number, number[]>>;
+  /** Game sounds fetched and decoded for the hidden player, by event and sound, the most recent last (fetchWav). */
+  private readonly wavs = new Map<string, Promise<Uint8Array>>();
   private preview?: vscode.WebviewPanel;
   /** What the Hear tab shows now, for the clip it asks the extension to play. */
   private previewClips?: { data: Uint8Array; mime: string; label: string }[];
@@ -171,14 +173,15 @@ export class SoundEvents {
     }
     if (!show) {
       const pick = sounds[Math.floor(Math.random() * sounds.length)];
-      let a;
+      let wav;
       try {
-        a = await api.sound({ soundHash: pick, eventHash: event.hash });
+        // Fetched and decoded before, by prepareEvent or an earlier play, when it can be (#19).
+        wav = await this.fetchWav(api, event.hash, pick);
       } catch (e) {
         this.log(`Play ${event.name}: ${pick}: ${(e as Error).message}`);
         return { ok: false, reason: `REDcode could not read ${event.name}'s sound ${pick}: ${(e as Error).message}` };
       }
-      return this.quiet(a.data, a.mime, "archive", sounds.length, String(pick));
+      return this.quiet(wav, "audio/wav", "archive", sounds.length, String(pick));
     }
     const why = await this.hear(event.name, sounds.map((s) => ({ ref: { soundHash: s, eventHash: event.hash }, label: String(s) })), eventNotes(event, sounds.length));
     if (why) return { ok: false, reason: `REDcode could not read ${event.name}'s sounds: ${why} (each one is in EDGEwave's output)` };
@@ -213,6 +216,60 @@ export class SoundEvents {
     this.gamePlaying = r.playingId;
     this.log(`Played ${name} in the game (REDnode, playing ${r.playingId})`);
     return { ok: true, where: "game", variations: 0, playingId: r.playingId };
+  }
+
+  /**
+   * A game sound as a WAV for the hidden player: fetched from REDcode (an Ogg .wem decoded), kept for the next play.
+   * A failed fetch is not kept. The last 48 are kept, so a scene's events stay ready (EDGEdirector's preview, #19).
+   */
+  private fetchWav(api: REDcodeApi, eventHash: number, soundHash: number): Promise<Uint8Array> {
+    const key = `${eventHash}:${soundHash}`;
+    let p = this.wavs.get(key);
+    if (p) {
+      this.wavs.delete(key);
+      this.wavs.set(key, p); // the most recent last
+      return p;
+    }
+    p = api.sound({ soundHash, eventHash }).then(async (a) => {
+      if (a.mime === "audio/wav") return a.data;
+      if (a.mime === "audio/ogg") return oggToWav(a.data);
+      throw new Error(`it is ${a.mime}, which plays only in the Hear tab`);
+    });
+    p.catch(() => this.wavs.delete(key));
+    this.wavs.set(key, p);
+    while (this.wavs.size > 48) this.wavs.delete(this.wavs.keys().next().value!);
+    return p;
+  }
+
+  /**
+   * Fetches and decodes what a quiet playEvent of this name would play, so its first play starts at once (#19,
+   * EDGEdirector's preview: a short clip could lose its whole first play to the fetch). Every variation, since a play
+   * picks one at random. Plays and shows nothing; safe to call again. The answer is playEvent's: ok when a quiet play
+   * in the editor would work; an event with no recording in the game's index answers ok false, where "game" (only the
+   * running game plays it), so a caller can leave that clip silent instead of trying it at play time.
+   */
+  async prepare(name: string, projectDir?: string): Promise<{ ok: boolean; reason?: string; where?: "archive" | "project" | "game"; variations?: number }> {
+    const why = QuietPlayer.unavailable();
+    if (why) return { ok: false, reason: why };
+    const api = await redcode();
+    const dir = projectDir ?? api.project()?.dir;
+    const mine = this.own(dir).find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
+    if (mine && dir) {
+      if (!mine.file || mine.missing) return { ok: false, where: "project", reason: `${mine.name} is the project's, but its WAV ${mine.file ?? ""} is missing.` };
+      return { ok: true, where: "project", variations: 1 };
+    }
+    const [event] = (await this.events()).filter((e) => e.name.toLowerCase() === name.trim().toLowerCase());
+    if (!event) return { ok: false, reason: `The game has no sound event named ${name}, and the project no sound of that name.` };
+    const sounds = (await this.variations(api)).get(event.hash) ?? [];
+    if (!sounds.length) return { ok: false, where: "game", reason: `${event.name} has no sound effect recordings in the game's index: only the running game plays it (through REDnode).` };
+    const done = await Promise.allSettled(sounds.slice(0, 16).map((s) => this.fetchWav(api, event.hash, s)));
+    const failed = done.findIndex((r) => r.status === "rejected");
+    if (failed >= 0) {
+      const e = (done[failed] as PromiseRejectedResult).reason as Error;
+      this.log(`Prepare ${event.name}: ${sounds[failed]}: ${e?.message ?? e}`);
+      return { ok: false, where: "archive", reason: `REDcode could not read ${event.name}'s sound ${sounds[failed]}: ${e?.message ?? e}` };
+    }
+    return { ok: true, where: "archive", variations: sounds.length };
   }
 
   /**

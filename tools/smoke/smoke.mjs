@@ -738,6 +738,8 @@ const apiOk = apiOut.apiVersion === 1 && !apiOut.error
   && apiOut.play.ok === true && apiOut.play.where === "project" && apiOut.play.variations === 1 && apiOut.playMusic.ok === true && apiOut.playMusic.where === "game" && apiOut.playMusic.playingId === 31
   && rednodeCalls.some((c) => c.url === "/editor/sound.play" && c.auth === "Bearer smoke-run" && !c.origin && c.body?.name === "mus_smoke_01_START" && c.body?.on === "player")
   && rednodeCalls.some((c) => c.url === "/editor/sound.stop")
+  && apiOut.prepare.ok === true && apiOut.prepare.where === "archive" && apiOut.prepare.variations === 2
+  && apiOut.prepareMusic.ok === false && apiOut.prepareMusic.where === "game" && apiOut.prepareNone.ok === false && /no sound event/.test(apiOut.prepareNone.reason)
   && [apiOut.quiet, apiOut.quietAgain].every((q) => q.ok === true && q.where === "archive" && q.variations === 2 && ["43", "44"].includes(q.played))
   && !apiOut.tabsAfter.includes("Hear: smoke_second")
   && apiOut.custom.event === "edgewave_smoke_knock" && apiOut.custom.type === "mod_sfx_low_occlusion" && fs.existsSync(customWav) && fs.readFileSync(customWav).readUInt32LE(24) === 48000

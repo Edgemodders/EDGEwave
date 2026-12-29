@@ -39,6 +39,12 @@ export interface EDGEwaveApi {
    * EDGEdirector's preview). Plays and shows nothing; safe to call again. Since EDGEwave 0.6.0: check that it is a function.
    */
   warmUp(): Promise<void>;
+  /**
+   * Fetches and decodes what a quiet playEvent of this name would play (every variation), so its first play starts at
+   * once (#19, EDGEdirector's preview). Plays and shows nothing; safe to call again. ok when a quiet play in the editor
+   * would work; an event with no recording answers ok false, where "game". Since EDGEwave 0.6.0: check that it is a function.
+   */
+  prepareEvent(o: { name: string; project?: string }): Promise<{ ok: boolean; reason?: string; where?: "archive" | "project" | "game"; variations?: number }>;
   /** A sound made in EDGEwave as a new event a quest can post: a REDmod custom sound, edgewave_<name>. */
   customSound(o: { project?: string; wav: string | Uint8Array; name: string; kind?: "sfx" | "music" }): Promise<(CustomSoundResult & { note: string }) | { reason: string }>;
   /**
@@ -83,6 +89,7 @@ export function makeApi(version: string, voiceLines: VoiceLines, events: SoundEv
     playEvent: async (o) => events.play(o.name, o.project ?? (await projectDir().catch(() => undefined)), o.show !== false, o.inGame === true),
     stopSound: () => events.stop(),
     warmUp: () => events.warmUp(),
+    prepareEvent: async (o) => events.prepare(o.name, o.project ?? (await projectDir().catch(() => undefined))),
     customSound: (o) => events.custom(o),
     speakLine: (o) => speaker.speak(o),
     async wemOf(o) {
