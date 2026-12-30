@@ -107,7 +107,7 @@ function renderBar(): void {
   const open = controls.querySelector("details")?.open ?? false;
   const help = el("details", { class: "help", ...(open ? { open: "" } : {}) }, el("summary", {}, "How to search"), el("div", {},
     el("p", {}, "Every word must match: the start of a word said, a speaker, a quest, part of a scene's name; for an event, part of its name, a tag or its hash. ", el("code", {}, '"a phrase"'), " is said as typed; ", el("code", {}, "-word"), " leaves out what matches."),
-    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line"].flatMap((f) => [el("code", {}, f), " "])),
+    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line", "sound:854154025"].flatMap((f) => [el("code", {}, f), " "])),
     el("p", {}, el("code", {}, "speaker:"), " and ", el("code", {}, "quest:"), " take the whole name (", el("code", {}, "speaker:v"), " is V alone); end it with * for its start (", el("code", {}, "speaker:jackie*"), ").")));
   controls.replaceChildren(group("Look in", kinds, state.kind, (v) => (state.kind = v)), group("V", genders, state.gender, (v) => (state.gender = v)), help);
 }
@@ -123,7 +123,7 @@ function renderChips(): void {
 function row(h: HitView, i: number): HTMLElement {
   const r = el("div", { class: `hit ${h.kind}${i === state.selected ? " sel" : ""}`, role: "option", "aria-selected": String(i === state.selected), id: `hit-${i}` });
   if (h.kind === "line") r.append(el("span", { class: "kind" }, "line"), el("span", { class: "text" }, `“${h.text}”`), el("span", { class: "meta" }, [h.speaker, h.quest, h.scene].filter(Boolean).join(" · ")));
-  else r.append(el("span", { class: "kind" }, h.music ? "music" : "event"), el("span", { class: "text" }, h.name), el("span", { class: "meta" }, [h.tags.join(", "), h.sounds.length ? `${h.sounds.length} recording${h.sounds.length === 1 ? "" : "s"}` : "plays in the game"].filter(Boolean).join(" · ")));
+  else r.append(el("span", { class: "kind" }, h.music ? "music" : "event"), el("span", { class: "text" }, h.name), el("span", { class: "meta" }, [h.tags.join(", "), h.sounds.length ? `${h.sounds.length} recording${h.sounds.length === 1 ? "" : "s"}` : h.wem?.length ? `${h.wem.length} file${h.wem.length === 1 ? "" : "s"}` : "plays in the game"].filter(Boolean).join(" · ")));
   r.onclick = () => select(i);
   r.ondblclick = () => play(h);
   return r;
@@ -177,17 +177,25 @@ function renderDetails(): void {
       ...(h.also ?? []).map((f) => fact(f.split("\\").slice(-2, -1)[0] ?? "Also", el("span", { class: "mono" }, base(f)), " ", button("Play", () => send({ type: "playLine", path: f }), "small"))),
     );
   } else {
-    details.replaceChildren(
+    // A4 step 3: with the bank index, how the event chooses its sounds, and its .wem files (a music cue's tracks), played here.
+    const wem = h.wem ?? [];
+    const here = h.sounds.length > 0 || wem.length > 0;
+    const idOf = (p: string) => Number(/(\d+)\.wem$/.exec(p)?.[1]);
+    const parts: HTMLElement[] = [
       el("p", { class: "said mono" }, h.name),
       el("div", { class: "actions" },
-        button(h.sounds.length ? "Play" : "Play in the Game", () => play(h), "main", h.sounds.length ? undefined : "No recording in the game's sound index: the running game plays it, through REDnode"),
-        h.sounds.length ? button("Open in EDGEwave", () => send({ type: "openEvent", hash: h.hash })) : undefined,
+        button(here ? "Play" : "Play in the Game", () => play(h), "main", here ? undefined : "No recording in the game's sound index or banks: the running game plays it, through REDnode"),
+        here && !h.sounds.length ? button("Play in the Game", () => send({ type: "playGame", hash: h.hash }), "", "The running game plays it, with its own mixing, through REDnode") : undefined,
+        here ? button("Open in EDGEwave", () => send({ type: "openEvent", hash: h.hash })) : undefined,
         button("Copy Name", () => send({ type: "copy", text: h.name }))),
       fact("Hash", el("span", { class: "mono" }, String(h.hash)), " ", button("Copy", () => send({ type: "copy", text: String(h.hash) }), "small")),
       fact("Tags", ...(h.tags.length ? h.tags.flatMap((t, i) => [i ? ", " : "", link(t, `tag:${t}`)]) : ["none"])),
-      fact("Recordings", h.sounds.length ? `${h.sounds.length}` : "none in the game's sound index (music and most voice events live in Wwise's banks)"),
-      ...h.sounds.slice(0, 24).map((s, i) => fact(`Variation ${i + 1}`, el("span", { class: "mono" }, String(s)), " ", button("Play", () => send({ type: "playEvent", hash: h.hash, sound: s }), "small"), " ", button("Open", () => send({ type: "openEvent", hash: h.hash, sound: s }), "small"))),
-    );
+    ];
+    if (h.chosen) parts.push(fact("Sounds", h.chosen, h.mediaCount ? ` (the game's banks)` : ""));
+    parts.push(fact("Recordings", h.sounds.length ? `${h.sounds.length}` : wem.length ? "none in the game's sound index; its files below" : "none in the game's sound index (music and most voice events live in Wwise's banks)"));
+    parts.push(...h.sounds.slice(0, 24).map((s, i) => fact(`Variation ${i + 1}`, link(String(s), `sound:${s}`), " ", button("Play", () => send({ type: "playEvent", hash: h.hash, sound: s }), "small"), " ", button("Open", () => send({ type: "openEvent", hash: h.hash, sound: s }), "small"))));
+    if (!h.sounds.length) parts.push(...wem.map((p, i) => fact(`File ${i + 1}`, link(base(p), `sound:${idOf(p)}`), " ", button("Play", () => send({ type: "playEvent", hash: h.hash, sound: idOf(p) }), "small"), " ", button("Open", () => send({ type: "openEvent", hash: h.hash, sound: idOf(p) }), "small"))));
+    details.replaceChildren(...parts);
   }
 }
 

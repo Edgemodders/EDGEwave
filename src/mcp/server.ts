@@ -30,6 +30,7 @@ import { characterVoice, speakLine } from "../speakLine";
 import { findBridge, installedRedcodeDirs, KeysBridge, McpCaller, Service } from "../keyStore";
 import { facets, hitView, isMusic, pageOf, parseQuery, prepareLines, searchSounds, type EventItem, type PreparedLine } from "../soundSearch";
 import { readVoIndex, voIndexFile } from "../voIndex";
+import { chosenWords, readBankIndex } from "../bankIndex";
 
 declare const __VERSION__: string;
 
@@ -262,8 +263,9 @@ server.registerTool(
     description:
       "Searches the game's voice lines by what they say, who says them, their quest or scene, and its sound events by name, tag or hash: the Sound Search tab's search, in EDGEwave's index of the user's own game. " +
       "Every word must match (the start of a word said, a speaker, a quest, part of a scene's name; for an event part of its name, a tag or its hash); \"a phrase\" is said as typed; -word leaves out. " +
-      "Fields: speaker:judy quest:q307 scene:q307_02 said:\"come back\" lang:en-us group:quest|open_world|media id:<line id> event:katana tag:melee hash:<id> music:yes kind:line|event. " +
+      "Fields: speaker:judy quest:q307 scene:q307_02 said:\"come back\" lang:en-us group:quest|open_world|media id:<line id> event:katana tag:melee hash:<id> music:yes kind:line|event sound:<media id> (the events that play a sound). " +
       "Best first. A line has its words for V of the gender asked (otherV: the other V's words when they differ), its .wem game path (file, and files f and m), speaker, quest, scene. " +
+      "An event has, once EDGEwave has read the game's sound banks (a REDbridge after 0.25.0), chosen (how it picks among its sounds), mediaCount and wem (its .wem files, such as a music cue's tracks). " +
       "facets are the most common speakers, quests and tags among all the hits.",
     inputSchema: {
       query: z.string(),
@@ -290,7 +292,13 @@ server.registerTool(
       let evs: EventItem[] = [];
       if (kind !== "line") {
         try {
-          evs = events().events.map((e) => ({ name: e.name, hash: e.hash, tags: e.tags, sounds: [], music: isMusic(e.name, e.tags) }));
+          // A4 step 3: each event's sounds from the bank index EDGEwave made in VS Code, when it is there.
+          const bank = readBankIndex();
+          const wem = new Set(bank?.wem ?? []);
+          evs = events().events.map((e) => {
+            const b = bank?.events[String(e.hash)];
+            return { name: e.name, hash: e.hash, tags: e.tags, sounds: [], music: isMusic(e.name, e.tags), ...(b ? { media: b.m, wem: b.m.filter((m) => wem.has(m)), chosen: chosenWords(b) } : {}) };
+          });
         } catch (e) {
           note = [note, (e as Error).message].filter(Boolean).join(" ");
         }

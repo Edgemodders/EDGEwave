@@ -58,6 +58,16 @@ test("speaker: and quest: take the whole name, or its start with *; a STOP cue c
   assert.deepEqual(find("music:yes coma"), ["mus_q307_coma_START", "mus_q307_coma_STOP"]);
 });
 
+test("sound:<media id> finds the events that play it, from the bank index or an Opus recording; the hit carries its files (A4 step 3)", () => {
+  const banked = { lines: [], events: [...events, { name: "mus_q307_coma_START", hash: 2322443880, tags: ["music"], sounds: [], music: true, media: [189742427, 854154025], wem: [189742427, 854154025], chosen: "Plays one of 2 sounds, chosen by a switch or state" }] };
+  const found = searchSounds(banked, parseQuery("sound:854154025"));
+  assert.deepEqual(found.map((h) => (h.kind === "event" ? h.event.name : "")), ["mus_q307_coma_START"]);
+  assert.deepEqual(searchSounds(banked, parseQuery("sound:2")).map((h) => (h.kind === "event" ? h.event.name : "")), ["w_melee_katana_equip"], "an Opus recording's id");
+  const v = hitView(found[0], "f");
+  assert.ok(v.kind === "event" && v.chosen === "Plays one of 2 sounds, chosen by a switch or state" && v.mediaCount === 2);
+  assert.ok(v.kind === "event" && v.wem?.[1] === "base\\sound\\soundbanks\\media\\854154025.wem");
+});
+
 test("events: by name, tag, hash, music; kind keeps one side", () => {
   assert.deepEqual(ids("katana"), ["w_melee_katana_equip"]);
   assert.deepEqual(ids("tag:melee"), ["w_melee_katana_equip"]);

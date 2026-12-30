@@ -5,6 +5,8 @@
 // Game Assets, as its rows do.
 
 import * as vscode from "vscode";
+import { chosenWords, wemPath } from "./bankIndex";
+import type { BankIndexHost } from "./bankIndexHost";
 import type { AssetNode, GameAssets } from "./gameAssets";
 import { facets, hitView, isMusic, pageOf, parseQuery, prepareLines, searchSounds, type EventItem, type PreparedLine } from "./soundSearch";
 import type { SoundEvents } from "./soundEvents";
@@ -20,6 +22,7 @@ type FromPage =
   | { type: "openLine"; path: string }
   | { type: "playEvent"; hash: number; sound?: number }
   | { type: "openEvent"; hash: number; sound?: number }
+  | { type: "playGame"; hash: number }
   | { type: "copy"; text: string };
 
 export class SoundSearch {
@@ -35,6 +38,7 @@ export class SoundSearch {
     private readonly assets: GameAssets,
     private readonly sounds: SoundEvents,
     private readonly log: (line: string) => void,
+    private readonly bank: BankIndexHost,
   ) {}
 
   /** Opens the tab, or brings it forward; with a query, searches it. */
@@ -87,6 +91,14 @@ export class SoundSearch {
       case "openEvent": {
         const e = (await this.eventItems()).find((x) => x.hash === m.hash);
         if (!e) return;
+        if (!e.sounds.length && e.wem?.length) {
+          // No Opus recording, but .wem files in the media folder (a music cue's tracks; A4 step 3): heard here, as a voice line is.
+          if (m.type === "openEvent") return this.assets.open(this.lineNode(wemPath(m.sound ?? e.wem[0])));
+          const picked = m.sound !== undefined ? [m.sound] : e.wem;
+          const why = await this.sounds.hear(e.name, picked.slice(0, 12).map((id) => ({ ref: { path: wemPath(id) }, label: String(id) })), [e.chosen ?? "", "From the game's sound banks: the files this event plays, without the game's mixing."].filter(Boolean));
+          if (why) void vscode.window.showWarningMessage(`EDGEwave: REDcode could not read ${e.name}'s files: ${why}`);
+          return;
+        }
         if (!e.sounds.length) {
           // No recording in REDcode's index (music, and events made in Wwise's banks): the running game plays it.
           if (m.type === "openEvent") {
@@ -102,6 +114,14 @@ export class SoundSearch {
         const i = m.sound === undefined ? -1 : e.sounds.indexOf(m.sound);
         const n: AssetNode = i >= 0 ? { kind: "variation", event, soundHash: e.sounds[i], index: i } : { kind: "event", event };
         return m.type === "playEvent" ? this.assets.hear(n) : this.assets.open(n);
+      }
+      case "playGame": {
+        const e = (await this.eventItems()).find((x) => x.hash === m.hash);
+        if (!e) return;
+        const r = await this.sounds.play(e.name, undefined, true, true);
+        if (!r.ok) void vscode.window.showWarningMessage(`EDGEwave: ${r.reason}`);
+        else vscode.window.setStatusBarMessage(`EDGEwave: ${e.name} plays in the game`, 4000);
+        return;
       }
       case "copy":
         await vscode.env.clipboard.writeText(m.text);
@@ -128,6 +148,15 @@ export class SoundSearch {
         const tags = [...new Set([...(had?.tags ?? []), ...e.tags])];
         out.set(e.hash, { name: e.name, hash: e.hash, tags, sounds: had?.sounds ?? [], music: isMusic(e.name, tags) });
       }
+      // A4 step 3: each event's sounds from the game's banks, when this REDbridge can read them (else as before).
+      if ((await this.bank.ensure()) !== undefined)
+        for (const item of out.values()) {
+          const b = this.bank.event(item.hash);
+          if (!b) continue;
+          item.media = b.m;
+          item.wem = b.m.filter((m) => this.bank.isWem(m));
+          item.chosen = chosenWords(b);
+        }
       return [...out.values()];
     })().catch((e) => {
       this.events = undefined;

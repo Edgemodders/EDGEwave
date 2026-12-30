@@ -90,6 +90,12 @@ export interface BridgeClient {
   tree(path?: string): Promise<{ path: string; folders: { name: string; path: string; files: number }[]; files: GameFileInfo[] }>;
   /** archive.search: files whose path holds the text, the first `limit` (at most 5,000) and how many there are. */
   search(query: string, limit?: number): Promise<{ total: number; items: GameFileInfo[] }>;
+  /**
+   * Any REDbridge method by name (REDcode #69, named in its API by ad2a763; on the client since REDcode 0.10.11). Rejects
+   * for a method the running REDbridge does not have (sound.graph before REDbridge's release with #33), when REDbridge is
+   * not running, and for keys.* (REDcodeApi.keys instead). Check that it is a function.
+   */
+  request?<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
 }
 
 export interface REDcodeApi {

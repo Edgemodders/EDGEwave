@@ -23,6 +23,7 @@ import { voicesForRednode } from "./voicePackage/install";
 import { VoiceTools } from "./voiceTools";
 import { VoiceIndex } from "./voIndexHost";
 import { SoundSearch } from "./soundSearchPanel";
+import { BankIndexHost } from "./bankIndexHost";
 import { LineSpeaker } from "./speakLineHost";
 import { registerWiki } from "./wiki";
 
@@ -48,9 +49,11 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
   editor.rendered = (file) => voiceLines.rendered(file);
   // A4 step 1: the voice lines with their subtitles, read once for each game version (src/voIndex.ts).
   const voiceIndex = new VoiceIndex((l) => log.appendLine(l));
-  const assets = new GameAssets(events, editor, voiceIndex);
+  // A4 step 3: each event's sounds from the game's banks, when REDcode's REDbridge can read them (off until then).
+  const bankIndex = new BankIndexHost((l) => log.appendLine(l));
+  const assets = new GameAssets(events, editor, voiceIndex, bankIndex);
   // A4 step 2: the Sound Search tab, over the same voice lines and Game Assets' events.
-  const soundSearch = new SoundSearch(context, voiceIndex, assets, events, (l) => log.appendLine(l));
+  const soundSearch = new SoundSearch(context, voiceIndex, assets, events, (l) => log.appendLine(l), bankIndex);
   context.subscriptions.push(
     log,
     vscode.window.registerCustomEditorProvider(ViewType, editor, {

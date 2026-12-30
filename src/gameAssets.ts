@@ -20,6 +20,8 @@ import { eventNotes, type SoundEvents } from "./soundEvents";
 import { ViewQuery } from "./viewQuery";
 import { lineScorer, searchLines, type VoLine } from "./voIndex";
 import type { VoiceIndex } from "./voIndexHost";
+import { wemPath } from "./bankIndex";
+import type { BankIndexHost } from "./bankIndexHost";
 
 /** A sound effect event, named from the game's list when REDcode's index has no name. */
 interface SfxEvent {
@@ -97,7 +99,21 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
     private readonly events: SoundEvents,
     private readonly editor: SoundEditorProvider,
     private readonly voices?: VoiceIndex,
+    private readonly bank?: BankIndexHost,
   ) {}
+
+  /** Event names by their Wwise hash, from the game's list: for a media file's row, the events that play it (A4 step 3). */
+  private names?: Map<number, string>;
+  private async eventNames(): Promise<Map<number, string>> {
+    this.names ??= new Map((await this.events.events().catch(() => [])).map((e) => [e.hash, e.name]));
+    return this.names;
+  }
+
+  /** A media file's id (base\sound\soundbanks\media\<id>.wem), or undefined for any other path. */
+  private mediaId(file: string): number | undefined {
+    const m = /^base\\sound\\soundbanks\\media\\(\d+)\.wem$/i.exec(file);
+    return m ? Number(m[1]) : undefined;
+  }
 
   refresh(): void {
     this.sfxEvents = undefined;
@@ -190,6 +206,18 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
           for (const l of searchLines(index, search)) for (const w of [l.f, l.m]) if (w && !seen.has(w.toLowerCase())) (seen.add(w.toLowerCase()), files.push({ hash: "", name: w, size: 0, archive: "" }));
         }
       }
+      // A music or streamed file found by the name of an event that plays it (A4 step 3: q307_coma finds the cue's tracks).
+      if (search && this.bank && (await this.bank.ensure())) {
+        const names = await this.eventNames();
+        const seen = new Set(files.map((x) => x.name.toLowerCase()));
+        for (const [hash, name] of names) {
+          if (search.score(name) < search.words.length) continue;
+          for (const m of this.bank.event(hash)?.m ?? []) {
+            const file = wemPath(m);
+            if (this.bank.isWem(m) && !seen.has(file.toLowerCase())) (seen.add(file.toLowerCase()), files.push({ hash: "", name: file, size: 0, archive: "" }));
+          }
+        }
+      }
       // The places the view has without a query, so a query only narrows it: voice lines under a localization folder,
       // music and streamed sounds in the media folder itself. Any other .wem is not in the view.
       const isVoice = (x: GameFileInfo) => /^(base|ep1)\\localization\\/i.test(x.name);
@@ -275,7 +303,11 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
           return [...ordered.map((p): AssetNode => ({ kind: "voiceRoot", path: p, label: p.startsWith("ep1") ? "Phantom Liberty" : "Base game" })), ...capped];
         }
         if (n.root === "sfx") return this.sfxLevel(await this.sfx(), "") ?? [];
-        if (n.root === "media") return this.fileLevel(await this.files(MediaFolder), MediaFolder, "");
+        if (n.root === "media") {
+          // The names of the events that play each file (A4 step 3): the bank index, made or checked once, and the game's event list.
+          if (this.bank) await Promise.all([this.bank.ensure(), this.eventNames()]);
+          return this.fileLevel(await this.files(MediaFolder), MediaFolder, "");
+        }
         return [
           { kind: "voiceRoot", path: "base\\localization", label: "Base game" },
           { kind: "voiceRoot", path: "ep1\\localization", label: "Phantom Liberty" },
@@ -418,8 +450,12 @@ export class GameAssets implements vscode.TreeDataProvider<AssetNode> {
         const line = this.voices?.lineOf(n.file.name);
         const said = line ? sayOf(line, n.file.name) : undefined;
         const size = n.file.size ? formatSize(n.file.size) : "";
-        item.description = [said ? `“${said.length > 90 ? `${said.slice(0, 89)}…` : said}”` : size, n.inFilter ? folderOf(n.file.name) : ""].filter(Boolean).join(" · ");
-        item.tooltip = [n.file.name, said && `“${said}”`, line && whereSaid(line), n.file.size ? `${formatSize(n.file.size)} in ${n.file.archive}` : "", "Click to hear it"].filter(Boolean).join("\n");
+        // A music or streamed file says which events play it, from the game's banks (A4 step 3), when the index is there.
+        const media = this.mediaId(n.file.name);
+        const playedBy = media !== undefined && this.bank && this.names ? this.bank.eventsOf(media).map((h) => this.names!.get(h) ?? `event ${h}`) : [];
+        const by = playedBy.length ? `${playedBy.slice(0, 2).join(", ")}${playedBy.length > 2 ? ` +${playedBy.length - 2}` : ""}` : "";
+        item.description = [said ? `“${said.length > 90 ? `${said.slice(0, 89)}…` : said}”` : by || size, n.inFilter ? folderOf(n.file.name) : ""].filter(Boolean).join(" · ");
+        item.tooltip = [n.file.name, said && `“${said}”`, line && whereSaid(line), playedBy.length ? `Played by ${playedBy.slice(0, 12).join(", ")}${playedBy.length > 12 ? ` and ${playedBy.length - 12} more` : ""}` : "", n.file.size ? `${formatSize(n.file.size)} in ${n.file.archive}` : "", "Click to hear it"].filter(Boolean).join("\n");
         item.iconPath = new vscode.ThemeIcon(looksLikeVoice(n.file.name) ? "comment" : "pulse");
         item.contextValue = "edgewave.gameSound";
         item.command = { command: "edgewave.hearGameSound", title: "Hear", arguments: [n] };

@@ -9,6 +9,7 @@
 //   speaker:judy  quest:q307  scene:q307_02  said:"come back"  lang:en-us  group:quest  id:<stringId>
 //                         (speaker and quest are the whole name: speaker:v is V alone; speaker:jackie* its start)
 //   event:katana  tag:melee  hash:3432591218  music:yes  kind:line|event
+//   sound:854154025       the events that play that sound (a media id: the bank index's, or an Opus recording's)
 //   -word  -speaker:v     NOT: leaves out what matches
 // The hits come best first: a phrase said counts most, then a word said or a speaker or quest named, then a scene's.
 
@@ -35,9 +36,13 @@ export interface EventItem {
   sounds: number[];
   /** A music cue: its name starts mus_, or it has a music tag. */
   music: boolean;
+  /** From the bank index (A4 step 3), when there is one: every media id it reaches, those that are .wem files, and how one is chosen, in words. */
+  media?: number[];
+  wem?: number[];
+  chosen?: string;
 }
 
-export const Fields = ["speaker", "quest", "scene", "said", "lang", "group", "id", "event", "tag", "hash", "music", "kind"] as const;
+export const Fields = ["speaker", "quest", "scene", "said", "lang", "group", "id", "event", "tag", "hash", "music", "kind", "sound"] as const;
 export type Field = (typeof Fields)[number];
 
 export interface Term {
@@ -148,6 +153,9 @@ function eventTerm(e: EventItem, t: Term): number {
       return yes(v) === e.music ? 1 : 0;
     case "kind":
       return /^(event|events|sfx|sound|sounds)$/.test(v) ? 1 : 0;
+    // sound:<media id>: the events that play that sound (the bank index; an Opus recording's id too).
+    case "sound":
+      return e.media?.includes(Number(v)) || e.sounds.includes(Number(v)) ? 3 : 0;
     default:
       return 0;
   }
@@ -209,7 +217,12 @@ export function facets(hits: Hit[], parsed: Parsed, most = 8): { field: Field; v
 export function hitView(h: Hit, gender: "f" | "m") {
   if (h.kind === "event") {
     const e = h.event;
-    return { kind: "event" as const, name: e.name, hash: e.hash, tags: e.tags, sounds: e.sounds, music: e.music };
+    return {
+      kind: "event" as const, name: e.name, hash: e.hash, tags: e.tags, sounds: e.sounds, music: e.music,
+      ...(e.chosen ? { chosen: e.chosen } : {}),
+      ...(e.media?.length ? { mediaCount: e.media.length } : {}),
+      ...(e.wem?.length ? { wem: e.wem.slice(0, 24).map((id) => `base\\sound\\soundbanks\\media\\${id}.wem`) } : {}),
+    };
   }
   const l = h.line;
   const v = lineFor(l, gender);
