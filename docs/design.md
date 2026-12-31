@@ -184,7 +184,7 @@ The index is built once per game version on the player's machine, in EDGEwave's 
 
 **A4 is done (2026-12-30):** each step's test passed, step 3's by EDGEweb's run on b0a61c9 ([Tests](testing.html#the-sound-banks-a4-step-3)).
 
-### A5 plan (draft, 2026-12-30, for the owner to agree)
+### A5 plan (the owner's yes, 2026-12-31)
 
 A5 was "subtitles and scenes; TweakDB objects and radios; V's gender filter". A4 already built the subtitles, the scenes, V's gender and finding a line by its words (A5's test as written). What is left is SoundDB's two other collections, **objects** and **radios** (D):
 
@@ -194,6 +194,8 @@ A5 was "subtitles and scenes; TweakDB objects and radios; V's gender filter". A4
 | **2. Radios** | A collection **Radios**: the 16 stations (`RadioStation.*` in TweakDB: name, index, icon) with their tracks and events; a track plays in the Hear tab | The stations are in TweakDB; their track lists are not (**unverified** where: the audio metadata above, or the banks through `sound.graph`) |
 
 A spike first, read only: read the two `.audio_metadata` files through REDcode's bridge and look for the katana's entry and a station's tracks. If REDbridge cannot read them, a request to REDbridge's session, as #33 was. Nothing here needs a paid service.
+
+**Spike (2026-12-31, read only, REDcode's `cr2w` reading of `base\sound\metadata\cooked_metadata.audio_metadata` from the owner's game 2.51; nothing kept in the repo):** it reads whole (2.7 MB, 39 MB as JSON), an `audioCookedMetadataResource` with 3,458 entries by name, so **no REDbridge request is needed**. The entries an item or a station names are there: `audio_melee_metadata_katana` is an `audioMeleeWeaponConfiguration` with its events per action (`equipSound` `w_melee_katana_equip`, `blockSound` `w_melee_katana_impact_block`, a hit's events per hit type, each with its volume parameter); 18 `audioRadioStationMetadata` entries name a station (`radio_station_01_att_rock`), its DJ (`speaker` `MaximumMike`) and its tracks as event names (`mus_radio_01_att_rock_chippin_in`, 15 for that station). Other kinds an object can name: `audioVehicleMetadata` 179, `audioPlayerWeaponSettings` 71, `audioNpcWeaponSettings` 73, `audioDoorsSettings` 103, `audioEntityMetadata` 89 and more. Not checked yet: the `ep1` file, how TweakDB names a station's entry (`RadioStation.AttRock` against `radio_station_01_att_rock`, by its index or a name rule), and which events of a radio track have recordings EDGEwave can play.
 
 ## Architecture
 
@@ -215,7 +217,7 @@ A spike first, read only: read the two `.audio_metadata` files through REDcode's
 | **V1 Voice tools** | Generate Sound, Speak Line and Re-Voice through ElevenLabs: the client, the key in secret storage, the clone consent, the forms with previews, the `made` record | A generated sound, a spoken line and a re-voiced game line, each a track that renders |
 | **V2 Voice a quest** | For EDGEquest ([EDGEwave #5](https://github.com/Edgemodders/EDGEwave/issues/5), [#7](https://github.com/Edgemodders/EDGEwave/issues/7)): the contract, the Voice Lines panel, the exported API, `edgewave-mcp`, sound events and new events; then the `.wem` route through the modder's own Wwise ([V2 Voice a quest](voice-lines.html)) | A quest's lines from EDGEquest are voiced and play in the game as voice lines |
 | **A4 Index** | REDbridge bank methods; the index; the query language; search with fields, filters and paging; details with links | A search for an event name finds its sounds, switches and parameters |
-| **A5 Voices and objects** | Subtitles and scenes; TweakDB objects and radios; V's gender filter (subtitles, scenes and V's gender came with A4; objects and radios are left, [draft plan](#a5-plan-draft-2026-12-30-for-the-owner-to-agree)) | A line of dialogue is found by its text and opened in the studio (passes since A4); an item's sounds and a station's tracks are found and played |
+| **A5 Voices and objects** | Subtitles and scenes; TweakDB objects and radios; V's gender filter (subtitles, scenes and V's gender came with A4; objects and radios are left, [plan](#a5-plan-the-owners-yes-2026-12-31)) | A line of dialogue is found by its text and opened in the studio (passes since A4); an item's sounds and a station's tracks are found and played |
 | **A6 EDGE** | MCP tools for agents; play an event in the running game through REDnode; a REDnode package's own sounds (the Add to Project route is built, EDGEwave #2; effects that change in the game wait for REDnode's S3) | An agent finds and edits a sound; an event plays in the running game from EDGEwave |
 
 ## Research
