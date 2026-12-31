@@ -4,6 +4,7 @@
 // reaches REDcode's API (with no REDcode project open, it says to open one).
 //
 //   npm run package && node tools/vsix-test.mjs
+//   node tools/vsix-test.mjs --redcode <redcode-cyberpunk-x.y.z.vsix>   REDcode from a file, not the Marketplace
 //
 // Runs in a short temp folder, like the smoke test, with the VS Code it downloaded.
 import { downloadAndUnzipVSCode, resolveCliArgsFromVSCodeExecutablePath } from "@vscode/test-electron";
@@ -47,6 +48,16 @@ const profile = ["--user-data-dir", UD, "--extensions-dir", path.join(T, "ex")];
 // The CLI is code.cmd on Windows, which Node runs only through the shell, so every argument is quoted.
 const [cli, ...cliArgs] = resolveCliArgsFromVSCodeExecutablePath(exe, { reuseMachineInstall: true });
 const q = (a) => `"${a}"`;
+// REDcode from a file, for a PC whose downloaded VS Code cannot reach the Marketplace (`--redcode <file.vsix>`, or
+// EDGEWAVE_REDCODE_VSIX). Installed first, so EDGEwave's dependency is there when EDGEwave is. The Marketplace stays the
+// default, and the release proves that route.
+const at = process.argv.indexOf("--redcode");
+const redcodeVsix = (at > 0 && process.argv[at + 1]) || process.env.EDGEWAVE_REDCODE_VSIX || "";
+if (redcodeVsix) {
+  if (!fs.existsSync(redcodeVsix)) throw new Error(`REDcode's .vsix is missing: ${redcodeVsix}`);
+  const rc = spawnSync(q(cli), [...cliArgs.filter((a) => !a.startsWith("--extensions-dir") && !a.startsWith("--user-data-dir")), ...profile, "--install-extension", path.resolve(redcodeVsix)].map(q), { env, encoding: "utf8", shell: true });
+  log("REDcode from", path.basename(redcodeVsix), (rc.stdout + rc.stderr).trim().replace(/\s+/g, " "));
+}
 const installed = spawnSync(q(cli), [...cliArgs.filter((a) => !a.startsWith("--extensions-dir") && !a.startsWith("--user-data-dir")), ...profile, "--install-extension", vsix].map(q), { env, encoding: "utf8", shell: true });
 log("install", (installed.stdout + installed.stderr).trim().replace(/\s+/g, " "));
 let exts = fs.readdirSync(path.join(T, "ex")).filter((d) => !d.startsWith("."));
@@ -54,7 +65,7 @@ let exts = fs.readdirSync(path.join(T, "ex")).filter((d) => !d.startsWith("."));
 // 2026-11-30, cause unverified; the installed VS Code and plain Node reach it), and its install of the .vsix says
 // nothing of the dependency it could not fetch. Then REDcode comes from the installed VS Code's CLI, into the same profile.
 const machineCli = [process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs", "Microsoft VS Code", "bin", "code.cmd"), process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Microsoft VS Code", "bin", "code.cmd")].find((f) => f && fs.existsSync(f));
-if (!exts.some((d) => d.startsWith("edgemodders.redcode-cyberpunk-")) && machineCli) {
+if (!redcodeVsix && !exts.some((d) => d.startsWith("edgemodders.redcode-cyberpunk-")) && machineCli) {
   const { VSCODE_PORTABLE, ...plain } = env;
   const dep = spawnSync(q(machineCli), [...profile, "--install-extension", "edgemodders.redcode-cyberpunk"].map(q), { env: plain, encoding: "utf8", shell: true });
   log("REDcode by the installed VS Code's CLI", (dep.stdout + dep.stderr).trim().replace(/\s+/g, " "));
