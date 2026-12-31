@@ -182,6 +182,19 @@ The studio has no SoundDB counterpart, so the rule does not reach it.
 
 The index is built once per game version on the player's machine, in EDGEwave's storage, then searched offline. REDbridge reads the banks (new `sound.*` methods, agreed with REDbridge's session); EDGEwave indexes the records. About 90,000 sounds and events suggests an in-memory JavaScript index (MiniSearch or FlexSearch, MIT) with no native code; a spike with the real data decides. A small parser turns the query syntax into the engine's terms.
 
+**A4 is done (2026-12-30):** each step's test passed, step 3's by EDGEweb's run on b0a61c9 ([Tests](testing.html#the-sound-banks-a4-step-3)).
+
+### A5 plan (draft, 2026-12-30, for the owner to agree)
+
+A5 was "subtitles and scenes; TweakDB objects and radios; V's gender filter". A4 already built the subtitles, the scenes, V's gender and finding a line by its words (A5's test as written). What is left is SoundDB's two other collections, **objects** and **radios** (D):
+
+| Step | Builds | Known, and not |
+|---|---|---|
+| **1. Objects** | Sound Search's collection **Objects**: each weapon, vehicle and other item with an audio entry, by name (`object:katana`), with the events it plays; an event's details link to the objects that play it | TweakDB has the link from an item to its audio entry by name: `Items.Preset_Katana_Default` has `audioWeaponConfiguration` `audio_melee_metadata_katana` (read 2026-12-30 through REDcode's TweakDB). The entries themselves, with their events, are not in TweakDB: likely in `base\sound\metadata\cooked_metadata.audio_metadata` (2.7 MB, `audio_1_general.archive`) and `ep1\...` (0.5 MB); **unverified** what it holds and whether REDbridge's `cr2w.toJson` reads it whole |
+| **2. Radios** | A collection **Radios**: the 16 stations (`RadioStation.*` in TweakDB: name, index, icon) with their tracks and events; a track plays in the Hear tab | The stations are in TweakDB; their track lists are not (**unverified** where: the audio metadata above, or the banks through `sound.graph`) |
+
+A spike first, read only: read the two `.audio_metadata` files through REDcode's bridge and look for the katana's entry and a station's tracks. If REDbridge cannot read them, a request to REDbridge's session, as #33 was. Nothing here needs a paid service.
+
 ## Architecture
 
 | Part | Role |
@@ -202,7 +215,7 @@ The index is built once per game version on the player's machine, in EDGEwave's 
 | **V1 Voice tools** | Generate Sound, Speak Line and Re-Voice through ElevenLabs: the client, the key in secret storage, the clone consent, the forms with previews, the `made` record | A generated sound, a spoken line and a re-voiced game line, each a track that renders |
 | **V2 Voice a quest** | For EDGEquest ([EDGEwave #5](https://github.com/Edgemodders/EDGEwave/issues/5), [#7](https://github.com/Edgemodders/EDGEwave/issues/7)): the contract, the Voice Lines panel, the exported API, `edgewave-mcp`, sound events and new events; then the `.wem` route through the modder's own Wwise ([V2 Voice a quest](voice-lines.html)) | A quest's lines from EDGEquest are voiced and play in the game as voice lines |
 | **A4 Index** | REDbridge bank methods; the index; the query language; search with fields, filters and paging; details with links | A search for an event name finds its sounds, switches and parameters |
-| **A5 Voices and objects** | Subtitles and scenes; TweakDB objects and radios; V's gender filter | A line of dialogue is found by its text and opened in the studio |
+| **A5 Voices and objects** | Subtitles and scenes; TweakDB objects and radios; V's gender filter (subtitles, scenes and V's gender came with A4; objects and radios are left, [draft plan](#a5-plan-draft-2026-12-30-for-the-owner-to-agree)) | A line of dialogue is found by its text and opened in the studio (passes since A4); an item's sounds and a station's tracks are found and played |
 | **A6 EDGE** | MCP tools for agents; play an event in the running game through REDnode; a REDnode package's own sounds (the Add to Project route is built, EDGEwave #2; effects that change in the game wait for REDnode's S3) | An agent finds and edits a sound; an event plays in the running game from EDGEwave |
 
 ## Research
