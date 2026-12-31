@@ -42,6 +42,10 @@ on:
         description: Update Nexus Mods (with Make a release) - upload both zips, the changelog and the page's description
         type: boolean
         default: false
+      openvsx:
+        description: Open VSX only - a version already released whose Open VSX step failed (such as 0.6.0); packs that tag and publishes it there alone. Leave the boxes unticked
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -61,6 +65,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
+
+      # Open VSX only (added 2026-12-31, when 0.6.0's Open VSX step was refused until the publisher agreement was
+      # signed): the released tag is packed again, as it was, and goes to Open VSX alone.
+      - name: The released version, for Open VSX only
+        if: ${{ inputs.openvsx != '' }}
+        run: |
+          if [ "${{ inputs.release }}" = "true" ] || [ "${{ inputs.nexus }}" = "true" ]; then
+            echo "::error::Open VSX only takes both boxes unticked"
+            exit 1
+          fi
+          git -c advice.detachedHead=false checkout "v${{ inputs.openvsx }}"
 
       - name: The version, its CHANGELOG section, and no release of it yet
         env:
@@ -149,7 +164,7 @@ jobs:
 
       # Each registry is tried even when another one failed; the run still fails if any of them did.
       - name: Open VSX
-        if: ${{ inputs.release && !cancelled() && steps.package.outcome == 'success' }}
+        if: ${{ (inputs.release || inputs.openvsx != '') && !cancelled() && steps.package.outcome == 'success' }}
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
