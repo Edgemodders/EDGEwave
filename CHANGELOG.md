@@ -12,6 +12,21 @@ How to keep it:
 
 ## Unreleased
 
+## 0.6.0 (2026-12-31)
+
+<!-- nexus
+New: Sound Search, one tab over the game's voice lines and sound events, with fields such as speaker:, quest: and tag:
+New: Game Assets' Search finds voice lines by what they say, who says them or their quest
+New: Game Assets' Search finds sound effects by name or tag, best first; every view has Filter
+New: From the game's sound banks, once REDbridge reads them: an event's sounds, a music cue's tracks heard in the editor
+Changed: Search and Filter work as in every EDGE tool: a filled icon while on, one Clear, the state above the rows
+Changed: In EDGEkit, a book in EDGEwave's side bar header opens its wiki
+Fixed: A click on a game sound plays it even where the Hear tab cannot start a sound by itself
+Fixed: A voice line's holocall, helmet and rewinded recordings show its words too
+Needs: REDcode 0.10.3 or later
+Full changelog: https://github.com/Edgemodders/EDGEwave/blob/main/CHANGELOG.md
+-->
+
 **New**
 
 - Every EDGEwave view has **Filter...** (the funnel) on its title bar: the Desk, the Project view and the Library now too. It narrows what the view shows to the rows whose name or path has every word you type, keeps the folders on the way, and stays on until **Clear the Filter**, after which the folders you had open are open again

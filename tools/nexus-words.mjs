@@ -4,7 +4,9 @@
 // It reads words only: look at every picture on the page by eye too (REDcode had two with the Keys view open, 2026-12-17).
 // "Claude Code" in a screenshot may stay on an extension's or a tool's page, not on a game mod's (the owner, 2026-12-17).
 // This is the one list for every Edgemodders repo: copy the file, and ask for a new word here.
-//   node tools/nexus-words.mjs <file> [<file> ...]
+// EDGEanim may be named only with --edgeanim, on the page of its VS Code extension (41800, the owner, 2026-12-20); the
+// in-game pack of that name stays off Nexus, and so does its name elsewhere.
+//   node tools/nexus-words.mjs [--edgeanim] <file> [<file> ...]
 import { readFileSync } from "node:fs";
 
 const words = [
@@ -15,10 +17,11 @@ const words = [
   /\b(api|ai|service|own|your|voice|uthana) keys?\b/i,
   /\bAI (text|image|voice|motion|3D|language)?[- ]?(to-\w+ )?service/i,
   /\b(voice|motion|image|3D|text-to-\w+) services?\b/i,
-  /\bEDGEanim\b/i,
 ];
+const files = process.argv.slice(2).filter((a) => a !== "--edgeanim");
+if (files.length === process.argv.length - 2) words.push(/\bEDGEanim\b/i);
 let bad = 0;
-for (const file of process.argv.slice(2)) {
+for (const file of files) {
   readFileSync(file, "utf8").split(/\r?\n/).forEach((line, i) => {
     for (const w of words) {
       const m = w.exec(line);
@@ -29,7 +32,7 @@ for (const file of process.argv.slice(2)) {
   });
 }
 if (bad) {
-  console.error(`\nNothing on Nexus mentions a paid service or EDGEanim: take ${bad === 1 ? "it" : "them"} out.`);
+  console.error(`\nNothing on Nexus mentions a paid service, or EDGEanim on another page than its own: take ${bad === 1 ? "it" : "them"} out.`);
   process.exit(1);
 }
-console.log(`Nexus words: nothing about a paid service in ${process.argv.length - 2} file(s)`);
+console.log(`Nexus words: nothing about a paid service in ${files.length} file(s)`);
