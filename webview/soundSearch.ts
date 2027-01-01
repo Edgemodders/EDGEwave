@@ -198,7 +198,8 @@ function renderDetails(): void {
     // A5: the things and radio stations that play it (the game's audio metadata); a name searches what else it plays.
     if (h.usedBy?.length) {
       parts.push(fact("Used by", `${h.usedCount} ${h.usedCount === 1 ? "thing" : "things"} of the game`, h.usedCount! > h.usedBy.length ? ` (the first ${h.usedBy.length})` : ""));
-      parts.push(...h.usedBy.map((u) => fact(u.kind === "radio station" ? "Radio" : "", link(u.name, u.kind === "radio station" ? `radio:${u.name.replace(/^radio_station_/, "")}` : `object:${u.name}`), " ", el("span", { class: "dim" }, u.kind === "radio station" ? "a track" : `${u.kind}: ${u.what}`))));
+      // A long name may break after an underscore, not inside a word (EDGEweb's run, 2027-01-01).
+      parts.push(...h.usedBy.map((u) => fact(u.kind === "radio station" ? "Radio" : "", link(u.name.replace(/_/g, "_\u200b"), u.kind === "radio station" ? `radio:${u.name.replace(/^radio_station_/, "")}` : `object:${u.name}`), " ", el("span", { class: "dim" }, u.kind === "radio station" ? "a track" : `${u.kind}: ${u.what}`))));
     }
     details.replaceChildren(...parts);
   }

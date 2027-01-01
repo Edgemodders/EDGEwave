@@ -33,7 +33,8 @@ Last updated 2026-12-21.
 | [Voice lines by their words (A4 step 1)](#voice-lines-by-their-words-a4-step-1) | By hand, F5, with the game's files | A4 | 2026-12-25 | **Pass**: every step as expected by EDGEweb's script (round 2, 2026-12-24, 11c1bfa, after round 1's two fixes), and step 3's Look "Yes" (the owner, 2026-12-25, EW14). Holocall rows' words fixed after it |
 | [Sound Search (A4 step 2)](#sound-search-a4-step-2) | By hand, F5, with the game's files | A4 | 2026-12-29 | **Pass**: every step by EDGEweb's runs (round 2, 2026-12-28, c5df6a3; step 7 in the game 2026-12-29, 1072e84), the three looks "Yes" (the owner, 2026-12-28) |
 | [The sound banks (A4 step 3)](#the-sound-banks-a4-step-3) | By script, F5 with a REDbridge built from main | A4 | 2026-12-30 | **Pass, all 7 steps**, by EDGEweb's run (b0a61c9's .vsix, a REDbridge built from main; step 7 with 0.25.0) |
-| [Objects and radios (A5)](#objects-and-radios-a5) | By script, F5 with the game's files | A5 | 2027-01-01 | Not run. Built 2027-01-01; unit tests, and the index on the owner's game by script |
+| [Objects and radios (A5)](#objects-and-radios-a5) | By script, F5 with the game's files | A5 | 2027-01-01 | **Pass, all 7 steps**, by EDGEweb's run on main e29632a |
+| [Open In... a game .wem (#20)](#open-in-a-game-wem-20) | By script, F5 with REDcode main | #20 | 2027-01-01 | Not run. Built 2027-01-01 |
 | [Search and Filter in the views](#search-and-filter-in-the-views) | By hand, F5, with the game's files | Views | 2026-12-28 | **Pass, every step** (1 to 8, 5b, 6b, with the owner's rules of 2026-12-25 and 26), by EDGEweb's script on c5df6a3 (round 3). Rounds 1 and 2 (2026-12-21, 24) before the new rules. The smoke test does Search, Filter and both Clears on Game Assets |
 | [Connect an Assistant (the EDGE tools' pattern)](#connect-an-assistant-the-edge-tools-pattern) | By hand, F5; steps 4 and 7 change your real settings files | MCP | 2026-12-30 | **Pass**: steps 1, 2, 3, 5 and 6 by EDGEweb's script (2026-12-28, c5df6a3, a scratch home), 4 and 7 (Claude Code, Claude Desktop) by the owner (2026-12-30). Codex, Gemini CLI, Cursor, Windsurf and OpenCode skipped, not tried (the owner has none of them) |
 | [The wiki from each view hand test](#the-wiki-from-each-view) | By hand, F5, no game | #16 | 2026-12-20 | **Pass, all 8 steps**, by EDGEweb's script on main 54f20b6 (REDcode a4a1cd8, REDbridge 0.24.0) |
@@ -600,13 +601,25 @@ Built 2027-01-01 (A5's plan, the owner's yes 2026-12-31; `docs/design.md`, A5 pl
 
 | # | Do | Should see | Last result |
 |---|---|---|---|
-| 1 | Open Sound Search, search `object:katana` | The first time, a notice "reading which sounds the game's things and radio stations play", a second or two. Events such as `w_melee_katana_equip`, `w_melee_katana_impact_block` and `w_melee_katana_impact_basic` | Not run |
-| 2 | Pick `w_melee_katana_equip` | The details have **Used by** with the katana's audio entries (`audio_melee_metadata_katana` and its numbered kin), each "melee weapon configuration: equip sound" | Not run |
-| 3 | Click `audio_melee_metadata_katana` in **Used by** | The search becomes `object:audio_melee_metadata_katana`: the katana's 19 events | Not run |
-| 4 | Search `radio:att_rock` | The station's 15 tracks, such as `mus_radio_01_att_rock_chippin_in` | Not run |
-| 5 | Pick `mus_radio_01_att_rock_chippin_in` | **Used by** starts with **Radio** `radio_station_01_att_rock` ("a track"), then the playlists that play it in the world, such as `radio_playlist_afterlife_default` | Not run |
-| 6 | Search `object:att_rock` | Nothing: a station is `radio:` | Not run |
-| 7 | Ask the MCP server for `sound_search` with `object:katana` | The same events, each with `usedBy` and `usedCount` | Not run |
+| 1 | Open Sound Search, search `object:katana` | The first time, a notice "reading which sounds the game's things and radio stations play", a second or two. Events such as `w_melee_katana_equip`, `w_melee_katana_impact_block` and `w_melee_katana_impact_basic` | Pass by EDGEweb's run: the notice once; `object:katana` 27 events, equip, impact_block and impact_basic among them |
+| 2 | Pick `w_melee_katana_equip` | The details have **Used by** with the katana's audio entries (`audio_melee_metadata_katana` and its numbered kin), each "melee weapon configuration: equip sound" | Pass by EDGEweb's run: **Used by** 5 things, each "melee weapon configuration: equip sound" |
+| 3 | Click `audio_melee_metadata_katana` in **Used by** | The search becomes `object:audio_melee_metadata_katana`: the katana's 19 events | Pass by EDGEweb's run: `object:audio_melee_metadata_katana`, 19 events |
+| 4 | Search `radio:att_rock` | The station's 15 tracks, such as `mus_radio_01_att_rock_chippin_in` | Pass by EDGEweb's run: 15 tracks |
+| 5 | Pick `mus_radio_01_att_rock_chippin_in` | **Used by** starts with **Radio** `radio_station_01_att_rock` ("a track"), then the playlists that play it in the world, such as `radio_playlist_afterlife_default` | Pass by EDGEweb's run: the radio station ("a track") first, then the playlists |
+| 6 | Search `object:att_rock` | Nothing: a station is `radio:` | Pass by EDGEweb's run: Nothing matches |
+| 7 | Ask the MCP server for `sound_search` with `object:katana` | The same events, each with `usedBy` and `usedCount` | Pass by EDGEweb's run: `sound_search` over stdio, 27 hits, each with `usedBy` (name, kind, what) and `usedCount` |
+
+**Result (2027-01-01, 08:25 to 08:30, EDGEweb's run on main e29632a, the game closed):** **all 7 steps as expected, so the test passed by EDGEweb's run.** Two looks noted by the run: long names in **Used by** broke inside a word in the narrow column (fixed the same day: they break after an underscore), and on a first start the voice lines' notice runs beside this one (left as it is: both read once for each game version).
+
+### Open In... a game .wem (#20)
+
+[#20](https://github.com/Edgemodders/EDGEwave/issues/20), built 2027-01-01 from the EDGEmods session's request, in the shape REDcode settled in its #70 (REDcode main 6efd63b, [Opening game files in your tool](https://edgemodders.github.io/REDcode/api.html#opening-game-files-in-your-tool)): `package.json`'s `edgemodders.opens` claims `.wem` for `edgewave.openSound` with `arg: "path"` and the label **Open in EDGEwave**; `edgewave.openSound` takes a plain game path too. No `.opus`: the game's sound effects are inside `.opuspak` files, not files of their own. In the F5 host with REDcode's main (6efd63b or later) beside it and a REDcode project open:
+
+| # | Do | Should see | Last result |
+|---|---|---|---|
+| 1 | REDcode's Game Assets: right-click a voice line's `.wem` (under `base\localization\en-us\vo`), **Open In...** | A list with **Open in EDGEwave**, then **Open in REDcode** last | Not run |
+| 2 | Pick **Open in EDGEwave** | EDGEwave opens the line as a new sound; Output > EDGEwave has `Open sound: {"path":"base\\localization\\...wem"}` | Not run |
+| 3 | Run `edgewave.openSound` with a plain game path (the command's argument a string, as a tool with no `arg` sends it) | The same | Not run |
 
 ### Search and Filter in the views
 

@@ -63,9 +63,12 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
       webviewOptions: { retainContextWhenHidden: true },
     }),
     // REDcode's Open in EDGEwave runs this with the sound now playing.
-    vscode.commands.registerCommand("edgewave.openSound", (ref: SoundRef) => {
-      log.appendLine(`Open sound: ${JSON.stringify(ref)}`);
-      return openSound(ref);
+    // Other EDGE tools (REDcode's Open In..., EDGEdb) open a game .wem through package.json's edgemodders.opens
+    // (REDcode #70, EDGEwave #20) with { path }; a plain game path is taken too.
+    vscode.commands.registerCommand("edgewave.openSound", (ref: SoundRef | string) => {
+      const r: SoundRef = typeof ref === "string" ? { path: ref } : ref;
+      log.appendLine(`Open sound: ${JSON.stringify(r)}`);
+      return openSound(r);
     }),
     vscode.commands.registerCommand("edgewave.open", (uri?: vscode.Uri) => openFile(uri)),
     vscode.commands.registerCommand("edgewave.newSound", (file?: string) => newSound(file)),

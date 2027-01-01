@@ -15,6 +15,7 @@ How to keep it:
 **New**
 
 - Sound Search finds the sounds of the game's things: `object:katana` lists every event a weapon, vehicle, door or other thing plays, and `radio:att_rock` a radio station's tracks. An event's details say which things and stations play it and what for (such as a katana's equip sound, or a hit on flesh); a name there searches what else it plays. EDGEwave reads the game's audio metadata once for each game version. Assistants get the same through `sound_search`
+- EDGEwave declares the game files it opens, `.wem` voice lines and music, so REDcode's **Open In...** on a game file (in its release after 0.10.20) and EDGEdb offer **Open in EDGEwave** (https://github.com/Edgemodders/EDGEwave/issues/20)
 
 **Fixed**
 
