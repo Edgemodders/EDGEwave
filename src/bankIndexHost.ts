@@ -94,7 +94,7 @@ export class BankIndexHost {
       }
     } catch (e) {
       const why = (e as Error).message;
-      if (!this.told) this.log(`Bank index: off for now (${/unknown method|not found|method/i.test(why) ? "this REDbridge cannot read sound banks yet: it comes with REDbridge's release after 0.25.0" : why})`);
+      if (!this.told) this.log(`Bank index: off for now (${/unknown method|not found|method/i.test(why) ? "this REDbridge cannot read sound banks: REDbridge 0.26.0 can, once REDcode bundles it, or set redcode.bridgePath to it" : why})`);
       this.told = true;
       return this.index;
     }

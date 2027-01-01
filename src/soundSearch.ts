@@ -10,6 +10,9 @@
 //                         (speaker and quest are the whole name: speaker:v is V alone; speaker:jackie* its start)
 //   event:katana  tag:melee  hash:3432591218  music:yes  kind:line|event
 //   sound:854154025       the events that play that sound (a media id: the bank index's, or an Opus recording's)
+//   object:katana  radio:att_rock
+//                         the events a thing of the game plays (a weapon, vehicle, door: part of its audio entry's
+//                         name), and a radio station's tracks (A5, the game's audio metadata, src/metaIndex.ts)
 //   -word  -speaker:v     NOT: leaves out what matches
 // The hits come best first: a phrase said counts most, then a word said or a speaker or quest named, then a scene's.
 
@@ -40,9 +43,14 @@ export interface EventItem {
   media?: number[];
   wem?: number[];
   chosen?: string;
+  /** From the audio metadata (A5), when it is there: the things that play it and what for, such as a katana's equip. */
+  used?: { o: string; k: string; r: string }[];
 }
 
-export const Fields = ["speaker", "quest", "scene", "said", "lang", "group", "id", "event", "tag", "hash", "music", "kind", "sound"] as const;
+export const Fields = ["speaker", "quest", "scene", "said", "lang", "group", "id", "event", "tag", "hash", "music", "kind", "sound", "object", "radio"] as const;
+
+/** A field name in the metadata in words: meleeSoundsByHitPerMaterialType Cut -> "melee sounds by hit per material type, Cut". */
+export const roleWords = (r: string) => r.split(" ").map((w) => w.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase()).join(", ");
 export type Field = (typeof Fields)[number];
 
 export interface Term {
@@ -156,6 +164,14 @@ function eventTerm(e: EventItem, t: Term): number {
     // sound:<media id>: the events that play that sound (the bank index; an Opus recording's id too).
     case "sound":
       return e.media?.includes(Number(v)) || e.sounds.includes(Number(v)) ? 3 : 0;
+    // object:katana: the events a thing plays, by part of its audio entry's name (radio stations are radio:).
+    case "object":
+      return e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase() === v) ? 4 : e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase().includes(v)) ? 3 : 0;
+    // radio:att_rock or radio:"att rock": a station's tracks.
+    case "radio": {
+      const w = v.replace(/[\s_]+/g, "_");
+      return e.used?.some((u) => u.k === "radio station" && u.o.toLowerCase().includes(w)) ? 3 : 0;
+    }
     default:
       return 0;
   }
@@ -222,6 +238,10 @@ export function hitView(h: Hit, gender: "f" | "m") {
       ...(e.chosen ? { chosen: e.chosen } : {}),
       ...(e.media?.length ? { mediaCount: e.media.length } : {}),
       ...(e.wem?.length ? { wem: e.wem.slice(0, 24).map((id) => `base\\sound\\soundbanks\\media\\${id}.wem`) } : {}),
+      // A5: the things that play it, radio stations first, at most 24, each with what for.
+      ...(e.used?.length
+        ? { usedBy: [...e.used].sort((a, b) => Number(b.k === "radio station") - Number(a.k === "radio station")).slice(0, 24).map((u) => ({ name: u.o, kind: u.k, what: roleWords(u.r) })), usedCount: e.used.length }
+        : {}),
     };
   }
   const l = h.line;

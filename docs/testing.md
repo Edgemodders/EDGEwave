@@ -33,6 +33,7 @@ Last updated 2026-12-21.
 | [Voice lines by their words (A4 step 1)](#voice-lines-by-their-words-a4-step-1) | By hand, F5, with the game's files | A4 | 2026-12-25 | **Pass**: every step as expected by EDGEweb's script (round 2, 2026-12-24, 11c1bfa, after round 1's two fixes), and step 3's Look "Yes" (the owner, 2026-12-25, EW14). Holocall rows' words fixed after it |
 | [Sound Search (A4 step 2)](#sound-search-a4-step-2) | By hand, F5, with the game's files | A4 | 2026-12-29 | **Pass**: every step by EDGEweb's runs (round 2, 2026-12-28, c5df6a3; step 7 in the game 2026-12-29, 1072e84), the three looks "Yes" (the owner, 2026-12-28) |
 | [The sound banks (A4 step 3)](#the-sound-banks-a4-step-3) | By script, F5 with a REDbridge built from main | A4 | 2026-12-30 | **Pass, all 7 steps**, by EDGEweb's run (b0a61c9's .vsix, a REDbridge built from main; step 7 with 0.25.0) |
+| [Objects and radios (A5)](#objects-and-radios-a5) | By script, F5 with the game's files | A5 | 2027-01-01 | Not run. Built 2027-01-01; unit tests, and the index on the owner's game by script |
 | [Search and Filter in the views](#search-and-filter-in-the-views) | By hand, F5, with the game's files | Views | 2026-12-28 | **Pass, every step** (1 to 8, 5b, 6b, with the owner's rules of 2026-12-25 and 26), by EDGEweb's script on c5df6a3 (round 3). Rounds 1 and 2 (2026-12-21, 24) before the new rules. The smoke test does Search, Filter and both Clears on Game Assets |
 | [Connect an Assistant (the EDGE tools' pattern)](#connect-an-assistant-the-edge-tools-pattern) | By hand, F5; steps 4 and 7 change your real settings files | MCP | 2026-12-30 | **Pass**: steps 1, 2, 3, 5 and 6 by EDGEweb's script (2026-12-28, c5df6a3, a scratch home), 4 and 7 (Claude Code, Claude Desktop) by the owner (2026-12-30). Codex, Gemini CLI, Cursor, Windsurf and OpenCode skipped, not tried (the owner has none of them) |
 | [The wiki from each view hand test](#the-wiki-from-each-view) | By hand, F5, no game | #16 | 2026-12-20 | **Pass, all 8 steps**, by EDGEweb's script on main 54f20b6 (REDcode a4a1cd8, REDbridge 0.24.0) |
@@ -592,6 +593,20 @@ Built 2026-12-30 (the owner's yes, 2026-12-30): `src/bankIndex.ts` (pure: `build
 | 7 | With REDcode's own REDbridge 0.25.0 (no `redcode.bridgePath`): the same searches | As before step 3, no notice; EDGEwave's output says once that the bank index is off and why | Pass by EDGEweb's run (REDbridge 0.25.0): no notice, no Play, rows with their size only; the output said once that the bank index is off and why |
 
 **Result (2026-12-30 evening, EDGEweb's run, EDGEwave b0a61c9's .vsix in a trial EDGEkit, REDcode main 385fd3f, a REDbridge built from main; step 7 with REDbridge 0.25.0; the game not running):** **all 7 steps as expected, so the test passed by EDGEweb's run.** The sounds were played in the editor and counted by their clocks; nobody listened to them. EDGEwave's release does not wait on REDbridge's next release; the bank index does (off until REDcode bundles a REDbridge with #33).
+
+### Objects and radios (A5)
+
+Built 2027-01-01 (A5's plan, the owner's yes 2026-12-31; `docs/design.md`, A5 plan): `src/metaIndex.ts` (pure), `src/metaIndexHost.ts` (the game's two `cooked_metadata.audio_metadata` files through REDcode's `cr2w.toJson`, `meta-index.json` in EDGEwave's folder), Sound Search's `object:` and `radio:` and an event's **Used by**, MCP `sound_search`. Unit tests in `test/metaIndex.test.ts` (3). By script the same day, read only, on the owner's game 2.51: 8,130 events used by 2,426 things and 18 stations, in 0.9 s. Any REDbridge REDcode bundles will do (no bank methods needed). In the F5 host, with a REDcode project open:
+
+| # | Do | Should see | Last result |
+|---|---|---|---|
+| 1 | Open Sound Search, search `object:katana` | The first time, a notice "reading which sounds the game's things and radio stations play", a second or two. Events such as `w_melee_katana_equip`, `w_melee_katana_impact_block` and `w_melee_katana_impact_basic` | Not run |
+| 2 | Pick `w_melee_katana_equip` | The details have **Used by** with the katana's audio entries (`audio_melee_metadata_katana` and its numbered kin), each "melee weapon configuration: equip sound" | Not run |
+| 3 | Click `audio_melee_metadata_katana` in **Used by** | The search becomes `object:audio_melee_metadata_katana`: the katana's 19 events | Not run |
+| 4 | Search `radio:att_rock` | The station's 15 tracks, such as `mus_radio_01_att_rock_chippin_in` | Not run |
+| 5 | Pick `mus_radio_01_att_rock_chippin_in` | **Used by** starts with **Radio** `radio_station_01_att_rock` ("a track"), then the playlists that play it in the world, such as `radio_playlist_afterlife_default` | Not run |
+| 6 | Search `object:att_rock` | Nothing: a station is `radio:` | Not run |
+| 7 | Ask the MCP server for `sound_search` with `object:katana` | The same events, each with `usedBy` and `usedCount` | Not run |
 
 ### Search and Filter in the views
 

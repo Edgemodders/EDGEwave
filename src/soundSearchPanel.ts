@@ -7,6 +7,7 @@
 import * as vscode from "vscode";
 import { chosenWords, wemPath } from "./bankIndex";
 import type { BankIndexHost } from "./bankIndexHost";
+import type { MetaIndexHost } from "./metaIndexHost";
 import type { AssetNode, GameAssets } from "./gameAssets";
 import { facets, hitView, isMusic, pageOf, parseQuery, prepareLines, searchSounds, type EventItem, type PreparedLine } from "./soundSearch";
 import type { SoundEvents } from "./soundEvents";
@@ -39,6 +40,7 @@ export class SoundSearch {
     private readonly sounds: SoundEvents,
     private readonly log: (line: string) => void,
     private readonly bank: BankIndexHost,
+    private readonly meta: MetaIndexHost,
   ) {}
 
   /** Opens the tab, or brings it forward; with a query, searches it. */
@@ -156,6 +158,12 @@ export class SoundSearch {
           item.media = b.m;
           item.wem = b.m.filter((m) => this.bank.isWem(m));
           item.chosen = chosenWords(b);
+        }
+      // A5: the things and radio stations that play each event, from the game's audio metadata.
+      if ((await this.meta.ensure()) !== undefined)
+        for (const item of out.values()) {
+          const used = this.meta.usesOf(item.name);
+          if (used) item.used = used;
         }
       return [...out.values()];
     })().catch((e) => {

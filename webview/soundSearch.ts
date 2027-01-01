@@ -107,7 +107,7 @@ function renderBar(): void {
   const open = controls.querySelector("details")?.open ?? false;
   const help = el("details", { class: "help", ...(open ? { open: "" } : {}) }, el("summary", {}, "How to search"), el("div", {},
     el("p", {}, "Every word must match: the start of a word said, a speaker, a quest, part of a scene's name; for an event, part of its name, a tag or its hash. ", el("code", {}, '"a phrase"'), " is said as typed; ", el("code", {}, "-word"), " leaves out what matches."),
-    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line", "sound:854154025"].flatMap((f) => [el("code", {}, f), " "])),
+    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line", "sound:854154025", "object:katana", "radio:att_rock"].flatMap((f) => [el("code", {}, f), " "])),
     el("p", {}, el("code", {}, "speaker:"), " and ", el("code", {}, "quest:"), " take the whole name (", el("code", {}, "speaker:v"), " is V alone); end it with * for its start (", el("code", {}, "speaker:jackie*"), ").")));
   controls.replaceChildren(group("Look in", kinds, state.kind, (v) => (state.kind = v)), group("V", genders, state.gender, (v) => (state.gender = v)), help);
 }
@@ -195,6 +195,11 @@ function renderDetails(): void {
     parts.push(fact("Recordings", h.sounds.length ? `${h.sounds.length}` : wem.length ? "none in the game's sound index; its files below" : "none in the game's sound index (music and most voice events live in Wwise's banks)"));
     parts.push(...h.sounds.slice(0, 24).map((s, i) => fact(`Variation ${i + 1}`, link(String(s), `sound:${s}`), " ", button("Play", () => send({ type: "playEvent", hash: h.hash, sound: s }), "small"), " ", button("Open", () => send({ type: "openEvent", hash: h.hash, sound: s }), "small"))));
     if (!h.sounds.length) parts.push(...wem.map((p, i) => fact(`File ${i + 1}`, link(base(p), `sound:${idOf(p)}`), " ", button("Play", () => send({ type: "playEvent", hash: h.hash, sound: idOf(p) }), "small"), " ", button("Open", () => send({ type: "openEvent", hash: h.hash, sound: idOf(p) }), "small"))));
+    // A5: the things and radio stations that play it (the game's audio metadata); a name searches what else it plays.
+    if (h.usedBy?.length) {
+      parts.push(fact("Used by", `${h.usedCount} ${h.usedCount === 1 ? "thing" : "things"} of the game`, h.usedCount! > h.usedBy.length ? ` (the first ${h.usedBy.length})` : ""));
+      parts.push(...h.usedBy.map((u) => fact(u.kind === "radio station" ? "Radio" : "", link(u.name, u.kind === "radio station" ? `radio:${u.name.replace(/^radio_station_/, "")}` : `object:${u.name}`), " ", el("span", { class: "dim" }, u.kind === "radio station" ? "a track" : `${u.kind}: ${u.what}`))));
+    }
     details.replaceChildren(...parts);
   }
 }

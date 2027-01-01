@@ -24,6 +24,7 @@ import { VoiceTools } from "./voiceTools";
 import { VoiceIndex } from "./voIndexHost";
 import { SoundSearch } from "./soundSearchPanel";
 import { BankIndexHost } from "./bankIndexHost";
+import { MetaIndexHost } from "./metaIndexHost";
 import { LineSpeaker } from "./speakLineHost";
 import { registerWiki } from "./wiki";
 
@@ -53,7 +54,9 @@ export function activate(context: vscode.ExtensionContext): EDGEwaveApi {
   const bankIndex = new BankIndexHost((l) => log.appendLine(l));
   const assets = new GameAssets(events, editor, voiceIndex, bankIndex);
   // A4 step 2: the Sound Search tab, over the same voice lines and Game Assets' events.
-  const soundSearch = new SoundSearch(context, voiceIndex, assets, events, (l) => log.appendLine(l), bankIndex);
+  // A5: which of the game's things and radio stations play each event, from its audio metadata (src/metaIndex.ts).
+  const metaIndex = new MetaIndexHost((l) => log.appendLine(l), async () => (await events.events()).map((e) => e.name));
+  const soundSearch = new SoundSearch(context, voiceIndex, assets, events, (l) => log.appendLine(l), bankIndex, metaIndex);
   context.subscriptions.push(
     log,
     vscode.window.registerCustomEditorProvider(ViewType, editor, {

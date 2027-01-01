@@ -12,6 +12,14 @@ How to keep it:
 
 ## Unreleased
 
+**New**
+
+- Sound Search finds the sounds of the game's things: `object:katana` lists every event a weapon, vehicle, door or other thing plays, and `radio:att_rock` a radio station's tracks. An event's details say which things and stations play it and what for (such as a katana's equip sound, or a hit on flesh); a name there searches what else it plays. EDGEwave reads the game's audio metadata once for each game version. Assistants get the same through `sound_search`
+
+**Fixed**
+
+- When REDcode's REDbridge cannot read the game's sound banks, the output now says that REDbridge 0.26.0 can, once REDcode bundles it
+
 ## 0.6.0 (2026-12-31)
 
 <!-- nexus
