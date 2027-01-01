@@ -34,7 +34,7 @@ Last updated 2026-12-21.
 | [Sound Search (A4 step 2)](#sound-search-a4-step-2) | By hand, F5, with the game's files | A4 | 2026-12-29 | **Pass**: every step by EDGEweb's runs (round 2, 2026-12-28, c5df6a3; step 7 in the game 2026-12-29, 1072e84), the three looks "Yes" (the owner, 2026-12-28) |
 | [The sound banks (A4 step 3)](#the-sound-banks-a4-step-3) | By script, F5 with a REDbridge built from main | A4 | 2026-12-30 | **Pass, all 7 steps**, by EDGEweb's run (b0a61c9's .vsix, a REDbridge built from main; step 7 with 0.25.0) |
 | [Objects and radios (A5)](#objects-and-radios-a5) | By script, F5 with the game's files | A5 | 2027-01-01 | **Pass, all 7 steps**, by EDGEweb's run on main e29632a |
-| [Open In... a game .wem (#20)](#open-in-a-game-wem-20) | By script, F5 with REDcode main | #20 | 2027-01-01 | Not run. Built 2027-01-01 |
+| [Open In... a game .wem (#20)](#open-in-a-game-wem-20) | By script, F5 with REDcode main | #20 | 2027-01-01 | **Pass, all 3 steps**, by EDGEweb's run on main 958bc17 beside REDcode c44dfc9 |
 | [Search and Filter in the views](#search-and-filter-in-the-views) | By hand, F5, with the game's files | Views | 2026-12-28 | **Pass, every step** (1 to 8, 5b, 6b, with the owner's rules of 2026-12-25 and 26), by EDGEweb's script on c5df6a3 (round 3). Rounds 1 and 2 (2026-12-21, 24) before the new rules. The smoke test does Search, Filter and both Clears on Game Assets |
 | [Connect an Assistant (the EDGE tools' pattern)](#connect-an-assistant-the-edge-tools-pattern) | By hand, F5; steps 4 and 7 change your real settings files | MCP | 2026-12-30 | **Pass**: steps 1, 2, 3, 5 and 6 by EDGEweb's script (2026-12-28, c5df6a3, a scratch home), 4 and 7 (Claude Code, Claude Desktop) by the owner (2026-12-30). Codex, Gemini CLI, Cursor, Windsurf and OpenCode skipped, not tried (the owner has none of them) |
 | [The wiki from each view hand test](#the-wiki-from-each-view) | By hand, F5, no game | #16 | 2026-12-20 | **Pass, all 8 steps**, by EDGEweb's script on main 54f20b6 (REDcode a4a1cd8, REDbridge 0.24.0) |
@@ -617,9 +617,11 @@ Built 2027-01-01 (A5's plan, the owner's yes 2026-12-31; `docs/design.md`, A5 pl
 
 | # | Do | Should see | Last result |
 |---|---|---|---|
-| 1 | REDcode's Game Assets: right-click a voice line's `.wem` (under `base\localization\en-us\vo`), **Open In...** | A list with **Open in EDGEwave**, then **Open in REDcode** last | Not run |
-| 2 | Pick **Open in EDGEwave** | EDGEwave opens the line as a new sound; Output > EDGEwave has `Open sound: {"path":"base\\localization\\...wem"}` | Not run |
-| 3 | Run `edgewave.openSound` with a plain game path (the command's argument a string, as a tool with no `arg` sends it) | The same | Not run |
+| 1 | REDcode's Game Assets: right-click a voice line's `.wem` (under `base\localization\en-us\vo`), **Open In...** | A list with **Open in EDGEwave**, then **Open in REDcode** last | Pass by EDGEweb's run: **Open in EDGEwave**, then **Open in REDcode** (a line under `base\localization\common\vo`, the same path form) |
+| 2 | Pick **Open in EDGEwave** | EDGEwave opens the line as a new sound; Output > EDGEwave has `Open sound: {"path":"base\\localization\\...wem"}` | Pass by EDGEweb's run: a new sound, 0:03.617, Voice line ticked; `Open sound: {"path":"base\\localization\\common\\vo\\judy_q105_f_186a3c4d8a2b6000.wem"}` |
+| 3 | Run `edgewave.openSound` with a plain game path (the command's argument a string, as a tool with no `arg` sends it) | The same | Pass by EDGEweb's run: the same line in the output and the same sound |
+
+**Result (2027-01-01, 09:02, EDGEweb's run on main 958bc17 beside REDcode main c44dfc9):** **all 3 steps as expected, so the test passed by EDGEweb's run.**
 
 ### Search and Filter in the views
 
