@@ -12,6 +12,17 @@ How to keep it:
 
 ## Unreleased
 
+## 0.8.0 (2027-01-02)
+
+<!-- nexus
+New: Sound Search finds a weapon by the name you see in the game, such as object:"widow maker"
+New: A gun's sounds are listed too, and an event's details show the weapons' names beside the game's entry
+New: Browse every thing and radio station: object:* and radio:*, with buttons for the most common ones
+Changed: A sound many things share comes after a thing's own sounds when you search by object
+Needs: REDcode 0.10.3 or later
+Full changelog: https://github.com/Edgemodders/EDGEwave/blob/main/CHANGELOG.md
+-->
+
 **New**
 
 - Sound Search's `object:` finds a weapon by the name you see in the game, such as `object:"widow maker"` or `object:achilles`, and **Used by** shows those names beside the game's audio entry. Guns now list their sounds too: a gun's entry only points at its player and NPC settings, and EDGEwave follows it there
