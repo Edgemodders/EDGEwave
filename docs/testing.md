@@ -34,7 +34,7 @@ Last updated 2026-12-21.
 | [Sound Search (A4 step 2)](#sound-search-a4-step-2) | By hand, F5, with the game's files | A4 | 2026-12-29 | **Pass**: every step by EDGEweb's runs (round 2, 2026-12-28, c5df6a3; step 7 in the game 2026-12-29, 1072e84), the three looks "Yes" (the owner, 2026-12-28) |
 | [The sound banks (A4 step 3)](#the-sound-banks-a4-step-3) | By script, F5 with a REDbridge built from main | A4 | 2027-01-01 | **Pass, all 7 steps**, by EDGEweb's run (b0a61c9's .vsix, a REDbridge built from main; step 7 with 0.25.0); steps 1 to 6 again on the released pair, 0.7.0 with REDbridge 0.26.0's code (2027-01-01) |
 | [Objects and radios (A5)](#objects-and-radios-a5) | By script, F5 with the game's files | A5 | 2027-01-01 | **Pass, all 7 steps**, by EDGEweb's run on main e29632a |
-| [A5 extras: weapon names and browsing](#a5-extras-weapon-names-and-browsing) | By script, F5 with the game's files | A5 | 2027-01-02 | Not run. Built 2027-01-02; unit tests |
+| [A5 extras: weapon names and browsing](#a5-extras-weapon-names-and-browsing) | By script, F5 with the game's files | A5 | 2027-01-02 | **Pass, all 7 steps**, by EDGEweb's run on main 715ee77 |
 | [Open In... a game .wem (#20)](#open-in-a-game-wem-20) | By script, F5 with REDcode main | #20 | 2027-01-01 | **Pass, all 3 steps**, by EDGEweb's run on main 958bc17 beside REDcode c44dfc9 |
 | [Search and Filter in the views](#search-and-filter-in-the-views) | By hand, F5, with the game's files | Views | 2026-12-28 | **Pass, every step** (1 to 8, 5b, 6b, with the owner's rules of 2026-12-25 and 26), by EDGEweb's script on c5df6a3 (round 3). Rounds 1 and 2 (2026-12-21, 24) before the new rules. The smoke test does Search, Filter and both Clears on Game Assets |
 | [Connect an Assistant (the EDGE tools' pattern)](#connect-an-assistant-the-edge-tools-pattern) | By hand, F5; steps 4 and 7 change your real settings files | MCP | 2026-12-30 | **Pass**: steps 1, 2, 3, 5 and 6 by EDGEweb's script (2026-12-28, c5df6a3, a scratch home), 4 and 7 (Claude Code, Claude Desktop) by the owner (2026-12-30). Codex, Gemini CLI, Cursor, Windsurf and OpenCode skipped, not tried (the owner has none of them) |
@@ -620,13 +620,15 @@ Built 2027-01-02 (`docs/design.md`, A5's extras, 1 and 2): a gun's settings grou
 
 | # | Do | Should see | Last result |
 |---|---|---|---|
-| 1 | Open Sound Search, search `object:"widow maker"` | The notice once (the index made again), then the Achilles' events (its fire and reload sounds) | Not run |
-| 2 | Pick one of them | **Used by** has `wea_set_achilles` with "(M-179e Achilles, Widow Maker, ...)" beside it, "weapon settings group: player settings, ..." | Not run |
-| 3 | Search `object:katana` | As before (27 events or more); **Used by** on `w_melee_katana_equip` shows the katana's shown names beside `audio_melee_metadata_katana` | Not run |
-| 4 | Ask the MCP server for `sound_search` with `object:achilles` | Hits whose `usedBy` rows carry `shown` | Not run |
-| 5 | Search `radio:*` | Every station's tracks; the buttons above the hits include **Radio** with the stations (such as `01_att_rock`) and their counts | Not run |
-| 6 | Click a station's button | `radio:<station>` is added: that station's tracks | Not run |
-| 7 | Search `object:*` | Every event a thing plays, a page at a time; the buttons include **Things**, the most common audio entries | Not run |
+| 1 | Open Sound Search, search `object:"widow maker"` | The notice once (the index made again), then the Achilles' events (its fire and reload sounds) | Pass by EDGEweb's run: the notice once, 14 events, the Achilles' fire and reload among them |
+| 2 | Pick one of them | **Used by** has `wea_set_achilles` with "(M-179e Achilles, Widow Maker, ...)" beside it, "weapon settings group: player settings, ..." | Pass by EDGEweb's run: on `w_gun_rifle_tech_achilles_dry_fire`, `wea_set_achilles` "(M-179e Achilles, Achilles x-MOD2, Widow Maker, M-179 Achilles (modded)) weapon settings group: player settings, dry fire sound" |
+| 3 | Search `object:katana` | As before (27 events or more); **Used by** on `w_melee_katana_equip` shows the katana's shown names beside `audio_melee_metadata_katana` | Pass by EDGEweb's run: 27 events; `audio_melee_metadata_katana` "(Katana, Errata, Gwynbleidd, Black Unicorn)" |
+| 4 | Ask the MCP server for `sound_search` with `object:achilles` | Hits whose `usedBy` rows carry `shown` | Pass by EDGEweb's run: 27 hits, `usedBy` rows with the same four names in `shown` |
+| 5 | Search `radio:*` | Every station's tracks; the buttons above the hits include **Radio** with the stations (such as `01_att_rock`) and their counts | Pass by EDGEweb's run: 200 tracks; the Radio buttons with counts, `01_att_rock` 15 among them |
+| 6 | Click a station's button | `radio:<station>` is added: that station's tracks | Pass by EDGEweb's run: the query became `radio:* radio:01_att_rock`, 15 tracks, all Att Rock |
+| 7 | Search `object:*` | Every event a thing plays, a page at a time; the buttons include **Things**, the most common audio entries | Pass by EDGEweb's run: 8,130 events, 50 a page, Next works; Things buttons (`music_scenes_map` 943, `collisionsoundcoverups` 219, ...) |
+
+**Result (2027-01-02, 06:08 to 06:10, EDGEweb's run on main 715ee77, VS Code test copy, REDcode 0.10.20, REDbridge 0.26.0, a scratch home holding 0.7.0's index, the game closed):** **all 7 steps as expected, so the test passed by EDGEweb's run.** Two looks it noted, changed the same day: the Radio buttons showed only the 8 stations with the most tracks (GrowlFM had none), now every station (up to 24); with `object:"widow maker"` three shared melee sounds (used by 135 things) came first, now a sound used by more than 12 things comes after a thing's own. Unit tests cover both.
 
 ### Open In... a game .wem (#20)
 

@@ -91,3 +91,15 @@ test("browsing: radio:* and object:* list them all, and the buttons name the mos
   assert.deepEqual(f.find((x) => x.field === "object")?.values, [{ value: "audio_melee_metadata_katana", count: 2 }]);
   assert.deepEqual(f.find((x) => x.field === "radio")?.values, [{ value: "01_att_rock", count: 1 }]);
 });
+
+test("after EDGEweb's run (2027-01-02): every station gets a button, and a sound many things share comes after a thing's own", () => {
+  const stations = Array.from({ length: 18 }, (_, i) => ({ $type: "audioRadioStationMetadata", name: cname(`radio_station_${String(i + 1).padStart(2, "0")}_s`), speaker: "Stanley", tracks: [cname(`mus_radio_t${i}`)] }));
+  const index = buildMetaIndex([json(stations)], () => false, "s");
+  const events: EventItem[] = stations.map((_, i) => ({ name: `mus_radio_t${i}`, hash: i, tags: [], sounds: [], music: true, used: index.uses[`mus_radio_t${i}`] }));
+  const f = facets(searchSounds({ lines: [], events }, parseQuery("radio:*")), parseQuery("radio:*"));
+  assert.equal(f.find((x) => x.field === "radio")?.values.length, 18);
+  const many = Array.from({ length: 20 }, (_, i) => ({ o: `thing_${i}`, k: "npc weapon settings", r: "melee" }));
+  const own: EventItem = { name: "w_gun_achilles_fire", hash: 1, tags: [], sounds: [], music: false, used: [{ o: "wea_set_achilles", k: "weapon settings group", r: "fire", s: ["Widow Maker"] }] };
+  const shared: EventItem = { name: "w_gun_npc_melee_hit", hash: 2, tags: [], sounds: [], music: false, used: [...many, { o: "wea_set_achilles", k: "weapon settings group", r: "melee", s: ["Widow Maker"] }] };
+  assert.deepEqual(searchSounds({ lines: [], events: [shared, own] }, parseQuery('object:"widow maker"')).map((h) => (h.kind === "event" ? h.event.name : "")), ["w_gun_achilles_fire", "w_gun_npc_melee_hit"]);
+});

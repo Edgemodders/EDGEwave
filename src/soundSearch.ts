@@ -168,7 +168,11 @@ function eventTerm(e: EventItem, t: Term): number {
     // object:* every event a thing plays, to browse with the buttons of the most common things.
     case "object":
       if (v === "*") return e.used?.some((u) => u.k !== "radio station") ? 1 : 0;
-      return e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase() === v) ? 4 : e.used?.some((u) => u.k !== "radio station" && (u.o.toLowerCase().includes(v) || u.s?.some((n) => n.toLowerCase().includes(v)))) ? 3 : 0;
+    {
+      // A sound many things share (an NPC melee hit used by 135) comes after the thing's own (EDGEweb's run, 2027-01-02).
+      const shared = (e.used?.length ?? 0) > 12 ? 1 : 0;
+      return e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase() === v) ? 4 - shared : e.used?.some((u) => u.k !== "radio station" && (u.o.toLowerCase().includes(v) || u.s?.some((n) => n.toLowerCase().includes(v)))) ? 3 - shared : 0;
+    }
     // radio:att_rock or radio:"att rock": a station's tracks; radio:* every station's.
     case "radio": {
       if (v === "*") return e.used?.some((u) => u.k === "radio station") ? 1 : 0;
@@ -222,17 +226,18 @@ export function searchSounds(data: { lines: PreparedLine[]; events: EventItem[] 
 /** The most common values among the hits, for the page's buttons that add a term: speakers, quests and tags. */
 export function facets(hits: Hit[], parsed: Parsed, most = 8): { field: Field; values: { value: string; count: number }[] }[] {
   const used = new Set(parsed.terms.filter((t) => t.field).map((t) => `${t.field}:${t.value.toLowerCase()}`));
-  const count = (field: Field, values: (string | undefined)[][]) => {
+  const count = (field: Field, values: (string | undefined)[][], top = most) => {
     const n = new Map<string, number>();
     for (const vs of values) for (const v of new Set(vs)) if (v && !used.has(`${field}:${v.toLowerCase()}`)) n.set(v, (n.get(v) ?? 0) + 1);
-    return { field, values: [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, most).map(([value, count]) => ({ value, count })) };
+    return { field, values: [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, top).map(([value, count]) => ({ value, count })) };
   };
   const lines = hits.flatMap((h) => (h.kind === "line" ? [h.line] : []));
   const events = hits.flatMap((h) => (h.kind === "event" ? [h.event] : []));
-  // A5: the things and radio stations among the hits, to browse from any search (object:* and radio:* list them all).
+  // A5: the things and radio stations among the hits, to browse from any search (object:* and radio:* list them all);
+  // every station (18 in the game) gets its button, not only the 8 with the most tracks (EDGEweb's run, 2027-01-02).
   const things = events.map((e) => (e.used ?? []).filter((u) => u.k !== "radio station").map((u) => u.o));
   const stations = events.map((e) => (e.used ?? []).filter((u) => u.k === "radio station").map((u) => u.o.replace(/^radio_station_/, "")));
-  return [count("speaker", lines.map((l) => [l.speaker])), count("quest", lines.map((l) => [l.quest])), count("tag", events.map((e) => e.tags)), count("object", things), count("radio", stations)].filter((f) => f.values.length);
+  return [count("speaker", lines.map((l) => [l.speaker])), count("quest", lines.map((l) => [l.quest])), count("tag", events.map((e) => e.tags)), count("object", things), count("radio", stations, 24)].filter((f) => f.values.length);
 }
 
 /** A hit as the page and the MCP tool show it, for V of one gender. */
