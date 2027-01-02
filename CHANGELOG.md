@@ -12,6 +12,17 @@ How to keep it:
 
 ## Unreleased
 
+## 0.7.0 (2027-01-01)
+
+<!-- nexus
+New: Sound Search finds a thing's sounds: object:katana lists every event a weapon, vehicle or door plays
+New: radio:att_rock lists a radio station's tracks; an event's details say which things and stations play it
+New: Open In... on a game .wem in REDcode (its next release) offers Open in EDGEwave
+Fixed: When the sound banks cannot be read, the output says REDbridge 0.26.0 can, once REDcode bundles it
+Needs: REDcode 0.10.3 or later
+Full changelog: https://github.com/Edgemodders/EDGEwave/blob/main/CHANGELOG.md
+-->
+
 **New**
 
 - Sound Search finds the sounds of the game's things: `object:katana` lists every event a weapon, vehicle, door or other thing plays, and `radio:att_rock` a radio station's tracks. An event's details say which things and stations play it and what for (such as a katana's equip sound, or a hit on flesh); a name there searches what else it plays. EDGEwave reads the game's audio metadata once for each game version. Assistants get the same through `sound_search`
