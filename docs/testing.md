@@ -34,6 +34,7 @@ Last updated 2026-12-21.
 | [Sound Search (A4 step 2)](#sound-search-a4-step-2) | By hand, F5, with the game's files | A4 | 2026-12-29 | **Pass**: every step by EDGEweb's runs (round 2, 2026-12-28, c5df6a3; step 7 in the game 2026-12-29, 1072e84), the three looks "Yes" (the owner, 2026-12-28) |
 | [The sound banks (A4 step 3)](#the-sound-banks-a4-step-3) | By script, F5 with a REDbridge built from main | A4 | 2027-01-01 | **Pass, all 7 steps**, by EDGEweb's run (b0a61c9's .vsix, a REDbridge built from main; step 7 with 0.25.0); steps 1 to 6 again on the released pair, 0.7.0 with REDbridge 0.26.0's code (2027-01-01) |
 | [Objects and radios (A5)](#objects-and-radios-a5) | By script, F5 with the game's files | A5 | 2027-01-01 | **Pass, all 7 steps**, by EDGEweb's run on main e29632a |
+| [Weapons by their shown names (A5 extras)](#weapons-by-their-shown-names-a5-extras) | By script, F5 with the game's files | A5 | 2027-01-02 | Not run. Built 2027-01-02; unit tests |
 | [Open In... a game .wem (#20)](#open-in-a-game-wem-20) | By script, F5 with REDcode main | #20 | 2027-01-01 | **Pass, all 3 steps**, by EDGEweb's run on main 958bc17 beside REDcode c44dfc9 |
 | [Search and Filter in the views](#search-and-filter-in-the-views) | By hand, F5, with the game's files | Views | 2026-12-28 | **Pass, every step** (1 to 8, 5b, 6b, with the owner's rules of 2026-12-25 and 26), by EDGEweb's script on c5df6a3 (round 3). Rounds 1 and 2 (2026-12-21, 24) before the new rules. The smoke test does Search, Filter and both Clears on Game Assets |
 | [Connect an Assistant (the EDGE tools' pattern)](#connect-an-assistant-the-edge-tools-pattern) | By hand, F5; steps 4 and 7 change your real settings files | MCP | 2026-12-30 | **Pass**: steps 1, 2, 3, 5 and 6 by EDGEweb's script (2026-12-28, c5df6a3, a scratch home), 4 and 7 (Claude Code, Claude Desktop) by the owner (2026-12-30). Codex, Gemini CLI, Cursor, Windsurf and OpenCode skipped, not tried (the owner has none of them) |
@@ -612,6 +613,17 @@ Built 2027-01-01 (A5's plan, the owner's yes 2026-12-31; `docs/design.md`, A5 pl
 | 7 | Ask the MCP server for `sound_search` with `object:katana` | The same events, each with `usedBy` and `usedCount` | Pass by EDGEweb's run: `sound_search` over stdio, 27 hits, each with `usedBy` (name, kind, what) and `usedCount` |
 
 **Result (2027-01-01, 08:25 to 08:30, EDGEweb's run on main e29632a, the game closed):** **all 7 steps as expected, so the test passed by EDGEweb's run.** Two looks noted by the run: long names in **Used by** broke inside a word in the narrow column (fixed the same day: they break after an underscore), and on a first start the voice lines' notice runs beside this one (left as it is: both read once for each game version).
+
+### Weapons by their shown names (A5 extras)
+
+Built 2027-01-02 (`docs/design.md`, A5's extras, 1): a gun's settings group now lists its sounds, and TweakDB's weapon names find an audio entry and show beside it. The metadata index is made again once (version 2). Unit test in `test/metaIndex.test.ts`. In the F5 host with a REDcode project open (REDbridge 0.8.0 or later, which every REDcode bundles):
+
+| # | Do | Should see | Last result |
+|---|---|---|---|
+| 1 | Open Sound Search, search `object:"widow maker"` | The notice once (the index made again), then the Achilles' events (its fire and reload sounds) | Not run |
+| 2 | Pick one of them | **Used by** has `wea_set_achilles` with "(M-179e Achilles, Widow Maker, ...)" beside it, "weapon settings group: player settings, ..." | Not run |
+| 3 | Search `object:katana` | As before (27 events or more); **Used by** on `w_melee_katana_equip` shows the katana's shown names beside `audio_melee_metadata_katana` | Not run |
+| 4 | Ask the MCP server for `sound_search` with `object:achilles` | Hits whose `usedBy` rows carry `shown` | Not run |
 
 ### Open In... a game .wem (#20)
 

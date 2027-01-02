@@ -3,7 +3,7 @@
 // per hit type, a radio station with its tracks, and a name that is not an event. Then Sound Search's object: and radio:.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMetaIndex, eventsIn, kindWords, stationWords } from "../src/metaIndex";
+import { buildMetaIndex, eventsIn, kindWords, shownNames, stationWords, usesWithNames } from "../src/metaIndex";
 import { hitView, parseQuery, roleWords, searchSounds, type EventItem } from "../src/soundSearch";
 
 const cname = (v: string) => ({ $type: "CName", $storage: "string", $value: v });
@@ -52,4 +52,30 @@ test("Sound Search: object: finds a thing's events, radio: a station's tracks, a
   const v = hitView(searchSounds(data, parseQuery("object:katana equip"))[0], "f");
   assert.equal(v.kind, "event");
   if (v.kind === "event") assert.deepEqual([v.usedBy, v.usedCount], [[{ name: "audio_melee_metadata_katana", kind: "melee weapon configuration", what: "equip sound" }], 1]);
+});
+
+// A5's extras (2027-01-02): a weapon's settings group names the entries that play (as wea_set_achilles names
+// wea_pla_achilles), and TweakDB gives the names the player sees (Items.Preset_Achilles_*: audioName wea_set_achilles).
+test("a group gets the events of the entries it names; TweakDB's shown names find it with object:", () => {
+  const player = { $type: "audioPlayerWeaponSettings", name: cname("wea_pla_achilles"), fire: { $type: "audioWeaponEvent", event: cname("w_gun_achilles_fire") } };
+  const group = { $type: "audioWeaponSettingsGroup", name: cname("wea_set_achilles"), playerSettings: cname("wea_pla_achilles"), npcSettings: cname("None") };
+  // Two entries under one name (a katana's configuration and its variations) are both kept.
+  const variations = { $type: "audioMeleeWeaponVariations", name: cname("audio_melee_metadata_katana"), playerWeaponConfigurationName: cname("wea_pla_achilles") };
+  const isEvt = (n: string) => n === "w_gun_achilles_fire" || isEvent(n);
+  const names = shownNames([
+    { flats: { displayName: { key: "LocKey#3605", text: "M-179e Achilles" }, audioName: "wea_set_achilles", audioWeaponConfiguration: "None" } },
+    { flats: { displayName: { key: "LocKey#40571", text: "Widow Maker" }, audioName: "wea_set_achilles" } },
+    { flats: { displayName: { key: "LocKey#0", text: null }, audioName: "wea_set_nothing" } },
+  ]);
+  assert.deepEqual(names, { wea_set_achilles: ["M-179e Achilles", "Widow Maker"] });
+  const index = buildMetaIndex([json([katana, variations, player, group])], isEvt, "s", names);
+  assert.equal(index.version, 2);
+  assert.deepEqual(index.uses["w_gun_achilles_fire"].map((u) => [u.o, u.r]), [["audio_melee_metadata_katana", "playerWeaponConfigurationName fire"], ["wea_pla_achilles", "fire"], ["wea_set_achilles", "playerSettings fire"]]);
+  assert.deepEqual(index.uses["w_melee_katana_equip"].map((u) => u.o), ["audio_melee_metadata_katana"], "the configuration's events stay with its name");
+  const used = usesWithNames(index, "w_gun_achilles_fire")!;
+  assert.deepEqual(used.find((u) => u.o === "wea_set_achilles")!.s, ["M-179e Achilles", "Widow Maker"]);
+  const data = { lines: [], events: [{ name: "w_gun_achilles_fire", hash: 9, tags: [], sounds: [], music: false, used }] };
+  assert.equal(searchSounds(data, parseQuery('object:"widow maker"')).length, 1);
+  const v = hitView(searchSounds(data, parseQuery("object:achilles"))[0], "f");
+  if (v.kind === "event") assert.deepEqual(v.usedBy?.find((u) => u.name === "wea_set_achilles")?.shown, ["M-179e Achilles", "Widow Maker"]);
 });

@@ -12,6 +12,10 @@ How to keep it:
 
 ## Unreleased
 
+**New**
+
+- Sound Search's `object:` finds a weapon by the name you see in the game, such as `object:"widow maker"` or `object:achilles`, and **Used by** shows those names beside the game's audio entry. Guns now list their sounds too: a gun's entry only points at its player and NPC settings, and EDGEwave follows it there
+
 ## 0.7.0 (2027-01-01)
 
 <!-- nexus

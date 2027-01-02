@@ -31,7 +31,7 @@ import { findBridge, installedRedcodeDirs, KeysBridge, McpCaller, Service } from
 import { facets, hitView, isMusic, pageOf, parseQuery, prepareLines, searchSounds, type EventItem, type PreparedLine } from "../soundSearch";
 import { readVoIndex, voIndexFile } from "../voIndex";
 import { chosenWords, readBankIndex } from "../bankIndex";
-import { readMetaIndex } from "../metaIndex";
+import { readMetaIndex, usesWithNames } from "../metaIndex";
 
 declare const __VERSION__: string;
 
@@ -300,7 +300,7 @@ server.registerTool(
           const meta = readMetaIndex();
           evs = events().events.map((e) => {
             const b = bank?.events[String(e.hash)];
-            const used = meta?.uses[e.name.toLowerCase()];
+            const used = meta && usesWithNames(meta, e.name);
             return { name: e.name, hash: e.hash, tags: e.tags, sounds: [], music: isMusic(e.name, e.tags), ...(b ? { media: b.m, wem: b.m.filter((m) => wem.has(m)), chosen: chosenWords(b) } : {}), ...(used ? { used } : {}) };
           });
         } catch (e) {

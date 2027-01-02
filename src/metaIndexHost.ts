@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { buildMetaIndex, MetadataFiles, readMetaIndex, writeMetaIndex, type MetaIndex, type MetaUse } from "./metaIndex";
+import { buildMetaIndex, MetadataFiles, readMetaIndex, shownNames, TweakFlats, usesWithNames, writeMetaIndex, type MetaIndex, type MetaUse } from "./metaIndex";
 import { redcode } from "./redcode";
 
 type Log = (line: string) => void;
@@ -25,8 +25,8 @@ export class MetaIndexHost {
   }
 
   /** The things that use an event, by its name. */
-  usesOf(event: string): MetaUse[] | undefined {
-    return this.index?.uses[event.toLowerCase()];
+  usesOf(event: string): (MetaUse & { s?: string[] })[] | undefined {
+    return this.index && usesWithNames(this.index, event);
   }
 
   ensure(): Promise<MetaIndex | undefined> {
@@ -62,7 +62,23 @@ export class MetaIndexHost {
               fs.rmSync(temp, { force: true });
             }
           }
-          return buildMetaIndex(jsons, (n) => names.has(n.toLowerCase()), stamp);
+          // The weapons' names as the player sees them, from TweakDB (REDbridge 0.8.0 and later), when the bridge answers.
+          let shown: Record<string, string[]> | undefined;
+          if (typeof bridge.request === "function") {
+            try {
+              const records: { flats?: Record<string, unknown> }[] = [];
+              for (let total = Infinity; records.length < total; ) {
+                const page = await bridge.request<{ items: { flats?: Record<string, unknown> }[]; total: number }>("tweakdb.records", { type: "WeaponItem", flats: TweakFlats, resolveLocKeys: true, offset: records.length, limit: 5000 });
+                records.push(...page.items);
+                total = page.total;
+                if (!page.items.length) break;
+              }
+              shown = shownNames(records);
+            } catch (e) {
+              this.log(`Metadata index: no weapon names from TweakDB (${(e as Error).message})`);
+            }
+          }
+          return buildMetaIndex(jsons, (n) => names.has(n.toLowerCase()), stamp, shown);
         },
       );
       writeMetaIndex(index);

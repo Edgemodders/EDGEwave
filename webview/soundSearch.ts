@@ -199,7 +199,7 @@ function renderDetails(): void {
     if (h.usedBy?.length) {
       parts.push(fact("Used by", `${h.usedCount} ${h.usedCount === 1 ? "thing" : "things"} of the game`, h.usedCount! > h.usedBy.length ? ` (the first ${h.usedBy.length})` : ""));
       // A long name may break after an underscore, not inside a word (EDGEweb's run, 2027-01-01).
-      parts.push(...h.usedBy.map((u) => fact(u.kind === "radio station" ? "Radio" : "", link(u.name.replace(/_/g, "_\u200b"), u.kind === "radio station" ? `radio:${u.name.replace(/^radio_station_/, "")}` : `object:${u.name}`), " ", el("span", { class: "dim" }, u.kind === "radio station" ? "a track" : `${u.kind}: ${u.what}`))));
+      parts.push(...h.usedBy.map((u) => fact(u.kind === "radio station" ? "Radio" : "", link(u.name.replace(/_/g, "_\u200b"), u.kind === "radio station" ? `radio:${u.name.replace(/^radio_station_/, "")}` : `object:${u.name}`), u.shown?.length ? ` (${u.shown.join(", ")})` : "", " ", el("span", { class: "dim" }, u.kind === "radio station" ? "a track" : `${u.kind}: ${u.what}`))));
     }
     details.replaceChildren(...parts);
   }

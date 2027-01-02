@@ -44,7 +44,7 @@ export interface EventItem {
   wem?: number[];
   chosen?: string;
   /** From the audio metadata (A5), when it is there: the things that play it and what for, such as a katana's equip. */
-  used?: { o: string; k: string; r: string }[];
+  used?: { o: string; k: string; r: string; s?: string[] }[];
 }
 
 export const Fields = ["speaker", "quest", "scene", "said", "lang", "group", "id", "event", "tag", "hash", "music", "kind", "sound", "object", "radio"] as const;
@@ -166,7 +166,7 @@ function eventTerm(e: EventItem, t: Term): number {
       return e.media?.includes(Number(v)) || e.sounds.includes(Number(v)) ? 3 : 0;
     // object:katana: the events a thing plays, by part of its audio entry's name (radio stations are radio:).
     case "object":
-      return e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase() === v) ? 4 : e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase().includes(v)) ? 3 : 0;
+      return e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase() === v) ? 4 : e.used?.some((u) => u.k !== "radio station" && (u.o.toLowerCase().includes(v) || u.s?.some((n) => n.toLowerCase().includes(v)))) ? 3 : 0;
     // radio:att_rock or radio:"att rock": a station's tracks.
     case "radio": {
       const w = v.replace(/[\s_]+/g, "_");
@@ -240,7 +240,7 @@ export function hitView(h: Hit, gender: "f" | "m") {
       ...(e.wem?.length ? { wem: e.wem.slice(0, 24).map((id) => `base\\sound\\soundbanks\\media\\${id}.wem`) } : {}),
       // A5: the things that play it, radio stations first, at most 24, each with what for.
       ...(e.used?.length
-        ? { usedBy: [...e.used].sort((a, b) => Number(b.k === "radio station") - Number(a.k === "radio station")).slice(0, 24).map((u) => ({ name: u.o, kind: u.k, what: roleWords(u.r) })), usedCount: e.used.length }
+        ? { usedBy: [...e.used].sort((a, b) => Number(b.k === "radio station") - Number(a.k === "radio station")).slice(0, 24).map((u) => ({ name: u.o, kind: u.k, what: roleWords(u.r), ...(u.s ? { shown: u.s } : {}) })), usedCount: e.used.length }
         : {}),
     };
   }
