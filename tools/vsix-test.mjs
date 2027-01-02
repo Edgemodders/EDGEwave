@@ -115,7 +115,7 @@ const evalIn = async (c, expression) => {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
   return r.result.value;
 };
-const bench = contexts.find((c) => !c.sessionId) ?? contexts[0];
+let bench = contexts.find((c) => !c.sessionId) ?? contexts[0];
 // Open the document as a modder would, with Quick Open (Ctrl+P), once the workbench is up: a file
 // passed on the command line to a new profile opens before VS Code has read the extensions' editors.
 for (let i = 0; i < 60; i++) { if (await evalIn(bench, "!!document.querySelector('.explorer-folders-view .monaco-list-row')").catch(() => false)) break; await sleep(500); }
@@ -130,17 +130,33 @@ await cdp("Input.insertText", { text: "tone.edgewave" });
 await sleep(1200);
 await key("Enter", "Enter", 13);
 let page;
-for (let i = 0; i < 90 && !page; i++) {
-  for (const c of contexts.filter((c) => c.origin.startsWith("vscode-webview"))) {
-    try { if (await evalIn(c, "!!document.getElementById('render') && !!document.getElementById('canvas')")) { page = c; break; } } catch {}
+// The editor's page: found again when VS Code makes its webview anew (seen 2027-01-01 with little free memory:
+// "Cannot find context with specified id" after Render).
+const findPage = async (tries) => {
+  page = undefined;
+  for (let i = 0; i < tries && !page; i++) {
+    for (const c of [...contexts].reverse().filter((c) => c.origin.startsWith("vscode-webview"))) {
+      try { if (await evalIn(c, "!!document.getElementById('render') && !!document.getElementById('canvas')")) { page = c; break; } } catch {}
+    }
+    if (!page) await sleep(1000);
   }
-  if (!page) await sleep(1000);
-}
+};
+await findPage(90);
 if (!page) {
   fs.writeFileSync(path.join(T, "nopage.png"), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64"));
   finish(false, `the editor page never appeared (${path.join(T, "nopage.png")})`);
 }
-const run = (js) => evalIn(page, `(async () => { ${js} })()`);
+const run = async (js) => {
+  try {
+    return await evalIn(page, `(async () => { ${js} })()`);
+  } catch (e) {
+    if (!/context/i.test(e.message)) throw e;
+    log("the editor page was made anew; finding it again");
+    await findPage(30);
+    if (!page) throw e;
+    return evalIn(page, `(async () => { ${js} })()`);
+  }
+};
 for (let i = 0; i < 30; i++) { if (await run("return document.getElementById('note').hidden")) break; await sleep(500); }
 const loaded = await run("return [document.getElementById('note').hidden, document.getElementById('meta').textContent, document.getElementById('time').textContent]");
 log("loaded", JSON.stringify(loaded));
@@ -160,7 +176,14 @@ log("rendered", rendered, fs.existsSync(wav));
 await run("document.getElementById('intoGame').click()");
 let toast = "";
 for (let i = 0; i < 20 && !toast; i++) {
-  const texts = await evalIn(bench, "[...document.querySelectorAll('.notifications-toasts .notification-list-item-message')].map((e) => e.textContent)");
+  const q = "[...document.querySelectorAll('.notifications-toasts .notification-list-item-message')].map((e) => e.textContent)";
+  // The window's own context too may be made anew: then the newest one of the window is asked.
+  const texts = await evalIn(bench, q).catch(async (e) => {
+    if (!/context/i.test(e.message)) throw e;
+    log("the window's context was made anew; asking the newest");
+    bench = [...contexts].reverse().find((c) => !c.sessionId) ?? bench;
+    return evalIn(bench, q).catch(() => []);
+  });
   toast = texts.find((t) => /REDcode project/.test(t)) ?? "";
   if (!toast) await sleep(500);
 }
