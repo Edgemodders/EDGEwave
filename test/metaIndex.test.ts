@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildMetaIndex, eventsIn, kindWords, shownNames, stationWords, usesWithNames } from "../src/metaIndex";
-import { hitView, parseQuery, roleWords, searchSounds, type EventItem } from "../src/soundSearch";
+import { facets, hitView, parseQuery, roleWords, searchSounds, type EventItem } from "../src/soundSearch";
 
 const cname = (v: string) => ({ $type: "CName", $storage: "string", $value: v });
 const melee = (e: string, extra: object = {}) => ({ $type: "audioMeleeEvent", event: cname(e), params: [{ $type: "audioAudSimpleParameter", name: cname("RTPC_w_melee_volume"), value: 1 }], ...extra });
@@ -78,4 +78,16 @@ test("a group gets the events of the entries it names; TweakDB's shown names fin
   assert.equal(searchSounds(data, parseQuery('object:"widow maker"')).length, 1);
   const v = hitView(searchSounds(data, parseQuery("object:achilles"))[0], "f");
   if (v.kind === "event") assert.deepEqual(v.usedBy?.find((u) => u.name === "wea_set_achilles")?.shown, ["M-179e Achilles", "Widow Maker"]);
+});
+
+test("browsing: radio:* and object:* list them all, and the buttons name the most common things and stations", () => {
+  const index = buildMetaIndex([json([katana, station])], isEvent, "s");
+  const item = (name: string, hash: number): EventItem => ({ name, hash, tags: [], sounds: [], music: false, used: index.uses[name] });
+  const data = { lines: [], events: [item("w_melee_katana_equip", 1), item("w_melee_katana_impact_block", 2), item("mus_radio_01_att_rock_chippin_in", 3), item("ui_menu_value_up", 4)] };
+  const names = (q: string) => searchSounds(data, parseQuery(q)).map((h) => (h.kind === "event" ? h.event.name : "")).sort();
+  assert.deepEqual(names("radio:*"), ["mus_radio_01_att_rock_chippin_in"]);
+  assert.deepEqual(names("object:*"), ["w_melee_katana_equip", "w_melee_katana_impact_block"]);
+  const f = facets(searchSounds(data, parseQuery("object:*")).concat(searchSounds(data, parseQuery("radio:*"))), parseQuery(""));
+  assert.deepEqual(f.find((x) => x.field === "object")?.values, [{ value: "audio_melee_metadata_katana", count: 2 }]);
+  assert.deepEqual(f.find((x) => x.field === "radio")?.values, [{ value: "01_att_rock", count: 1 }]);
 });

@@ -107,14 +107,14 @@ function renderBar(): void {
   const open = controls.querySelector("details")?.open ?? false;
   const help = el("details", { class: "help", ...(open ? { open: "" } : {}) }, el("summary", {}, "How to search"), el("div", {},
     el("p", {}, "Every word must match: the start of a word said, a speaker, a quest, part of a scene's name; for an event, part of its name, a tag or its hash. ", el("code", {}, '"a phrase"'), " is said as typed; ", el("code", {}, "-word"), " leaves out what matches."),
-    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line", "sound:854154025", "object:katana", "radio:att_rock"].flatMap((f) => [el("code", {}, f), " "])),
+    el("p", {}, "Fields: ", ...["speaker:judy", "quest:q307", "scene:q307_02", 'said:"come back"', "lang:en-us", "group:quest", "id:<line id>", "event:katana", "tag:melee", "hash:746693166", "music:yes", "kind:line", "sound:854154025", "object:katana", "object:*", "radio:att_rock", "radio:*"].flatMap((f) => [el("code", {}, f), " "])),
     el("p", {}, el("code", {}, "speaker:"), " and ", el("code", {}, "quest:"), " take the whole name (", el("code", {}, "speaker:v"), " is V alone); end it with * for its start (", el("code", {}, "speaker:jackie*"), ").")));
   controls.replaceChildren(group("Look in", kinds, state.kind, (v) => (state.kind = v)), group("V", genders, state.gender, (v) => (state.gender = v)), help);
 }
 
 function renderChips(): void {
   const r = state.results;
-  const names: Record<string, string> = { speaker: "Speakers", quest: "Quests", tag: "Tags" };
+  const names: Record<string, string> = { speaker: "Speakers", quest: "Quests", tag: "Tags", object: "Things", radio: "Radio" };
   chips.replaceChildren(...(r?.facets ?? []).map((f) =>
     el("div", { class: "facet" }, el("span", { class: "label" }, names[f.field] ?? f.field), ...f.values.map((v) => button(`${v.value} ${v.count}`, () => searchFor(`${f.field}:${v.value}`, true), "chip", `Add ${f.field}:${v.value} to the search`))),
   ));

@@ -264,10 +264,10 @@ server.registerTool(
     description:
       "Searches the game's voice lines by what they say, who says them, their quest or scene, and its sound events by name, tag or hash: the Sound Search tab's search, in EDGEwave's index of the user's own game. " +
       "Every word must match (the start of a word said, a speaker, a quest, part of a scene's name; for an event part of its name, a tag or its hash); \"a phrase\" is said as typed; -word leaves out. " +
-      "Fields: speaker:judy quest:q307 scene:q307_02 said:\"come back\" lang:en-us group:quest|open_world|media id:<line id> event:katana tag:melee hash:<id> music:yes kind:line|event sound:<media id> (the events that play a sound) object:katana (the events a weapon, vehicle, door or other thing plays, by part of its audio entry's name) radio:att_rock (a radio station's tracks). " +
+      "Fields: speaker:judy quest:q307 scene:q307_02 said:\"come back\" lang:en-us group:quest|open_world|media id:<line id> event:katana tag:melee hash:<id> music:yes kind:line|event sound:<media id> (the events that play a sound) object:katana or object:\"widow maker\" (the events a weapon, vehicle, door or other thing plays, by part of its audio entry's name or a weapon's shown name; object:* all) radio:att_rock (a radio station's tracks; radio:* all). " +
       "Best first. A line has its words for V of the gender asked (otherV: the other V's words when they differ), its .wem game path (file, and files f and m), speaker, quest, scene. " +
       "An event has, once EDGEwave has read the game's sound banks (REDbridge 0.26.0 or later), chosen (how it picks among its sounds), mediaCount and wem (its .wem files, such as a music cue's tracks); and usedBy, the things and radio stations that play it and what for (such as a katana's equip sound), usedCount all of them. " +
-      "facets are the most common speakers, quests and tags among all the hits.",
+      "facets are the most common speakers, quests, tags, things (object) and radio stations (radio) among all the hits.",
     inputSchema: {
       query: z.string(),
       kind: z.enum(["all", "line", "event"]).default("all"),

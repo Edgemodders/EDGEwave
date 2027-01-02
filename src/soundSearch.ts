@@ -165,10 +165,13 @@ function eventTerm(e: EventItem, t: Term): number {
     case "sound":
       return e.media?.includes(Number(v)) || e.sounds.includes(Number(v)) ? 3 : 0;
     // object:katana: the events a thing plays, by part of its audio entry's name (radio stations are radio:).
+    // object:* every event a thing plays, to browse with the buttons of the most common things.
     case "object":
+      if (v === "*") return e.used?.some((u) => u.k !== "radio station") ? 1 : 0;
       return e.used?.some((u) => u.k !== "radio station" && u.o.toLowerCase() === v) ? 4 : e.used?.some((u) => u.k !== "radio station" && (u.o.toLowerCase().includes(v) || u.s?.some((n) => n.toLowerCase().includes(v)))) ? 3 : 0;
-    // radio:att_rock or radio:"att rock": a station's tracks.
+    // radio:att_rock or radio:"att rock": a station's tracks; radio:* every station's.
     case "radio": {
+      if (v === "*") return e.used?.some((u) => u.k === "radio station") ? 1 : 0;
       const w = v.replace(/[\s_]+/g, "_");
       return e.used?.some((u) => u.k === "radio station" && u.o.toLowerCase().includes(w)) ? 3 : 0;
     }
@@ -226,7 +229,10 @@ export function facets(hits: Hit[], parsed: Parsed, most = 8): { field: Field; v
   };
   const lines = hits.flatMap((h) => (h.kind === "line" ? [h.line] : []));
   const events = hits.flatMap((h) => (h.kind === "event" ? [h.event] : []));
-  return [count("speaker", lines.map((l) => [l.speaker])), count("quest", lines.map((l) => [l.quest])), count("tag", events.map((e) => e.tags))].filter((f) => f.values.length);
+  // A5: the things and radio stations among the hits, to browse from any search (object:* and radio:* list them all).
+  const things = events.map((e) => (e.used ?? []).filter((u) => u.k !== "radio station").map((u) => u.o));
+  const stations = events.map((e) => (e.used ?? []).filter((u) => u.k === "radio station").map((u) => u.o.replace(/^radio_station_/, "")));
+  return [count("speaker", lines.map((l) => [l.speaker])), count("quest", lines.map((l) => [l.quest])), count("tag", events.map((e) => e.tags)), count("object", things), count("radio", stations)].filter((f) => f.values.length);
 }
 
 /** A hit as the page and the MCP tool show it, for V of one gender. */
