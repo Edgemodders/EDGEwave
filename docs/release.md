@@ -41,12 +41,10 @@ The `.vsix` is one file for every platform: EDGEwave has no native parts and no 
 
 ### For the next release's wiki
 
-What the next release's step 8 needs, kept here as it is built, so none of it is forgotten (0.6.0's rows went into the wiki on 2026-12-31, EDGEweb 0195bce9; 0.5.0's on 2026-12-20; 0.4.0's on 2026-12-18; 0.3.0's on 2026-11-22, EDGEweb c009add; its screenshots of the Desk, Project and Library views the same day, EDGEweb ab18252, taken in a scripted VS Code with its own profile, REDcode from the Marketplace and the owner's game, maximized):
+What the next release's step 8 needs, kept here as it is built, so none of it is forgotten (0.7.0's rows went into the wiki on 2027-01-01, EDGEweb 2679d6c8; 0.6.0's on 2026-12-31, EDGEweb 0195bce9; 0.5.0's on 2026-12-20; 0.4.0's on 2026-12-18; 0.3.0's on 2026-11-22, EDGEweb c009add; its screenshots of the Desk, Project and Library views the same day, EDGEweb ab18252, taken in a scripted VS Code with its own profile, REDcode from the Marketplace and the owner's game, maximized):
 
 | Change on `main` | Wiki pages |
 |---|---|
-| Sound Search's `object:` and `radio:`, and an event's **Used by** (the things and radio stations that play it and what for), from the game's audio metadata (A5, 2027-01-01) | `finding.md` (Sound Search: the fields and the details), `index.md` (What it can do; Coming next), `assistants.md` (sound_search) |
-| Open In... on a game `.wem` offers Open in EDGEwave, in REDcode and EDGEdb (#20, 2027-01-01; REDcode's part after 0.10.20) | `finding.md` (Open a sound in the editor) |
 | EDGEquest's Storyboard button **Voice all N lines** is **Open Voice Lines** (EDGEquest main 6a73de6, 2026-12-05, the owner's request): it opens the Voice Lines tab, and nothing is spent until Generate there. Change it when EDGEquest's release with the new name is out, which may not be the same day as EDGEwave's | `voice-lines.md` step 2 ("press **Voice all N lines** beside a scene's name": the new name, and that it opens the tab) |
 | When an EDGEquest later than 0.1.1 is out, with its voice-over map: a quest's voiced lines play in the game with released tools | `voice-lines.md` (the box in Voice a quest, Real dialogue), `into-the-game.md` (Voice lines), `index.md` (Status), `troubleshooting.md` (Voiced lines are silent), and EDGEwave's card and section on `index.html` and `platform.html` |
 
